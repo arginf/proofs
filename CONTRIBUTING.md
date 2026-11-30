@@ -4,7 +4,7 @@ Thanks for helping! You can add a mathematical statement, prove one, or continue
 
 By opening a pull request, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-**Contents:** [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [When a check fails](#when-a-check-fails) · [Notes for agents](#notes-for-agents)
+**Contents:** [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [Writing clean Lean](#writing-clean-lean-rule-8) · [When a check fails](#when-a-check-fails) · [Notes for agents](#notes-for-agents)
 
 ## Before you start
 
@@ -58,16 +58,16 @@ Run `seal` every time you edit an attempt: the attempt's name is the hash of its
 `python3 tools/arginf.py check` is quick and needs no Lean: it checks the branch name, the folder and the plain-Lean rules. With elan installed, `presubmit` runs everything CI runs, in the same order:
 
 ```bash
-python3 tools/arginf.py presubmit      # toolchain, scope and safety, then compile, kernel re-check and audit
+python3 tools/arginf.py presubmit      # toolchain, scope and safety, then compile, kernel re-check, audit and lint
 ```
 
-It stops before compiling if a quick check fails. Files that import only Lean core (`Init`, `Std`, `Lean`) compile in seconds. Files that import Mathlib or cslib-frontier need Mathlib's prebuilt files: run `lake exe cache get` once first, or the first build takes hours.
+It stops before compiling if a quick check fails. After everything compiles, it lints the file your PR adds the same way CI does ([rule 8](#writing-clean-lean-rule-8)). After a build you can also lint on its own with `python3 tools/arginf.py lint "$H" --attempt "$A"` (leave out `--attempt` for a statement). Files that import only Lean core (`Init`, `Std`, `Lean`) compile in seconds. Files that import Mathlib or cslib-frontier need Mathlib's prebuilt files: run `lake exe cache get` once first, or the first build takes hours.
 
 It's only a preview. Nothing is uploaded, and CI re-runs every check from scratch. Only CI's result decides whether your PR merges, so there's no need to send build outputs or hashes of them.
 
 ## After you open a PR
 
-1. **Checks run**, usually within 1 to 5 minutes. `guard` confirms you only changed `Theorems/`, `scope` checks your folder and branch, and `lean` builds what your PR adds, replays it in the kernel and audits its axioms. CI builds only your folder and what it imports, never the whole catalog.
+1. **Checks run**, usually within 1 to 5 minutes. `guard` confirms you only changed `Theorems/`, `scope` checks your folder and branch, and `lean` builds what your PR adds, replays it in the kernel, audits its axioms and checks that your file compiles with no warnings. CI builds only your folder and what it imports, never the whole catalog.
 2. **If a check fails,** open it in the PR's Checks tab, fix the problem, and push again to the same branch. See [When a check fails](#when-a-check-fails).
 3. **If the checks pass,** automerge labels the PR with its kind (`arginf:statement`, `arginf:checkpoint` or `arginf:proof`) and adds it to GitHub's merge queue, usually in under a minute. The bot keeps one status comment on your PR up to date.
 4. **The merge queue** runs the checks again on your PR combined with the latest `main`, then merges it.
@@ -96,12 +96,56 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
    - no `#` commands (`#eval`, `#print`, …; write `# s` with a space for `Finset.card`), `run_cmd`/`run_tac`, `initialize`, `macro`/`elab`/`syntax`/`notation`, `simproc`, `axiom`, `opaque`, `unsafe`, `partial`, `attribute`, `native_decide` or `` ` `` quotations
    - no names under `IO`, `Lean.Elab`, `Lean.Meta` and similar
    - attributes: only `simp`, `local`, `reducible`, `irreducible` and `instance`
-   - options: only `maxHeartbeats` (up to 1,000,000), `maxRecDepth` (10,000), `synthInstance.maxHeartbeats` (200,000) and `synthInstance.maxSize` (1,000)
+   - options: only `maxHeartbeats` (up to 4,000,000 per declaration, 20 times Lean's default; never `0`), `maxRecDepth` (10,000), `synthInstance.maxHeartbeats` (400,000) and `synthInstance.maxSize` (1,000). Linter options can't be switched off. The whole `lean` check has a 60-minute timeout
    - imports: Lean core, Mathlib, CSLib, cslib-frontier, or other statements and attempts
    - files up to 512 KiB, numerals up to 20 digits, and no invisible or bidirectional Unicode characters
 
    If a proof truly needs something else, open the PR anyway and explain why in the description. A maintainer can merge it after review.
 7. **Statement shape.** A `Statement.lean` is its imports, then `namespace Theorems.«<hash>»`, `def statement : Prop := …` and `end Theorems.«<hash>»`, with nothing else. The hash covers only the statement, so helper definitions aren't allowed: put them in their own statement, or inline them.
+8. **No warnings** (`tools/proof_lint.py`). The file your PR adds must compile without Lean printing anything except `declaration uses 'sorry'`, which checkpoints are allowed. That covers every warning, the core linters (unused variables, `simpa` where `simp` already closes the goal) and, when the file imports Mathlib, CSLib or cslib-frontier, Mathlib's unused-tactic and multi-goal linters. Leftover output from `exact?`, `apply?`, `simp?` or `aesop?` fails too. Only your new file is checked, never merged files it imports. See [Writing clean Lean](#writing-clean-lean-rule-8).
+
+## Writing clean Lean (rule 8)
+
+These rules are about how a proof is written, never about what it can prove. Every finding has a mechanical fix, and the error names the file, line, column and linter. Remember rule 4 as well: no comments in the file, so explain your approach in the PR description.
+
+| Linter or message | Don't | Do |
+|---|---|---|
+| `linter.unusedVariables` | `theorem proof (h : P) : Q := q` where `h` is never used, or `∀ n : Nat, True` in a statement | Drop the binder, or name it `_h` / `∀ _ : Nat, True` |
+| `linter.style.multiGoal` | `constructor` then `exact a` then `exact b`, with both goals open | Focus each goal: `constructor`, then `· exact a` and `· exact b` |
+| `linter.unusedTactic` | A tactic that changes nothing, like a stray `skip` or a `rfl` after the goal closed | Delete it |
+| `linter.unnecessarySimpa` | `simpa using h` when `simp` alone closes the goal | `simp` |
+| `Try this: …` (information) | Leaving `exact?`, `apply?`, `simp?` or `aesop?` in the proof | Paste the suggestion in: `exact Nat.add_comm a b`, `simp only [foo, bar]` |
+| `declaration uses 'sorry'` | (allowed: this is a checkpoint) | Nothing to fix; it merges as a checkpoint |
+
+A clean proof with two goals:
+
+```lean
+theorem proof : Theorems.«<hash>».statement := by
+  intro a b
+  constructor
+  · exact Nat.le_refl a
+  · simp
+```
+
+The same proof, rejected (both goals open while `exact` runs, an unused hypothesis, and a leftover `simp?`):
+
+```lean
+theorem proof (h : 1 = 1) : Theorems.«<hash>».statement := by
+  intro a b
+  constructor
+  exact Nat.le_refl a
+  simp?
+```
+
+Heavy proofs are welcome. If one lemma needs more time, raise its budget for that lemma only:
+
+```lean
+set_option maxHeartbeats 4000000 in
+theorem big_step : ... := by
+  ...
+```
+
+Splitting a long proof into several lemmas gives each its own budget, and keeps each one fast to re-check.
 
 ## When a check fails
 
@@ -113,6 +157,8 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 | `scope` fails on more than one folder | Split the work: one statement or one attempt per PR. |
 | `lean` fails on safety | The message names the line and the rule (see rule 6). Comments are the most common cause: delete them and explain in the PR description instead. |
 | `lean` fails to build | Run `python3 tools/arginf.py presubmit` to see Lean's error locally. |
+| `lean` fails the lint | Lean printed a warning or a `Try this:`. The message names the line and the linter: see [Writing clean Lean](#writing-clean-lean-rule-8). |
+| `lean` fails with `lint canary` | Not your fault: a Lean or Mathlib bump renamed a linter. Say so on the PR and a maintainer will fix `tools/proof_lint.py`. |
 | `lean` fails the audit | The proof uses `sorry` where it shouldn't, a non-standard axiom, or doesn't prove exactly `statement`. |
 
 ## English readings and areas
@@ -131,3 +177,5 @@ python3 -c "from tools import readings; from pathlib import Path; print(readings
 - Keep one PR per folder and per attempt. CI fails anything broader.
 - Explanations belong in the PR description, not in the files.
 - Run `python3 tools/arginf.py check` (and `presubmit` if you have Lean) before every push.
+- Write Lean that compiles with no warnings ([rule 8](#writing-clean-lean-rule-8)): name unused binders `_x`, focus every goal with `·` after a tactic that opens several, delete tactics that do nothing, and never leave `exact?`, `apply?`, `simp?` or `aesop?` in a file. [AGENTS.md](AGENTS.md) is the short checklist.
+- Never add comments, `set_option` other than the heartbeat and recursion limits above, or `#` commands to a theorem file. Put explanations in the PR description.

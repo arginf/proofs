@@ -121,7 +121,9 @@ jobs:
           code=$?
           set -e
           if [ $code -eq 3 ]; then echo "full=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          exit $code
+          if [ $code -ne 0 ]; then exit $code; fi
+          # The PR's own file compiles with no warnings but sorry (tools/proof_lint.py).
+          python3 tools/arginf.py lint "$HASH" ${ATTEMPT:+--attempt "$ATTEMPT"}
       # Full path: restore the dependency build (Mathlib, CSLib, cslib-frontier) saved by main.
       - name: Restore dependency cache
         if: steps.fast.outputs.full == 'true'
@@ -169,3 +171,14 @@ jobs:
           # Every complete attempt is a proof and is audited; partial ones (sorry) merge as checkpoints.
           python3 tools/arginf.py audit $S
           echo "checks passed"
+      # Contributor PRs: the one file the PR adds compiles with no warnings but sorry. Merged
+      # files it imports are never linted. Builds with no new file (toolchain, Mathlib or linter
+      # changes) run the canary alone, so a renamed linter fails here, not on contributors.
+      - name: Lint the new file (no warnings but sorry)
+        if: steps.what.outputs.any == 'true'
+        env:
+          S: ${{ steps.what.outputs.statements }}
+        run: |
+          if [ -n "$HASH" ]; then python3 tools/arginf.py lint "$HASH" ${ATTEMPT:+--attempt "$ATTEMPT"}
+          elif [ "$FULL" == "true" ]; then python3 tools/arginf.py lint-canary $S
+          else echo "no contributor file to lint"; fi
