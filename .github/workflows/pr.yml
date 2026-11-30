@@ -27,6 +27,9 @@ jobs:
       # change adds (tools/incremental.py), so the cost doesn't grow with the repo.
       statements: ${{ steps.scope.outputs.statements }}
       full: ${{ steps.scope.outputs.full }}
+      # Of those, the ones whose Statement.lean is new: compared with the catalog for the same
+      # elaborated term (tools/fingerprint.py).
+      new: ${{ steps.scope.outputs.new }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,6 +61,7 @@ jobs:
             jq -r '.reasons[]' <<<"$PLAN"
             echo "full=$(jq -r .full <<<"$PLAN")" >> "$GITHUB_OUTPUT"
             echo "hash=" >> "$GITHUB_OUTPUT"; echo "statements=$STATEMENTS" >> "$GITHUB_OUTPUT"
+            echo "new=$(python3 -m tools.fingerprint new --base "$BASE_SHA" $STATEMENTS)" >> "$GITHUB_OUTPUT"
             if [[ $(jq -r .lexicalFull <<<"$PLAN") == "true" ]]; then python3 tools/arginf.py check-all
             elif [[ -n "$STATEMENTS" ]]; then python3 -m tools.incremental lexical $STATEMENTS; fi
           }
@@ -78,6 +82,7 @@ jobs:
           python3 tools/arginf.py check --base "$BASE_SHA" --branch "$HEAD_REF"
           echo "hash=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
           echo "statements=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
+          echo "new=$(python3 -m tools.fingerprint new --base "$BASE_SHA" "${HEAD_REF%%/*}")" >> "$GITHUB_OUTPUT"
           ATTEMPT=$(git diff --name-only "$BASE_SHA...HEAD" | sed -nE 's#^Theorems/[0-9a-f]{2}/[0-9a-f]{20}/attempts/[0-9a-f]{2}/([0-9a-f]{20})/.*#\1#p' | sort -u | head -1)
           echo "attempt=$ATTEMPT" >> "$GITHUB_OUTPUT"
   lean:
@@ -89,6 +94,7 @@ jobs:
       ATTEMPT: ${{ needs.scope.outputs.attempt }}
       STATEMENTS: ${{ needs.scope.outputs.statements }}
       FULL: ${{ needs.scope.outputs.full }}
+      NEW: ${{ needs.scope.outputs.new }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,6 +107,15 @@ jobs:
           tar xzf "$RUNNER_TEMP/elan.tgz" -C "$RUNNER_TEMP" && "$RUNNER_TEMP/elan-init" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      # Term fingerprints recorded by main and full-check.yml (public data, read anonymously).
+      - name: Recorded fingerprints
+        if: env.NEW != ''
+        run: |
+          # The data branch's cache/audit/ shards; until that branch exists, the index branch's file.
+          rm -rf .audit-src && mkdir -p .audit-src
+          if git fetch -q --depth=1 origin data 2>/dev/null && git archive FETCH_HEAD cache/audit 2>/dev/null | tar -x -C .audit-src 2>/dev/null; then SRC=.audit-src/cache/audit
+          else git fetch -q --depth=1 origin index 2>/dev/null && git show FETCH_HEAD:audit-cache.json > .audit-src/index.json 2>/dev/null || echo '{}' > .audit-src/index.json; SRC=.audit-src/index.json; fi
+          python3 -m tools.incremental merge-cache --out "$RUNNER_TEMP/audit-cache.json" "$SRC"
       # Fast path: a folder that only imports Lean core compiles in seconds, with no Mathlib.
       - name: Fast check (core-only folders)
         id: fast
@@ -122,6 +137,16 @@ jobs:
           set -e
           if [ $code -eq 3 ]; then echo "full=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ $code -ne 0 ]; then exit $code; fi
+          # A new statement: no other statement may elaborate to the same term. Exit 3 means
+          # the catalog's missing fingerprints need Mathlib: take the full path instead.
+          if [ -n "$NEW" ]; then
+            set +e
+            python3 -m tools.fingerprint check --fast --cache "$RUNNER_TEMP/audit-cache.json" $NEW
+            code=$?
+            set -e
+            if [ $code -eq 3 ]; then echo "full=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ $code -ne 0 ]; then exit $code; fi
+          fi
           # The PR's own file compiles with no warnings but sorry (tools/proof_lint.py).
           python3 tools/arginf.py lint "$HASH" ${ATTEMPT:+--attempt "$ATTEMPT"}
       # Full path: restore the dependency build (Mathlib, CSLib, cslib-frontier) saved by main.
@@ -171,6 +196,17 @@ jobs:
           # Every complete attempt is a proof and is audited; partial ones (sorry) merge as checkpoints.
           python3 tools/arginf.py audit $S
           echo "checks passed"
+      # New statements: no other statement in the tree elaborates to the same term. Catalog
+      # statements with no recorded fingerprint (just merged, or queued in this group) are built
+      # and fingerprinted here. Full builds with nothing new run the fingerprint canary instead.
+      - name: Not the same statement as another one
+        if: steps.what.outputs.any == 'true'
+        env:
+          S: ${{ steps.what.outputs.statements }}
+        run: |
+          if [ -n "$NEW" ]; then python3 -m tools.fingerprint check --cache "$RUNNER_TEMP/audit-cache.json" $NEW
+          elif [ "$FULL" == "true" ]; then python3 -m tools.fingerprint canary $S
+          else echo "no new statements"; fi
       # Contributor PRs: the one file the PR adds compiles with no warnings but sorry. Merged
       # files it imports are never linted. Builds with no new file (toolchain, Mathlib or linter
       # changes) run the canary alone, so a renamed linter fails here, not on contributors.

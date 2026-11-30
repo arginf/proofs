@@ -96,6 +96,14 @@ jobs:
         run: |
           python3 -m tools.incremental audit --cache audit-cache.json $S
           python3 -m tools.incremental built --cache audit-cache.json $S
+      # Term fingerprints for the same-term duplicate check. A failure here never freezes the
+      # site: the statements stay pending, and full-check.yml retries them and opens an issue.
+      - name: Record term fingerprints
+        if: steps.plan.outputs.any == 'true'
+        continue-on-error: true
+        env:
+          S: ${{ steps.plan.outputs.statements }}
+        run: python3 -m tools.fingerprint record --cache audit-cache.json $S
       - run: python3 tools/arginf.py index > index.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

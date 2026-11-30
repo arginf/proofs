@@ -5,6 +5,7 @@ User stories:
 - If my Lean toolchain isn't the pinned one, I'm told before anything compiles.
 - A scope or safety error stops the run before any Lean is compiled.
 - Core-only folders use the fast path; anything else does a full build, kernel re-check and audit.
+- After it compiles, a new statement is compared with the others for the same elaborated term.
 - After it compiles, the file my PR adds is linted like CI: no warnings but `sorry`.
 - The result is a local preview only: nothing is uploaded, and CI re-runs every check.
 """
@@ -31,7 +32,9 @@ class Recorder:
         fast_errors: tuple[str, ...] = (),
         fast_applies: bool = True,
         lint_errors: tuple[str, ...] = (),
+        dupe_errors: tuple[str, ...] = (),
     ) -> None:
+        self.dupe_result = list(dupe_errors)
         self.fast_result: list[str] | None = list(fast_errors) if fast_applies else None
         self.full_result: list[str] = []
         self.lint_result = list(lint_errors)
@@ -44,6 +47,10 @@ class Recorder:
     def full(self, root: Path, h: str) -> list[str]:
         self.calls.append(("full", h, None))
         return self.full_result
+
+    def dupes(self, root: Path, h: str, fast: bool) -> list[str]:
+        self.calls.append(("dupes", h, "fast" if fast else "full"))
+        return self.dupe_result
 
     def lint(self, root: Path, h: str, attempt: str | None) -> list[str]:
         self.calls.append(("lint", h, attempt))
@@ -143,6 +150,47 @@ class PresubmitTests(unittest.TestCase):
         )
         self.assertEqual(errors, [])
         self.assertEqual(rec.calls, [("fast", h, None), ("lint", h, None)])
+
+    def _statement_pr(self, rec: Recorder) -> tuple[str, list[str]]:
+        root = repo()
+        (root / "lean-toolchain").write_text(PINNED)
+        h = arginf.new_theorem(root, "∀ n : Nat, n + 0 = n", imports=("Init",))
+        changed = [layout.statement_path(h)]
+        errors = arginf.presubmit(
+            root, changed, f"{h}/statement", LEAN_OK, rec.fast, rec.full, rec.lint, rec.dupes
+        )
+        return h, errors
+
+    def test_a_new_statement_is_checked_for_the_same_term_before_the_lint(self) -> None:
+        rec = Recorder()
+        h, errors = self._statement_pr(rec)
+        self.assertEqual(errors, [])
+        self.assertEqual(rec.calls, [("fast", h, None), ("dupes", h, "fast"), ("lint", h, None)])
+
+    def test_the_same_term_check_after_a_full_build_says_so(self) -> None:
+        rec = Recorder(fast_applies=False)
+        h, _ = self._statement_pr(rec)
+        self.assertIn(("dupes", h, "full"), rec.calls)
+
+    def test_a_duplicate_is_reported_and_skips_the_lint(self) -> None:
+        rec = Recorder(dupe_errors=("same statement as x",))
+        _, errors = self._statement_pr(rec)
+        self.assertEqual(errors, ["same statement as x"])
+        self.assertNotIn("lint", [c[0] for c in rec.calls])
+
+    def test_compile_errors_skip_the_same_term_check(self) -> None:
+        rec = Recorder(fast_errors=("boom",))
+        _, errors = self._statement_pr(rec)
+        self.assertEqual(errors, ["boom"])
+        self.assertNotIn("dupes", [c[0] for c in rec.calls])
+
+    def test_an_attempt_pr_is_not_checked_for_the_same_term(self) -> None:
+        root, h, a, changed = setup()
+        rec = Recorder()
+        arginf.presubmit(
+            root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full, rec.lint, rec.dupes
+        )
+        self.assertNotIn("dupes", [c[0] for c in rec.calls])
 
     def test_scope_error_stops_before_compiling(self) -> None:
         root, h, a, changed = setup()

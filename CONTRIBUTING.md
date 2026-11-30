@@ -35,6 +35,8 @@ gh pr create --repo arginf/proofs --fill
 
 `new` writes `Theorems/<ab>/<hash>/Statement.lean` and prints the hash. Pass `--import` once per module you need. If the same statement is already in the repo, it has the same hash and `new` says so: prove the existing one instead.
 
+A statement that only *looks* different is caught too. If Lean elaborates yours to exactly the same term as one already in the catalog (another variable name, `ℕ` instead of `Nat`, extra parentheses, an implicit binder), CI fails with a link to the original ([rule 9](#the-rules-ci-enforces)). Nothing is guessed: `n = n + 0` and `n + 0 = n`, or `a ≠ b` and `¬ a = b`, are different terms, so they stay different statements.
+
 ## Work on a proof: attempts ("lines")
 
 ```bash
@@ -61,7 +63,7 @@ Run `seal` every time you edit an attempt: the attempt's name is the hash of its
 python3 tools/arginf.py presubmit      # toolchain, scope and safety, then compile, kernel re-check, audit and lint
 ```
 
-It stops before compiling if a quick check fails. After everything compiles, it lints the file your PR adds the same way CI does ([rule 8](#writing-clean-lean-rule-8)). After a build you can also lint on its own with `python3 tools/arginf.py lint "$H" --attempt "$A"` (leave out `--attempt` for a statement). Files that import only Lean core (`Init`, `Std`, `Lean`) compile in seconds. Files that import Mathlib or cslib-frontier need Mathlib's prebuilt files: run `lake exe cache get` once first, or the first build takes hours.
+It stops before compiling if a quick check fails. After everything compiles, a new statement is compared with the other statements in your checkout for the same term (CI compares with the whole catalog; after the core-only fast path it can only do that when your checkout has no other statements), then it lints the file your PR adds the same way CI does ([rule 8](#writing-clean-lean-rule-8)). After a build you can also lint on its own with `python3 tools/arginf.py lint "$H" --attempt "$A"` (leave out `--attempt` for a statement). Files that import only Lean core (`Init`, `Std`, `Lean`) compile in seconds. Files that import Mathlib or cslib-frontier need Mathlib's prebuilt files: run `lake exe cache get` once first, or the first build takes hours.
 
 It's only a preview. Nothing is uploaded, and CI re-runs every check from scratch. Only CI's result decides whether your PR merges, so there's no need to send build outputs or hashes of them.
 
@@ -103,6 +105,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
    If a proof truly needs something else, open the PR anyway and explain why in the description. A maintainer can merge it after review.
 7. **Statement shape.** A `Statement.lean` is its imports, then `namespace Theorems.«<hash>»`, `def statement : Prop := …` and `end Theorems.«<hash>»`, with nothing else. The hash covers only the statement, so helper definitions aren't allowed: put them in their own statement, or inline them.
 8. **No warnings** (`tools/proof_lint.py`). The file your PR adds must compile without Lean printing anything except `declaration uses 'sorry'`, which checkpoints are allowed. That covers every warning, the core linters (unused variables, `simpa` where `simp` already closes the goal) and, when the file imports Mathlib, CSLib or cslib-frontier, Mathlib's unused-tactic and multi-goal linters. Leftover output from `exact?`, `apply?`, `simp?` or `aesop?` fails too. Only your new file is checked, never merged files it imports. See [Writing clean Lean](#writing-clean-lean-rule-8).
+9. **Not the same statement twice** (`tools/fingerprint.py`). A new statement fails if Lean elaborates it to the same term as another statement in the catalog. Names of bound variables, notation, parentheses, layout and implicit binders don't change the term; anything else does. The message links the original: add your attempt there.
 
 ## Writing clean Lean (rule 8)
 
@@ -160,6 +163,16 @@ Splitting a long proof into several lemmas gives each its own budget, and keeps 
 | `lean` fails the lint | Lean printed a warning or a `Try this:`. The message names the line and the linter: see [Writing clean Lean](#writing-clean-lean-rule-8). |
 | `lean` fails with `lint canary` | Not your fault: a Lean or Mathlib bump renamed a linter. Say so on the PR and a maintainer will fix `tools/proof_lint.py`. |
 | `lean` fails the audit | The proof uses `sorry` where it shouldn't, a non-standard axiom, or doesn't prove exactly `statement`. |
+| `lean` fails with "the same statement as" | It's already in the catalog under another hash (rule 9). Close the PR and work on the linked statement. |
+| `lean` fails with "no recorded fingerprint" | Not your fault: a Lean or Mathlib bump is still being re-checked. Re-run the check later (push again or ask a maintainer). |
+
+## How versions work
+
+- The repo pins one Lean version (`lean-toolchain`) and one Mathlib, CSLib and cslib-frontier (`lakefile.toml`, `lake-manifest.json`). Every check runs against exactly those, and so does `presubmit`.
+- A statement's hash covers only its text, never the versions, so a bump keeps every hash, page and link.
+- Maintainers bump the pins in a reviewed PR. After the bump merges, CI re-checks every statement and proof under the new versions, spread over several runs. Until it finishes, a few checks can ask you to re-run them later.
+- Mathlib renames things between releases. Usually the old name keeps working for a while as a deprecated alias. If a bump breaks a merged proof, the statement stays and the proof needs repair: anyone can add a new attempt. If a statement itself stops compiling, a maintainer handles it.
+- Equivalent statements: Lean's terms can change with a bump, so CI compares statements for the same term under the current versions only.
 
 ## English readings and areas
 
