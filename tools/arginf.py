@@ -24,6 +24,7 @@ import secrets
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
+from collections.abc import Callable
 from typing import Any
 
 import tomllib
@@ -641,6 +642,105 @@ def check_all(root: Path) -> list[str]:
     return errors
 
 
+# Local pre-submit (a preview of CI; CI's result is the only one that counts) -----
+
+PRESUBMIT_NOTE = (
+    "This is a local preview of CI: nothing is uploaded, and CI re-runs every check from "
+    "scratch on its own machine. Only CI's result decides whether your pull request merges."
+)
+_LEAN_VERSION_RE = re.compile(r"Lean \(version ([^,\s)]+)")
+
+
+def pinned_version(toolchain: str) -> str:
+    """`leanprover/lean4:v4.36.0-rc2` -> `4.36.0-rc2`."""
+    return toolchain.strip().rsplit(":", 1)[-1].removeprefix("v")
+
+
+def toolchain_errors(toolchain: str, lean_version_output: str | None) -> list[str]:
+    """The active `lean` must be the toolchain pinned in `lean-toolchain`."""
+    want = pinned_version(toolchain)
+    if lean_version_output is None:
+        return [f"`lean` not found: install elan, which picks the pinned toolchain ({want})"]
+    m = _LEAN_VERSION_RE.search(lean_version_output)
+    if not m:
+        return [f"couldn't read `lean --version` output: {lean_version_output.strip()[:200]!r}"]
+    if m.group(1) != want:
+        return [f"active Lean is {m.group(1)}, but lean-toolchain pins {want}; run `elan show` here"]
+    return []
+
+
+def _lean_version() -> str | None:
+    try:
+        return subprocess.run(
+            ["lean", "--version"], check=True, capture_output=True, text=True, timeout=60
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def branch_errors(root: Path, changed: list[str], branch: str) -> list[str]:
+    """CI's scope job: one folder, matching hash and branch, folder and safety checks."""
+    errors = check_scope(changed, branch)
+    for c in changed:
+        parts = PurePosixPath(c).parts
+        if len(parts) >= 3 and parts[0] == ROOT_DIR and HASH_RE.match(parts[1]):
+            if (root / ROOT_DIR / parts[1]).is_dir():
+                errors += check_folder(root / ROOT_DIR / parts[1])
+            if len(parts) == 5 and parts[2] == ATTEMPT_DIR:
+                att = root / ROOT_DIR / parts[1] / ATTEMPT_DIR / parts[3]
+                if att.is_dir():
+                    errors += check_attempt(att)
+    if any(c == CURATION_FILE for c in changed):
+        errors += load_curation(root)[1]
+    if any(c == limits.LIMITS_FILE for c in changed):
+        errors += _limits_errors(root)
+    return list(dict.fromkeys(errors))
+
+
+def full_check(root: Path, h: str) -> list[str]:
+    """CI's full path: `lake build`, kernel re-check, then the proof audit."""
+    run = subprocess.run(["lake", "build"], cwd=root, capture_output=True, text=True)
+    if run.returncode != 0:
+        return [f"lake build failed:\n{(run.stdout + run.stderr).strip()[-2000:]}"]
+    errors = kernel_check(root, theorem_modules(root, [h]))
+    if errors:
+        return errors
+    return [e for a in complete_attempts(root, h) for e in audit(root, h, a)]
+
+
+FastCheck = Callable[[Path, str, str | None], list[str] | None]
+FullCheck = Callable[[Path, str], list[str]]
+
+
+def presubmit(
+    root: Path,
+    changed: list[str],
+    branch: str,
+    lean_version_output: str | None,
+    fast: FastCheck,
+    full: FullCheck,
+) -> list[str]:
+    """Run CI's checks in CI's order, stopping before any Lean compiles if a cheap check fails."""
+    toolchain = (root / "lean-toolchain").read_text(encoding="utf-8")
+    errors = toolchain_errors(toolchain, lean_version_output) + branch_errors(root, changed, branch)
+    if errors:
+        return errors
+    h = branch.split("/", 1)[0]
+    if not HASH_RE.match(h):
+        return [f"branch {branch!r} isn't a theorem branch (<hash>/...)"]
+    attempts = sorted(
+        {PurePosixPath(c).parts[3] for c in changed if len(PurePosixPath(c).parts) == 5}
+    )
+    attempt = attempts[0] if attempts else None
+    # Like CI: a checkpoint (with sorry) compiles but isn't audited as a proof.
+    if attempt and _SORRY_RE.search(
+        (root / ROOT_DIR / h / ATTEMPT_DIR / attempt / "Attempt.lean").read_text(encoding="utf-8")
+    ):
+        attempt = None
+    result = fast(root, h, attempt)
+    return full(root, h) if result is None else result
+
+
 # CLI ---------------------------------------------------------------------------
 
 
@@ -664,6 +764,12 @@ def main(argv: list[str] | None = None) -> int:
     p_check = sub.add_parser("check", help="run the PR scope and folder checks locally")
     p_check.add_argument("--base", default=None, help="default: upstream/main if present")
     p_check.add_argument("--branch", default=None)
+    p_pre = sub.add_parser(
+        "presubmit",
+        help="run CI's checks locally before you push (a preview: " + PRESUBMIT_NOTE + ")",
+        description=PRESUBMIT_NOTE,
+    )
+    p_pre.add_argument("--base", default=None, help="default: upstream/main if present")
     sub.add_parser("index", help="print index.json for the site")
     p_att = sub.add_parser("attempt", help="start a new attempt, optionally continuing another")
     p_att.add_argument("theorem")
@@ -692,26 +798,24 @@ def main(argv: list[str] | None = None) -> int:
             base = args.base or default_base(_git("remote").split())
             print(f"checking against {base}", file=sys.stderr)
             changed = _git("diff", "--name-only", f"{base}...HEAD").split()
-            errors = check_scope(changed, branch)
-            for c in changed:
-                parts = PurePosixPath(c).parts
-                if len(parts) >= 3 and parts[0] == ROOT_DIR and HASH_RE.match(parts[1]):
-                    if (root / ROOT_DIR / parts[1]).is_dir():
-                        errors += check_folder(root / ROOT_DIR / parts[1])
-                    if len(parts) == 5 and parts[2] == ATTEMPT_DIR:
-                        att = root / ROOT_DIR / parts[1] / ATTEMPT_DIR / parts[3]
-                        if att.is_dir():
-                            errors += check_attempt(att)
-            if any(c == CURATION_FILE for c in changed):
-                errors += load_curation(root)[1]
-            if any(c == limits.LIMITS_FILE for c in changed):
-                errors += _limits_errors(root)
-            errors = list(dict.fromkeys(errors))
+            errors = branch_errors(root, changed, branch)
             for e in errors:
                 print(f"error: {e}", file=sys.stderr)
             if errors:
                 return 1
             print("ok")
+        elif args.cmd == "presubmit":
+            branch = _git("rev-parse", "--abbrev-ref", "HEAD").strip()
+            base = args.base or default_base(_git("remote").split())
+            print(f"checking against {base}", file=sys.stderr)
+            changed = _git("diff", "--name-only", f"{base}...HEAD").split()
+            errors = presubmit(root, changed, branch, _lean_version(), fast_check, full_check)
+            for e in errors:
+                print(f"error: {e}", file=sys.stderr)
+            print(PRESUBMIT_NOTE, file=sys.stderr)
+            if errors:
+                return 1
+            print("ok: the same checks CI runs passed locally")
         elif args.cmd == "attempt":
             a = start_attempt(root, args.theorem, args.parent)
             print(a)
