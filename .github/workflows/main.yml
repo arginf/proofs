@@ -168,6 +168,7 @@ jobs:
           # Keep passes that full-check.yml recorded on the index branch since verify ran.
           git fetch -q --depth=1 origin index 2>/dev/null && git show FETCH_HEAD:audit-cache.json > out/latest-cache.json 2>/dev/null || echo '{}' > out/latest-cache.json
           python3 -m tools.incremental merge-cache --out out/audit-cache.json out/audit-cache.json out/latest-cache.json
+          [ -f out/areas.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/areas.json" -o out/areas.json || echo "[]" > out/areas.json
           python3 -m tools.readings embed out/index.json out/readings.json
           python3 -m tools.areas embed out/index.json out/areas.json
           python3 -m tools.provenance embed out/index.json

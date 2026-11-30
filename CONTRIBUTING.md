@@ -48,6 +48,13 @@ An attempt with no `sorry` left is a **proof**, and CI audits it on merge. A sta
 
 Statements that only import Lean core (`Init`, `Std`, `Lean`) are checked in seconds. Statements that import Mathlib or cslib-frontier use a prebuilt cache.
 
+## Check locally before you push
+With [elan](https://github.com/leanprover/elan) installed (it picks the toolchain pinned in `lean-toolchain`), one command runs the same checks CI runs, in the same order:
+```bash
+python3 tools/arginf.py presubmit      # toolchain, scope and safety, then compile, kernel re-check and audit
+```
+It stops before compiling if a quick check fails. It's only a preview: nothing is uploaded, and CI re-runs every check from scratch. Only CI's result decides whether your pull request merges, so there's no need to send build outputs or hashes of them.
+
 ## English readings
 Don't write them. CI generates one per statement after it merges (see `models.toml` and `tools/readings.py`). The prompt is fixed (see `PROMPT` in `tools/readings.py`): it asks for the statement in the language of a research paper, as prose with inline LaTeX, followed by your `Statement.lean`'s imports and `def statement : Prop := …` in a code block. To see what the model will be asked:
 ```bash
