@@ -43,6 +43,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
           SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -63,12 +64,17 @@ jobs:
           # A queued group: each PR in it already passed its own scope check, and rulesets require
           # code-owner review for anything outside Theorems/. Re-check the group's folders.
           if [[ "$EVENT" == "merge_group" ]]; then planned; exit 0; fi
-          # Maintainers (write access or more) change tooling on infra/* branches in this repo;
-          # everyone else is scoped. Org membership can be private, so ask the API.
+          # Maintainers (write access or more) change tooling on infra/* branches in this repo,
+          # and Dependabot bumps pins on its own branches here; everyone else is scoped
+          # (tools/maintainer.py). Org membership can be private, so ask the API.
           PERM=$(gh api "repos/$REPO/collaborators/$AUTHOR/permission" --jq .permission 2>/dev/null || echo none)
-          if [[ "$HEAD_REF" == infra/* && "$SAME_REPO" == "true" && ( "$PERM" == "admin" || "$PERM" == "maintain" || "$PERM" == "write" ) ]]; then
-            echo "maintainer infra change: scope check skipped"; planned; exit 0
-          fi
+          KIND=$(git diff --name-only "$BASE_SHA...HEAD" | python3 -m tools.maintainer \
+            --author "$AUTHOR" --author-type "$AUTHOR_TYPE" --head-ref "$HEAD_REF" \
+            --same-repo "$SAME_REPO" --permission "$PERM")
+          case "$KIND" in
+            maintainer|dependabot) echo "$KIND change: scope check skipped"; planned; exit 0 ;;
+            refuse) echo "::error::Dependabot changed files under Theorems/"; exit 1 ;;
+          esac
           python3 tools/arginf.py check --base "$BASE_SHA" --branch "$HEAD_REF"
           echo "hash=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
           echo "statements=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
