@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["ccea3a5ebd7dad462c47","open","Cslib.Complexity.SAT ∉ Cslib.Complexity.P Cslib.Complexity.encCNF → ∃ f : List Bool → List Bool, Cslib.Crypto.OneWay f",0,0,[],[],0,1,"d6947ee376"]]}
