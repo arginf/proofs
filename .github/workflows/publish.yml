@@ -28,9 +28,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    # Off until Adam sets the repository variable DATA_PUBLISH=on (after Pages and DNS).
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      vars.DATA_PUBLISH == 'on' && (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -138,7 +139,7 @@ jobs:
             exit 1
           fi
   squash:
-    if: github.event_name == 'schedule'
+    if: vars.DATA_PUBLISH == 'on' && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
