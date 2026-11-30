@@ -32,4 +32,4 @@ Daily caps and earned credit come from the ledger (`tools/ledger.py`), which mai
 - Planned: `guard` ("guard") becomes a required check once it has passed on a PR, and a ruleset will let only GitHub Actions push `index`.
 - Labels `arginf:statement`, `arginf:checkpoint` and `arginf:proof` are applied only by automerge. Maintainers don't add them by hand: they are the ledger's record.
 - The arginf GitHub App (variable `ARGINF_APP_ID`, secret `ARGINF_APP_KEY`) is installed on this repository only, with contents and pull requests write and actions read. Automerge enqueues with its token, because GitHub doesn't start the merge queue's checks for events caused by `GITHUB_TOKEN`.
-- Private vulnerability reporting enabled.
+- Private vulnerability reporting, secret scanning, Dependabot and CodeQL (default setup) enabled.
