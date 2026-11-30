@@ -46,5 +46,41 @@ class PublishGateTests(unittest.TestCase):
         self.assertEqual(set(jobs(text)), {"publish", "data-size", "squash"})
 
 
+class ReviewsRefreshTests(unittest.TestCase):
+    """User story: a PR whose checks pass shows as "under review" on arginf.com within minutes,
+    not only after the next merge. publish.yml also runs after a successful "PR checks" run, so
+    reviews.json is rebuilt; it still checks out main only, and the 6-minute gap still holds."""
+
+    def setUp(self) -> None:
+        self.text = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.cond = condition(jobs(self.text)["publish"])
+
+    def test_triggered_by_pr_checks_as_well_as_main(self) -> None:
+        on = self.text.split("\npermissions:", 1)[0]
+        self.assertRegex(on, r"workflows: \[main, \"PR checks\"\]")
+
+    def test_pr_runs_must_be_pr_yml_on_a_pull_request_and_succeed(self) -> None:
+        pr_branch = re.search(
+            r"\(github\.event\.workflow_run\.path == '\.github/workflows/pr\.yml'[^()]*\)",
+            self.cond,
+        )
+        self.assertIsNotNone(pr_branch, self.cond)
+        assert pr_branch is not None
+        self.assertIn("github.event.workflow_run.event == 'pull_request'", pr_branch.group(0))
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", pr_branch.group(0))
+
+    def test_main_runs_still_need_a_push_in_this_repository(self) -> None:
+        self.assertIn("github.event.workflow_run.path == '.github/workflows/main.yml'", self.cond)
+        self.assertIn(
+            "github.event.workflow_run.head_repository.full_name == github.repository", self.cond
+        )
+
+    def test_main_branches_filter_does_not_drop_pr_runs(self) -> None:
+        # `branches: [main]` on workflow_run filters by the triggering run's head branch, which
+        # for a PR is the contributor's branch: it would silently drop every PR run.
+        on = self.text.split("\npermissions:", 1)[0]
+        self.assertNotRegex(on, r"(?m)^    branches:")
+
+
 if __name__ == "__main__":
     unittest.main()
