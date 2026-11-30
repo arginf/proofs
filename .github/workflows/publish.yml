@@ -81,7 +81,7 @@ jobs:
             --extra reviews=reviews.json ledger=ledger-out/ledger.json --affected-out affected.txt
       - name: Size and runway
         id: guard
-        run: python3 -m tools.guard check --dir data --output "$GITHUB_OUTPUT"
+        run: python3 -m tools.size_guard check --dir data --output "$GITHUB_OUTPUT"
       - name: Push (one commit, one push)
         id: push
         run: |

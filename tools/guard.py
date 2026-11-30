@@ -1,94 +1,111 @@
-#!/usr/bin/env python3
-"""Size and runway guards for the published data (Python 3.11+, standard library only).
+"""The `guard` check (Python 3.11+, stdlib only): contributors may change Theorems/ only.
 
-GitHub Pages refuses to publish a site over 1 GB. Each publish records the tree's size in
-meta/size-history.json; this reads it and says how close we are, so the move to S3 + CloudFront
-(infra/data-host in arginf/arginf, see its runbook) starts long before the cap:
-
-    plan     at 40% of the cap, or under 180 days of runway at the last 30 days' growth
-    urgent   at 60%, or under 60 days
-
-    python3 -m tools.guard check --dir data [--output $GITHUB_OUTPUT]
-
-It only reports: the publish workflow opens or updates an issue and turns a `data-size` check
-red, but publishing never blocks on it.
+Runs from main on pull_request_target (.github/workflows/guard.yml) and never checks out or
+executes PR code, so a PR cannot rewrite it, unlike the `scope` job in pr.yml, which runs the
+PR's own copy of the tools. It reads the PR's file list and the author's permission through
+the API. Maintainers (write access or more) pass; everyone else fails if any added, changed,
+removed or renamed path (old or new name) is outside Theorems/. What a theorem folder may hold
+is `scope`'s and automerge's job; this check only keeps contributors out of everything else.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
+import os
+import re
 import sys
-import time
-from collections.abc import Sequence
-from dataclasses import dataclass, field
-from pathlib import Path
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
-CAP_BYTES = 1_000_000_000
-PLAN_FRACTION, URGENT_FRACTION = 0.40, 0.60
-PLAN_RUNWAY_DAYS, URGENT_RUNWAY_DAYS = 180, 60
-WINDOW_DAYS = 30
-DAY = 86400
+MAINTAINER_ROLES = frozenset({"admin", "maintain", "write"})
+PREFIX = "Theorems/"
+MAX_PAGES = 30  # GitHub lists at most 3000 files for a PR
+_SHA = re.compile(r"^[0-9a-f]{40}$")
+_PR = re.compile(r"^[1-9][0-9]{0,8}$")
 
 
-@dataclass(frozen=True, slots=True)
+class NotFound(Exception):
+    pass
+
+
+@dataclass(frozen=True)
 class Verdict:
-    level: str  # ok | plan | urgent
-    bytes: int
-    fraction: float
-    runway_days: float | None
-    reasons: list[str] = field(default_factory=list)
+    ok: bool
+    reason: str
 
 
-def evaluate(history: Sequence[dict[str, Any]], now: float, cap: int = CAP_BYTES) -> Verdict:
-    points = sorted((int(e["t"]), int(e["bytes"])) for e in history if "t" in e and "bytes" in e)
-    if not points:
-        return Verdict("ok", 0, 0.0, None)
-    latest_t, latest = points[-1]
-    window = [p for p in points if p[0] >= now - WINDOW_DAYS * DAY] or points
-    first_t, first = window[0]
-    runway: float | None = None
-    span_days = (latest_t - first_t) / DAY
-    if span_days >= 1 and latest > first:
-        rate = (latest - first) / span_days
-        runway = max(0.0, (cap - latest) / rate)
-    fraction = latest / cap
-    reasons: list[str] = []
-    level = "ok"
-    if fraction >= URGENT_FRACTION or (runway is not None and runway < URGENT_RUNWAY_DAYS):
-        level = "urgent"
-    elif fraction >= PLAN_FRACTION or (runway is not None and runway < PLAN_RUNWAY_DAYS):
-        level = "plan"
-    reasons.append(f"{latest / 1e6:.0f} MB published, {fraction:.0%} of the 1 GB Pages cap")
-    if runway is not None:
-        reasons.append(
-            f"about {runway:.0f} days until the cap at the last {WINDOW_DAYS} days' growth"
+def inside(path: str) -> bool:
+    """A file under Theorems/, with no path tricks (GitHub reports normalized paths anyway)."""
+    if not path.startswith(PREFIX) or len(path) == len(PREFIX):
+        return False
+    return "\\" not in path and all(p not in ("", ".", "..") for p in path.split("/"))
+
+
+def verdict(permission: str, files: list[dict[str, Any]], changed_files: int) -> Verdict:
+    if permission in MAINTAINER_ROLES:
+        return Verdict(True, f"maintainer ({permission})")
+    if not files or changed_files != len(files):
+        return Verdict(False, f"file list incomplete ({len(files)} of {changed_files})")
+    for entry in files:
+        for key in ("filename", "previous_filename"):
+            if key in entry and not inside(str(entry[key])):
+                # repr(): one line, escaped; the prefix keeps it from starting a workflow command.
+                return Verdict(False, f"outside {PREFIX}: {str(entry[key])!r}")
+    return Verdict(True, f"all {len(files)} files under {PREFIX}")
+
+
+def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> Verdict:
+    pr = get(f"{base}/pulls/{number}")
+    if pr["head"]["sha"] != head_sha:
+        return Verdict(False, "the PR changed while checking; the newer run decides")
+    files: list[dict[str, Any]] = []
+    for page in range(1, MAX_PAGES + 1):
+        batch = list(get(f"{base}/pulls/{number}/files?per_page=100&page={page}"))
+        files += batch
+        if len(batch) < 100:
+            break
+    login = str(pr["user"]["login"])
+    try:
+        role = str(get(f"{base}/collaborators/{login}/permission")["permission"])
+    except NotFound:
+        role = "none"
+    return verdict(role, files, int(pr["changed_files"]))
+
+
+def _get(token: str) -> Callable[[str], Any]:
+    def get(url: str) -> Any:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {token}",
+                "User-Agent": "arginf-guard",
+            },
         )
-    return Verdict(level, latest, fraction, runway, reasons)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as err:
+            if err.code == 404:
+                raise NotFound(url) from err
+            raise
+
+    return get
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="guard")
-    sub = parser.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("check")
-    c.add_argument("--dir", type=Path, required=True)
-    c.add_argument("--output", type=Path, default=None, help="append key=value lines here")
-    c.add_argument("--now", type=float, default=None)
-    args = parser.parse_args(argv)
-    try:
-        history = json.loads((args.dir / "meta" / "size-history.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        history = []
-    v = evaluate(history if isinstance(history, list) else [], args.now or time.time())
-    summary = "; ".join(v.reasons)
-    print(f"{v.level}: {summary}")
-    if args.output:
-        with args.output.open("a", encoding="utf-8") as f:
-            f.write(f"level={v.level}\npercent={round(v.fraction * 100)}\n")
-            f.write(f"runway={'' if v.runway_days is None else round(v.runway_days)}\n")
-            f.write(f"summary={summary}\n")
-    return 0
+    """`guard <pr-number> <head-sha>`; env GITHUB_REPOSITORY, GH_TOKEN. Exit 1 fails the check."""
+    args = argv if argv is not None else sys.argv[1:]
+    if len(args) != 2 or not _PR.match(args[0]) or not _SHA.match(args[1]):
+        print("usage: guard <pr-number> <head-sha>", file=sys.stderr)
+        return 2
+    base = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}"
+    v = check(_get(os.environ["GH_TOKEN"]), base, int(args[0]), args[1])
+    print(f"guard {'pass' if v.ok else 'FAIL'}: {v.reason}")
+    return 0 if v.ok else 1
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from tools import guard, incremental, reviews
+from tools import incremental, reviews, size_guard
 
 DAY = 86400
 GB = 1_000_000_000
@@ -26,32 +26,32 @@ class GuardTests(unittest.TestCase):
 
     def test_small_and_slow_is_ok(self) -> None:
         now = 1_800_000_000.0
-        v = guard.evaluate(self.history([(30, 0.10), (0, 0.11)], now), now)
+        v = size_guard.evaluate(self.history([(30, 0.10), (0, 0.11)], now), now)
         self.assertEqual(v.level, "ok")
         self.assertGreater(v.runway_days or 0, 180)
 
     def test_40_percent_or_180_days_plans_the_move(self) -> None:
         now = 1_800_000_000.0
-        self.assertEqual(guard.evaluate(self.history([(0, 0.41)], now), now).level, "plan")
+        self.assertEqual(size_guard.evaluate(self.history([(0, 0.41)], now), now).level, "plan")
         # 0.30 GB, growing 0.1 GB / 30 days -> 210 days to 1 GB: ok; 0.15 GB / 30 days -> 140: plan.
         self.assertEqual(
-            guard.evaluate(self.history([(30, 0.20), (0, 0.30)], now), now).level, "ok"
+            size_guard.evaluate(self.history([(30, 0.20), (0, 0.30)], now), now).level, "ok"
         )
         self.assertEqual(
-            guard.evaluate(self.history([(30, 0.15), (0, 0.30)], now), now).level, "plan"
+            size_guard.evaluate(self.history([(30, 0.15), (0, 0.30)], now), now).level, "plan"
         )
 
     def test_60_percent_or_60_days_is_urgent(self) -> None:
         now = 1_800_000_000.0
-        self.assertEqual(guard.evaluate(self.history([(0, 0.61)], now), now).level, "urgent")
+        self.assertEqual(size_guard.evaluate(self.history([(0, 0.61)], now), now).level, "urgent")
         self.assertEqual(
-            guard.evaluate(self.history([(30, 0.10), (0, 0.50)], now), now).level, "urgent"
+            size_guard.evaluate(self.history([(30, 0.10), (0, 0.50)], now), now).level, "urgent"
         )
 
     def test_runway_needs_a_day_of_history_and_growth(self) -> None:
         now = 1_800_000_000.0
-        self.assertIsNone(guard.evaluate(self.history([(0, 0.1)], now), now).runway_days)
-        self.assertIsNone(guard.evaluate(self.history([(10, 0.3), (0, 0.2)], now), now).runway_days)
+        self.assertIsNone(size_guard.evaluate(self.history([(0, 0.1)], now), now).runway_days)
+        self.assertIsNone(size_guard.evaluate(self.history([(10, 0.3), (0, 0.2)], now), now).runway_days)
 
     def test_check_command_reports_but_never_fails_the_publish(self) -> None:
         d = Path(tempfile.mkdtemp())
@@ -61,7 +61,7 @@ class GuardTests(unittest.TestCase):
             json.dumps([{"t": now, "bytes": int(0.7 * GB)}])
         )
         out = d / "github_output"
-        code = guard.main(["check", "--dir", str(d), "--output", str(out), "--now", str(now)])
+        code = size_guard.main(["check", "--dir", str(d), "--output", str(out), "--now", str(now)])
         self.assertEqual(code, 0)
         text = out.read_text()
         self.assertIn("level=urgent", text)
