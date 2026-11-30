@@ -27,7 +27,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned lint tools
-        run: python3 -m pip install --quiet --require-hashes --only-binary :all: -r tools/lint-requirements.txt
+        run: |
+          python3 -m pip install --quiet --require-hashes --only-binary ':all:' -r tools/lint-requirements.txt
       - name: ruff check
         run: ruff check --output-format github
       - name: ruff format
