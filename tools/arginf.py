@@ -752,6 +752,8 @@ def lint_canary(root: Path, hashes: list[str]) -> list[str]:
 
 
 FastCheck = Callable[[Path, str, str | None], list[str] | None]
+# (root, statement, compiled by the fast path?) -> errors; tools/fingerprint.py.
+DupeCheck = Callable[[Path, str, bool], list[str]]
 FullCheck = Callable[[Path, str], list[str]]
 LintCheck = Callable[[Path, str, str | None], list[str]]
 
@@ -764,11 +766,13 @@ def presubmit(
     fast: FastCheck,
     full: FullCheck,
     lint: LintCheck,
+    dupes: DupeCheck | None = None,
 ) -> list[str]:
     """Run CI's checks in CI's order, stopping before any Lean compiles if a cheap check fails.
 
-    After the compile, kernel re-check and audit pass, the PR's own file (its attempt, checkpoint
-    or not, else its statement) is linted, as in pr.yml."""
+    After the compile, kernel re-check and audit pass, a new statement is compared with the
+    others for the same elaborated term (`dupes`), then the PR's own file (its attempt,
+    checkpoint or not, else its statement) is linted, as in pr.yml."""
     toolchain = (root / "lean-toolchain").read_text(encoding="utf-8")
     errors = toolchain_errors(toolchain, lean_version_output) + branch_errors(root, changed, branch)
     if errors:
@@ -787,10 +791,23 @@ def presubmit(
         attempt = None
     result = fast(root, h, attempt)
     errors = full(root, h) if result is None else result
+    if not errors and dupes is not None and layout.statement_path(h) in changed:
+        errors = dupes(root, h, result is not None)
     return errors or lint(root, h, lint_attempt)
 
 
 # CLI ---------------------------------------------------------------------------
+
+
+def _presubmit_duplicates(root: Path, h: str, fast: bool) -> list[str]:
+    try:
+        from tools import fingerprint
+    except ImportError:  # pragma: no cover
+        import fingerprint  # type: ignore[no-redef, import-not-found]
+    errors, note = fingerprint.local_duplicates(root, h, fast)
+    if note:
+        print(f"note: {note}", file=sys.stderr)
+    return errors
 
 
 def default_base(remotes: list[str]) -> str:
@@ -870,7 +887,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"checking against {base}", file=sys.stderr)
             changed = _git("diff", "--name-only", f"{base}...HEAD").split()
             errors = presubmit(
-                root, changed, branch, _lean_version(), fast_check, full_check, lint_submission
+                root,
+                changed,
+                branch,
+                _lean_version(),
+                fast_check,
+                full_check,
+                lint_submission,
+                _presubmit_duplicates,
             )
             for e in errors:
                 print(f"error: {e}", file=sys.stderr)

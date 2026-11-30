@@ -29,6 +29,12 @@ def repo(n: int) -> Path:
     return root
 
 
+def record_terms(cache: incremental.AuditCache, statements: list[str], env: str) -> None:
+    """What full-check's `fingerprint record` step adds after a build (a fake term each)."""
+    for h in statements:
+        cache.add_term(h, h, env)
+
+
 def add_proof(root: Path, prop: str) -> tuple[str, str, list[str]]:
     """A new statement with a proof, and the paths a PR adding it would change."""
     h = arginf.new_theorem(root, prop, imports=("Init",))
@@ -100,6 +106,12 @@ class PlanTests(unittest.TestCase):
         plan = incremental.plan(["tools/proof_lint.py"])
         self.assertTrue(plan.full)
         self.assertIn("canary", " ".join(plan.reasons))
+
+    def test_a_fingerprint_change_builds_the_sample_so_it_runs_against_mathlib(self) -> None:
+        for f in ("tools/fingerprint.py", "tools/lean/Fingerprint.lean"):
+            plan = incremental.plan([f])
+            self.assertTrue(plan.full, f)
+            self.assertIn("fingerprint canary", " ".join(plan.reasons))
 
     def test_checking_tools_trigger_a_full_lexical_check_only(self) -> None:
         for f in ("tools/safety.py", "tools/arginf.py", "tools/layout.py"):
@@ -208,6 +220,7 @@ class FullRunTests(unittest.TestCase):
                 stmts = job["statements"].split()
                 incremental.audit(root, stmts, cache, env, Auditor())
                 incremental.mark_built(cache, root, stmts, env)
+                record_terms(cache, stmts, env)
                 done += stmts
         self.assertEqual(sorted(done), incremental.all_statements(root))
         self.assertEqual(incremental.matrix(root, cache, env, 2, 4), [])
@@ -219,6 +232,7 @@ class FullRunTests(unittest.TestCase):
         stmts = incremental.all_statements(root)
         incremental.audit(root, stmts, cache, env, Auditor())
         incremental.mark_built(cache, root, stmts, env)
+        record_terms(cache, stmts, env)
         self.assertEqual(incremental.matrix(root, cache, env, 8, 100), [])
         (root / "lean-toolchain").write_text("leanprover/lean4:v4.37.0\n")
         jobs = incremental.matrix(root, cache, incremental.env_key(root), 8, 100)
@@ -232,6 +246,7 @@ class FullRunTests(unittest.TestCase):
         jobs = incremental.matrix(root, cache, env, 1, 10)
         self.assertEqual([j["statements"] for j in jobs], [h])
         incremental.mark_built(cache, root, [h], env)
+        record_terms(cache, [h], env)
         self.assertEqual(incremental.matrix(root, cache, env, 1, 10), [])
 
 

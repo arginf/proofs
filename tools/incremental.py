@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Iterable
@@ -38,10 +39,14 @@ from tools import arginf, layout
 FULL_TRIGGERS = frozenset({"lean-toolchain", "lake-manifest.json", "lakefile.toml"})
 # A change to the lexical rules re-runs the (cheap, Python-only) checks over every folder.
 LEXICAL_TRIGGERS = frozenset({"tools/safety.py", "tools/arginf.py", "tools/layout.py"})
-# The proof linter's names must match the pinned Lean and Mathlib: build the sample so the lean
-# job's canary (tools/proof_lint.py) runs against real Mathlib.
-CANARY_TRIGGERS = frozenset({"tools/proof_lint.py"})
+# The proof linter's names must match the pinned Lean and Mathlib, and the term fingerprint must
+# work on real Mathlib terms: build the sample so the lean job's canaries (tools/proof_lint.py,
+# tools/fingerprint.py) run against real Mathlib.
+CANARY_TRIGGERS = frozenset(
+    {"tools/proof_lint.py", "tools/fingerprint.py", "tools/lean/Fingerprint.lean"}
+)
 CACHE_VERSION = 1
+_TERM_RE = re.compile(r"^[0-9a-f]{20}$")  # fingerprint.TERM_LEN digits
 
 Auditor: TypeAlias = Callable[[Path, str, str], list[str]]
 
@@ -76,7 +81,9 @@ def plan(changed: Iterable[str]) -> Plan:
             reasons.append(f"{raw} changed: full rebuild")
         elif raw in CANARY_TRIGGERS:
             full = True
-            reasons.append(f"{raw} changed: build the sample and run the lint canary")
+            reasons.append(
+                f"{raw} changed: build the sample, run the lint canary and the fingerprint canary"
+            )
         elif raw in LEXICAL_TRIGGERS:
             lexical = True
             reasons.append(f"{raw} changed: lexical checks over every folder")
@@ -120,11 +127,15 @@ def env_key(root: Path) -> str:
 
 
 class AuditCache:
-    """Passes per environment key: audited attempts and built (kernel-checked) statements."""
+    """Passes per environment key: audited attempts, built (kernel-checked) statements, and each
+    built statement's term fingerprint (tools/fingerprint.py), for the same-term duplicate check.
+    """
 
     def __init__(self) -> None:
         self._audited: dict[str, set[str]] = {}
         self._built: dict[str, set[str]] = {}
+        self._terms: dict[str, dict[str, str]] = {}
+        self._conflicts: dict[str, set[str]] = {}  # dropped by merge; not saved
 
     @classmethod
     def load(cls, path: Path) -> AuditCache:
@@ -151,6 +162,19 @@ class AuditCache:
                 ):
                     return cls()  # anything malformed: start over rather than trust it
                 target[str(env)] = set(hashes)
+        terms = data.get("terms", {})  # absent in files written before fingerprints existed
+        if not isinstance(terms, dict):
+            return cls()
+        for env, mapping in terms.items():
+            if not isinstance(mapping, dict) or not all(
+                isinstance(x, str)
+                and layout.HASH_RE.match(x)
+                and isinstance(t, str)
+                and _TERM_RE.match(t)
+                for x, t in mapping.items()
+            ):
+                return cls()
+            cache._terms[str(env)] = dict(mapping)
         return cache
 
     def save(self, path: Path) -> None:
@@ -163,6 +187,9 @@ class AuditCache:
             for env, hashes in self._built.items():
                 for x in hashes:
                     shards.setdefault(x[:2], AuditCache())._built.setdefault(env, set()).add(x)
+            for env, mapping in self._terms.items():
+                for x, t in mapping.items():
+                    shards.setdefault(x[:2], AuditCache())._terms.setdefault(env, {})[x] = t
             for shard, part in shards.items():
                 part.save(path / f"{shard}.json")
             return
@@ -170,6 +197,7 @@ class AuditCache:
             "version": CACHE_VERSION,
             "audited": {e: sorted(v) for e, v in sorted(self._audited.items())},
             "built": {e: sorted(v) for e, v in sorted(self._built.items())},
+            "terms": {e: dict(sorted(v.items())) for e, v in sorted(self._terms.items())},
         }
         path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
 
@@ -177,11 +205,22 @@ class AuditCache:
         for mine, theirs in ((self._audited, other._audited), (self._built, other._built)):
             for env, hashes in theirs.items():
                 mine.setdefault(env, set()).update(hashes)
+        for env, mapping in other._terms.items():
+            terms = self._terms.setdefault(env, {})
+            for x, t in mapping.items():
+                if terms.get(x, t) != t:
+                    # The same statement can't elaborate two ways under one key: drop it, so
+                    # the next check computes it again instead of trusting either value.
+                    del terms[x]
+                    self._conflicts.setdefault(env, set()).add(x)
+                elif x not in self._conflicts.get(env, set()):
+                    terms[x] = t
 
     def prune(self, keep_env: str) -> None:
         """Drop entries for other environments (they can never be hit again)."""
         self._audited = {keep_env: self._audited.get(keep_env, set())}
         self._built = {keep_env: self._built.get(keep_env, set())}
+        self._terms = {keep_env: self._terms.get(keep_env, {})}
 
     def add(self, h: str, a: str, env: str) -> None:
         del h  # attempt hashes are unique across statements
@@ -196,9 +235,18 @@ class AuditCache:
     def built(self, h: str, env: str) -> bool:
         return h in self._built.get(env, set())
 
+    def add_term(self, h: str, term: str, env: str) -> None:
+        self._terms.setdefault(env, {})[h] = term
+
+    def terms(self, env: str) -> dict[str, str]:
+        """Statement hash -> term fingerprint, for statements fingerprinted under `env`."""
+        return dict(self._terms.get(env, {}))
+
     def size(self) -> int:
-        return sum(len(v) for v in self._audited.values()) + sum(
-            len(v) for v in self._built.values()
+        return (
+            sum(len(v) for v in self._audited.values())
+            + sum(len(v) for v in self._built.values())
+            + sum(len(v) for v in self._terms.values())
         )
 
 
@@ -225,11 +273,13 @@ def mark_built(cache: AuditCache, root: Path, statements: Iterable[str], env: st
 
 
 def pending(root: Path, cache: AuditCache, env: str) -> list[str]:
-    """Statements not yet built under `env`, or with a proof not yet audited under it."""
+    """Statements not yet built or fingerprinted under `env`, or with a proof not yet audited."""
+    terms = cache.terms(env)
     return [
         h
         for h in all_statements(root)
         if not cache.built(h, env)
+        or h not in terms
         or any(not cache.done(a, env) for a in arginf.complete_attempts(root, h))
     ]
 
