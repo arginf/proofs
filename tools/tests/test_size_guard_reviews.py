@@ -82,11 +82,18 @@ def pull(n: int, ref: str, sha: str, login: str = "alice", **extra: Any) -> dict
     }
 
 
+def run(name: str, conclusion: str, slug: str | None = "github-actions") -> dict[str, Any]:
+    r: dict[str, Any] = {"name": name, "status": "completed", "conclusion": conclusion}
+    if slug is not None:
+        r["app"] = {"slug": slug}
+    return r
+
+
 def runs(scope: str, lean: str) -> dict[str, Any]:
     return {
         "check_runs": [
-            {"name": "scope", "status": "completed", "conclusion": scope},
-            {"name": "lean", "status": "completed", "conclusion": lean},
+            run("scope", scope),
+            run("lean", lean),
         ]
     }
 
@@ -132,6 +139,37 @@ class ReviewsTests(unittest.TestCase):
             ],
         )
         self.assertNotIn("IGNORED", json.dumps(out))
+
+    def test_ignores_decoy_check_runs(self) -> None:
+        # A fork's PR can add its own jobs named scope and lean, and other apps can post check
+        # runs. A PR counts only if every run with those names is a GitHub Actions success.
+        shas = [c * 40 for c in "abcde"]
+        pulls = [pull(n, f"{H}/{A}", sha) for n, sha in enumerate(shas, 1)]
+        checks = {
+            shas[0]: {
+                "check_runs": [
+                    run("scope", "success"),
+                    run("lean", "success"),
+                    run("lean", "failure"),
+                ]
+            },
+            shas[1]: {
+                "check_runs": [
+                    run("scope", "success", "evil-app"),
+                    run("lean", "success", "evil-app"),
+                ]
+            },
+            shas[2]: runs("success", "success"),
+            shas[3]: {"check_runs": [run("scope", "success"), run("lean", "success", None)]},
+            shas[4]: {
+                "check_runs": [
+                    run("scope", "success"),
+                    {**run("lean", "success"), "status": "in_progress"},
+                ]
+            },
+        }
+        out = reviews.build(self.fetch(pulls, checks))
+        self.assertEqual([p["number"] for p in out["pulls"]], [3])
 
     def test_rejects_hostile_values(self) -> None:
         bad = [
