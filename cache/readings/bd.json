@@ -1,0 +1,14 @@
+[
+{
+"hash": "bdb47f9dc7199f64b3dc",
+"text": "For every $n \\in \\mathbb{N}$, we have $n + 0 = n$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "b78f93ae7a78247328542379be11da4545ea9140d5838f159039b4e897c50f35",
+"seconds": 27.4
+}
+]
