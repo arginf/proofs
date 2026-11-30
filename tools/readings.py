@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tools import arginf
+from tools import arginf, layout
 
 PROMPT = (
     "Translate the following Lean statement into the language of a mathematics research paper. "
@@ -111,7 +111,7 @@ def load_models(path: Path) -> Allowlist:
 def statement_lean(root: Path, h: str) -> str:
     """Statement.lean as a model sees it: imports kept (they give names their meaning), the
     namespace/end lines dropped (they only carry our hash)."""
-    text = (root / arginf.ROOT_DIR / h / "Statement.lean").read_text(encoding="utf-8")
+    text = (layout.statement_dir(root, h) / "Statement.lean").read_text(encoding="utf-8")
     lines = [ln for ln in text.splitlines() if not re.match(r"\s*(namespace|end)\b", ln)]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
@@ -361,9 +361,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         allow = load_models(root / "models.toml")
         model = allow.model(args.model)
-        hashes = args.hashes or sorted(
-            p.name for p in (root / arginf.ROOT_DIR).iterdir() if arginf.HASH_RE.match(p.name)
-        )
+        hashes = args.hashes or [
+            p.name for p in layout.statement_dirs(root) if arginf.HASH_RE.match(p.name)
+        ]
         existing: list[dict[str, Any]] = []
         if args.existing and args.existing.is_file():
             existing = json.loads(args.existing.read_text(encoding="utf-8"))

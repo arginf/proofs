@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tools import arginf, readings
+from tools import arginf, layout, readings
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +92,11 @@ def parse_codes(reply: str, areas: tuple[Area, ...] = AREAS) -> tuple[str, ...]:
         if code in known and code not in out:
             out.append(code)
     return tuple(out[:MAX_AREAS])
+
+
+def all_hashes(root: Path) -> list[str]:
+    """Every statement in the sharded tree, sorted: what a run with no hashes labels."""
+    return [p.name for p in layout.statement_dirs(root) if arginf.HASH_RE.match(p.name)]
 
 
 def missing(
@@ -196,9 +201,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
         model = allow.model(args.model)
-        hashes = args.hashes or sorted(
-            p.name for p in (root / arginf.ROOT_DIR).iterdir() if arginf.HASH_RE.match(p.name)
-        )
+        hashes = args.hashes or all_hashes(root)
         existing = _load_json_list(args.existing)
         prompts = {h: readings.digest(user_message(root, h)) for h in hashes}
         todo = missing(hashes, existing, model.sha256, prompts)

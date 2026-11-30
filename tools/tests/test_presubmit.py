@@ -13,7 +13,7 @@ import io
 import unittest
 from pathlib import Path
 
-from tools import arginf
+from tools import arginf, layout
 from tools.tests.test_arginf import complete, repo
 
 PINNED = "leanprover/lean4:v4.36.0-rc2\n"
@@ -46,14 +46,14 @@ def setup(
     h = arginf.new_theorem(root, "∀ n : Nat, n + 0 = n", imports=imports)
     if term is None:
         a = arginf.start_attempt(root, h, None)
-        f = root / "Theorems" / h / "attempts" / a / "Attempt.lean"
+        f = layout.attempt_dir(root, h, a) / "Attempt.lean"
         f.write_text(f.read_text().replace("sorry", "intro n\n  sorry"))
         a = arginf.seal_attempt(f.parent)
     else:
         a = complete(root, h, term)
     changed = [
         str(p.relative_to(root))
-        for p in (root / "Theorems" / h / "attempts" / a).iterdir()
+        for p in layout.attempt_dir(root, h, a).iterdir()
     ]
     return root, h, a, changed
 
@@ -112,7 +112,7 @@ class PresubmitTests(unittest.TestCase):
 
     def test_safety_error_stops_before_compiling(self) -> None:
         root, h, a, changed = setup()
-        f = root / "Theorems" / h / "attempts" / a / "Attempt.lean"
+        f = layout.attempt_dir(root, h, a) / "Attempt.lean"
         f.write_text(f.read_text() + "\nrun_cmd pure ()\n")
         rec = Recorder()
         self.assertTrue(arginf.presubmit(root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full))

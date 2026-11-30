@@ -54,6 +54,11 @@ class PromptTests(unittest.TestCase):
         self.assertIn("import Init", msg)
         self.assertNotIn(h, msg)
 
+    def test_default_run_labels_every_statement_in_the_sharded_tree(self) -> None:
+        root, h = self._root()
+        h2 = arginf.new_theorem(root, "∀ n : Nat, 0 + n = n", imports=("Init",))
+        self.assertEqual(areas.all_hashes(root), sorted([h, h2]))
+
     def test_prompt_shares_the_statement_text_with_readings(self) -> None:
         root, h = self._root()
         lean = readings.statement_lean(root, h)
