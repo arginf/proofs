@@ -115,10 +115,12 @@ FORBIDDEN_NAMES = frozenset(
     }
 )
 ALLOWED_ATTRIBUTES = frozenset({"simp", "local", "reducible", "irreducible", "instance"})
+# Per declaration. Lean's default is 200,000 heartbeats; 0 (unlimited) is never allowed, since it
+# could hold a runner until the lean job's 60-minute timeout.
 OPTION_CAPS = {
-    "maxHeartbeats": 1_000_000,
+    "maxHeartbeats": 4_000_000,
     "maxRecDepth": 10_000,
-    "synthInstance.maxHeartbeats": 200_000,
+    "synthInstance.maxHeartbeats": 400_000,
     "synthInstance.maxSize": 1_000,
 }
 # Keywords that start a new command: never allowed inside a statement's body.

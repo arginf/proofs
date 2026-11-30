@@ -7,6 +7,7 @@
     python3 tools/arginf.py check-all                    # every folder (main runs this)
     python3 tools/arginf.py path <hash> [<attempt>]      # Theorems/<ab>/<hash>[/attempts/<cd>/<a>]
     python3 tools/arginf.py kernel [<hash> ...]          # kernel re-check after lake build
+    python3 tools/arginf.py lint <hash> [--attempt <a>]  # no warnings but sorry (after a build)
     python3 tools/arginf.py index > index.json
 
 Each theorem lives in Theorems/<ab>/<hash>/ (see tools/layout.py). The hash is the first 20
@@ -30,10 +31,11 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import layout, limits, safety
+    from tools import layout, limits, proof_lint, safety
 except ImportError:  # pragma: no cover
     import layout  # type: ignore[no-redef, import-not-found]
     import limits  # type: ignore[no-redef, import-not-found]
+    import proof_lint  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
 
 ROOT_DIR = layout.ROOT_DIR
@@ -652,6 +654,12 @@ def check_all(root: Path) -> list[str]:
 
 # Local pre-submit (a preview of CI; CI's result is the only one that counts) -----
 
+LINT_HELP = (
+    "Lean printed something besides `declaration uses sorry`. Fix each line above "
+    "(CONTRIBUTING.md, rule 8): rename unused variables to `_x`, drop tactics that do nothing, "
+    "focus each goal with `·`, use `simp` where `simpa` isn't needed, and paste in the "
+    "suggestion `exact?` or `simp?` printed."
+)
 PRESUBMIT_NOTE = (
     "This is a local preview of CI: nothing is uploaded, and CI re-runs every check from "
     "scratch on its own machine. Only CI's result decides whether your pull request merges."
@@ -719,8 +727,33 @@ def full_check(root: Path, h: str) -> list[str]:
     return [e for a in complete_attempts(root, h) for e in audit(root, h, a)]
 
 
+def lint_submission(root: Path, h: str, attempt: str | None) -> list[str]:
+    """CI's proof lint (tools/proof_lint.py) on the one file a PR adds, after it compiled.
+
+    Core-only folders reuse the fast path's outputs; anything else runs after `lake build`."""
+    path = proof_lint.target(root, h, attempt)
+    if not path.is_file():
+        return [f"nothing to lint: {path.relative_to(root).as_posix()} does not exist"]
+    return proof_lint.lint_file(root, path, core=fast_plan(root, h) is not None)
+
+
+def lint_canary(root: Path, hashes: list[str]) -> list[str]:
+    """The lint canary alone, for builds with no new file (toolchain, Mathlib or linter changes).
+
+    Uses the imports of the first statement that needs Mathlib, so Mathlib's linters are
+    checked too; core only if none does. Call it after those statements were built."""
+    if not hashes:
+        return ["lint canary: no statements were built"]
+    paths = {h: layout.statement_dir(root, h) / "Statement.lean" for h in hashes}
+    for h in hashes:
+        if fast_plan(root, h) is None:
+            return proof_lint.canary(root, paths[h], core=False)
+    return proof_lint.canary(root, paths[hashes[0]], core=True)
+
+
 FastCheck = Callable[[Path, str, str | None], list[str] | None]
 FullCheck = Callable[[Path, str], list[str]]
+LintCheck = Callable[[Path, str, str | None], list[str]]
 
 
 def presubmit(
@@ -730,8 +763,12 @@ def presubmit(
     lean_version_output: str | None,
     fast: FastCheck,
     full: FullCheck,
+    lint: LintCheck,
 ) -> list[str]:
-    """Run CI's checks in CI's order, stopping before any Lean compiles if a cheap check fails."""
+    """Run CI's checks in CI's order, stopping before any Lean compiles if a cheap check fails.
+
+    After the compile, kernel re-check and audit pass, the PR's own file (its attempt, checkpoint
+    or not, else its statement) is linted, as in pr.yml."""
     toolchain = (root / "lean-toolchain").read_text(encoding="utf-8")
     errors = toolchain_errors(toolchain, lean_version_output) + branch_errors(root, changed, branch)
     if errors:
@@ -742,13 +779,15 @@ def presubmit(
     parsed = [layout.parse_path(c) for c in changed]
     attempts = sorted({p.attempt for p in parsed if not isinstance(p, str) and p.attempt})
     attempt = attempts[0] if attempts else None
+    lint_attempt = attempt
     # Like CI: a checkpoint (with sorry) compiles but isn't audited as a proof.
     if attempt and _SORRY_RE.search(
         (layout.attempt_dir(root, h, attempt) / "Attempt.lean").read_text(encoding="utf-8")
     ):
         attempt = None
     result = fast(root, h, attempt)
-    return full(root, h) if result is None else result
+    errors = full(root, h) if result is None else result
+    return errors or lint(root, h, lint_attempt)
 
 
 # CLI ---------------------------------------------------------------------------
@@ -789,6 +828,13 @@ def main(argv: list[str] | None = None) -> int:
     p_fast = sub.add_parser("fast", help="compile + audit a core-only folder without Mathlib")
     p_fast.add_argument("theorem")
     p_fast.add_argument("--attempt", default=None)
+    p_lint = sub.add_parser(
+        "lint", help="lint the file a PR adds (after it compiled): no warnings but sorry"
+    )
+    p_lint.add_argument("theorem")
+    p_lint.add_argument("--attempt", default=None, help="lint this attempt, not the statement")
+    p_canary = sub.add_parser("lint-canary", help="check the linters fire (after a build)")
+    p_canary.add_argument("hashes", nargs="+", help="statements that were built")
     p_kernel = sub.add_parser("kernel", help="replay modules in the kernel (after `lake build`)")
     p_kernel.add_argument("hashes", nargs="*", help="statements to check (default: all)")
     sub.add_parser("check-all", help="folder, attempt and safety checks for every folder")
@@ -823,7 +869,9 @@ def main(argv: list[str] | None = None) -> int:
             base = args.base or default_base(_git("remote").split())
             print(f"checking against {base}", file=sys.stderr)
             changed = _git("diff", "--name-only", f"{base}...HEAD").split()
-            errors = presubmit(root, changed, branch, _lean_version(), fast_check, full_check)
+            errors = presubmit(
+                root, changed, branch, _lean_version(), fast_check, full_check, lint_submission
+            )
             for e in errors:
                 print(f"error: {e}", file=sys.stderr)
             print(PRESUBMIT_NOTE, file=sys.stderr)
@@ -849,6 +897,27 @@ def main(argv: list[str] | None = None) -> int:
             if result:
                 return 1
             print("ok: compiled and audited with Lean core only")
+        elif args.cmd == "lint":
+            for x in (args.theorem, args.attempt):
+                if x is not None and not HASH_RE.match(x):
+                    raise ToolError(f"{x!r} is not a {HASH_LEN}-digit hash")
+            errors = lint_submission(root, args.theorem, args.attempt)
+            for e in errors:
+                print(f"error: {e}", file=sys.stderr)
+            if errors:
+                print(LINT_HELP, file=sys.stderr)
+                return 1
+            print("ok: no warnings (sorry aside)")
+        elif args.cmd == "lint-canary":
+            bad = [x for x in args.hashes if not HASH_RE.match(x)]
+            if bad:
+                raise ToolError(f"{bad[0]!r} is not a {HASH_LEN}-digit hash")
+            errors = lint_canary(root, args.hashes)
+            for e in errors:
+                print(f"error: {e}", file=sys.stderr)
+            if errors:
+                return 1
+            print("ok: every linter fired on the canary")
         elif args.cmd == "audit":
             hashes = args.hashes or [
                 p.name for p in layout.statement_dirs(root) if HASH_RE.match(p.name)

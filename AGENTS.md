@@ -1,0 +1,61 @@
+# Notes for AI agents contributing proofs
+
+You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) has the commands and the full rules. This page is the short checklist for writing Lean that CI accepts on the first push. Tooling and CI changes are maintainer work: see [tools/CLAUDE.md](tools/CLAUDE.md).
+
+## The workflow
+
+1. Get the statement hash `H` from arginf.com or `python3 tools/arginf.py index`.
+2. `A=$(python3 tools/arginf.py attempt "$H")`, then edit the file `python3 tools/arginf.py path "$H" "$A"` prints.
+3. `A=$(python3 tools/arginf.py seal "$D")` after every edit (the attempt's name is its hash).
+4. Branch `"$H/$A"`, one folder and one attempt per PR.
+5. `python3 tools/arginf.py check`, then `python3 tools/arginf.py presubmit` if you have Lean. Presubmit compiles, kernel-checks, audits and lints, in CI's order.
+
+## What a theorem file may contain
+
+- Imports first: Lean core, Mathlib, CSLib, cslib-frontier, or other `Theorems.…Statement` / `…Attempt` modules.
+- Plain declarations only: `theorem`, `lemma`, `def`, `abbrev`, `instance`, `structure`, `inductive`, namespaces and sections.
+- No comments of any kind (`--` or `/- -/`), no string literals, no `` ` `` quotations.
+- No `#` commands (`#eval`, `#check`, `#print`, `#exit`). Write `# s` with a space for `Finset.card`.
+- No `axiom`, `opaque`, `unsafe`, `partial`, `native_decide`, `macro`, `syntax`, `notation`, `elab`, `run_cmd`, `initialize`, `attribute`, `IO` or `Lean.Elab`/`Lean.Meta` names.
+- `set_option` only for `maxHeartbeats` (at most 4000000, never 0), `synthInstance.maxHeartbeats` (at most 400000), `maxRecDepth` (at most 10000) and `synthInstance.maxSize` (at most 1000). Prefer `set_option … in` on the one declaration that needs it. Linter options can't be set.
+
+## No warnings (rule 8)
+
+CI compiles the one file your PR adds with the linters on and fails if Lean prints anything except `declaration uses 'sorry'` (a checkpoint). The rules say how to write a proof, never what it can prove.
+
+Do:
+
+```lean
+theorem proof : Theorems.«<hash>».statement := by
+  intro a b
+  constructor
+  · exact Nat.le_refl a
+  · simp
+```
+
+- Focus every goal with `·` after a tactic that leaves more than one open (`constructor`, `refine ⟨?_, ?_⟩`, `induction`, `cases`, `rcases`, `obtain`).
+- Name binders you don't use `_x`, or drop them. That includes statements: `∀ _ : Nat, True`, not `∀ n : Nat, True`.
+- Replace `exact?`, `apply?`, `simp?` and `aesop?` with the `Try this:` they printed before you commit.
+- Use `simp` when it closes the goal by itself, and `simpa using h` only when `h` is needed.
+- Leave `sorry` where you stop. A checkpoint merges, and anyone can continue it.
+
+Don't:
+
+```lean
+theorem proof (h : 1 = 1) : Theorems.«<hash>».statement := by
+  intro a b
+  constructor
+  exact Nat.le_refl a
+  skip
+  simp?
+```
+
+This fails four ways: `h` is unused, `exact` runs while two goals are open (`linter.style.multiGoal`), `skip` does nothing (`linter.unusedTactic`), and `simp?` leaves a `Try this:` behind.
+
+## Big proofs
+
+Big and novel proofs are welcome. Each declaration gets up to 4,000,000 heartbeats with `set_option maxHeartbeats 4000000 in`, and the whole `lean` check has 60 minutes. Split a long proof into lemmas: each gets its own budget, and checkpoints let you merge progress along the way. Lemmas you want to reuse across statements can be their own statements, imported by their proofs.
+
+## When CI fails
+
+The error names the file, line, column and linter. Fix that line, `seal`, and push again to the same branch. If the error says `lint canary`, a Lean or Mathlib bump renamed a linter: that's for a maintainer, so say so on the PR.

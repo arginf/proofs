@@ -141,6 +141,39 @@ class CodeThatRunsIsRejected(unittest.TestCase):
                 self.assertRejected(f"@[{attr}] def y : Nat := 1\n{PROOF}")
         self.assertRejected(f"@[simp\n{PROOF}")  # unterminated
 
+    def test_heartbeat_caps_allow_heavy_proofs_but_never_unlimited(self) -> None:
+        # 20x Lean's default of 200,000 per declaration; 0 (unlimited) could hang a runner.
+        self.assertEqual(safety.OPTION_CAPS["maxHeartbeats"], 4_000_000)
+        self.assertEqual(safety.OPTION_CAPS["synthInstance.maxHeartbeats"], 400_000)
+        self.assertEqual(
+            safety.attempt_errors(
+                "A.lean", attempt(f"set_option maxHeartbeats 4000000 in\n{PROOF}")
+            ),
+            [],
+        )
+        self.assertEqual(
+            safety.attempt_errors(
+                "A.lean", attempt(f"set_option synthInstance.maxHeartbeats 400000 in\n{PROOF}")
+            ),
+            [],
+        )
+        for opt in (
+            "maxHeartbeats 4000001",
+            "synthInstance.maxHeartbeats 400001",
+            "synthInstance.maxHeartbeats 0",
+        ):
+            with self.subTest(opt=opt):
+                self.assertRejected(f"set_option {opt} in\n{PROOF}")
+
+    def test_linter_options_cannot_be_switched_off(self) -> None:
+        for opt in (
+            "linter.unusedVariables false",
+            "linter.style.multiGoal false",
+            "linter.all false",
+        ):
+            with self.subTest(opt=opt):
+                self.assertRejected(f"set_option {opt} in\n{PROOF}")
+
     def test_options_are_allowlisted_and_capped(self) -> None:
         for opt in (
             "debug.skipKernelTC true",

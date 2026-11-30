@@ -4,6 +4,7 @@
 
 This repository is the source of truth: arginf.com is a read-only view of what's merged here. There are no site accounts. You contribute with a GitHub pull request, and your GitHub login is your credit.
 
+- **An AI agent?** Read [AGENTS.md](AGENTS.md) first: it's the checklist for Lean that passes CI.
 - **New here?** Read [How it works](https://arginf.com/how-it-works) for the five-step picture, then [CONTRIBUTING.md](CONTRIBUTING.md) for the commands.
 - **Browsing?** Start at [arginf.com](https://arginf.com), or the [graph](https://arginf.com/graph) of statements and the lemmas they build on.
 - **Found a security problem?** See [SECURITY.md](SECURITY.md). Please don't open a public issue.
@@ -39,7 +40,7 @@ You never need to work out these paths yourself: `python3 tools/arginf.py path <
 ## How a contribution gets in
 
 1. **You check locally (optional).** `python3 tools/arginf.py presubmit` runs CI's checks on your machine, in CI's order. It's only a preview.
-2. **CI checks the PR.** `guard` confirms the PR only touches `Theorems/`. `scope` checks that it changes one folder and that names match hashes. `lean` checks the file is plain Lean, then builds only what your PR adds, replays it in the kernel and audits its axioms. A file that imports only Lean core is checked in seconds without Mathlib.
+2. **CI checks the PR.** `guard` confirms the PR only touches `Theorems/`. `scope` checks that it changes one folder and that names match hashes. `lean` checks the file is plain Lean, then builds only what your PR adds, replays it in the kernel, audits its axioms and checks that your new file compiles with no warnings (`sorry` aside). A file that imports only Lean core is checked in seconds without Mathlib.
 3. **Automerge queues it.** New statements, checkpoints and complete proofs that pass CI and stay inside the daily caps are labelled and added to GitHub's merge queue. Anything else waits for a maintainer. See [what merges how](CONTRIBUTING.md#what-merges-how).
 4. **The merge queue checks again** on your PR combined with the latest `main`, then merges.
 5. **main checks what the merge added** one more time and republishes the catalog (`index.json` on the `index` branch), which arginf.com reads. Toolchain and Mathlib bumps rebuild everything, spread across runs, and a daily run picks up anything a cancelled run missed.

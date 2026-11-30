@@ -38,6 +38,9 @@ from tools import arginf, layout
 FULL_TRIGGERS = frozenset({"lean-toolchain", "lake-manifest.json", "lakefile.toml"})
 # A change to the lexical rules re-runs the (cheap, Python-only) checks over every folder.
 LEXICAL_TRIGGERS = frozenset({"tools/safety.py", "tools/arginf.py", "tools/layout.py"})
+# The proof linter's names must match the pinned Lean and Mathlib: build the sample so the lean
+# job's canary (tools/proof_lint.py) runs against real Mathlib.
+CANARY_TRIGGERS = frozenset({"tools/proof_lint.py"})
 CACHE_VERSION = 1
 
 Auditor: TypeAlias = Callable[[Path, str, str], list[str]]
@@ -71,6 +74,9 @@ def plan(changed: Iterable[str]) -> Plan:
         elif raw in FULL_TRIGGERS:
             full = True
             reasons.append(f"{raw} changed: full rebuild")
+        elif raw in CANARY_TRIGGERS:
+            full = True
+            reasons.append(f"{raw} changed: build the sample and run the lint canary")
         elif raw in LEXICAL_TRIGGERS:
             lexical = True
             reasons.append(f"{raw} changed: lexical checks over every folder")

@@ -96,6 +96,11 @@ class PlanTests(unittest.TestCase):
             self.assertTrue(plan.full, f)
             self.assertIn(f, " ".join(plan.reasons))
 
+    def test_a_linter_change_builds_the_sample_so_the_canary_runs_against_mathlib(self) -> None:
+        plan = incremental.plan(["tools/proof_lint.py"])
+        self.assertTrue(plan.full)
+        self.assertIn("canary", " ".join(plan.reasons))
+
     def test_checking_tools_trigger_a_full_lexical_check_only(self) -> None:
         for f in ("tools/safety.py", "tools/arginf.py", "tools/layout.py"):
             plan = incremental.plan([f])
