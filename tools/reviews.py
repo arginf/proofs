@@ -14,17 +14,16 @@ import json
 import os
 import re
 import sys
-import urllib.request
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypeAlias
 
-from tools import layout
+from tools import https, layout
 
 LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 REQUIRED = ("scope", "lean")
 MAX_PAGES = 30
 
-type Fetch = Callable[[str], Any]
+Fetch: TypeAlias = Callable[[str], Any]
 
 
 def _passed(runs: Any) -> bool:
@@ -83,8 +82,8 @@ def _github(repo: str, token: str | None) -> Fetch:
         headers = {"Accept": "application/vnd.github+json", "User-Agent": "arginf-ci"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        req = urllib.request.Request(f"https://api.github.com/repos/{repo}{path}", headers=headers)  # noqa: S310
-        with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 - fixed https host
+        req = https.request(f"https://api.github.com/repos/{repo}{path}", headers)
+        with https.urlopen(req, timeout=30) as r:
             return json.loads(r.read())
 
     return fetch

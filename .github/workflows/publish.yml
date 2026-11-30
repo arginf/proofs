@@ -9,7 +9,10 @@
 # Today's index.json on the `index` branch keeps being published by main.yml in parallel.
 name: publish
 on:
-  workflow_run:
+  # Safe here: it checks out and runs main only, never the triggering run's code, and acts only
+  # on a successful push run of .github/workflows/main.yml in this repository (a PR can add a
+  # workflow named "main", so the name alone proves nothing).
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [main]
     types: [completed]
     branches: [main]
@@ -31,7 +34,10 @@ jobs:
     # Off until Adam sets the repository variable DATA_PUBLISH=on (after Pages and DNS).
     if: >-
       vars.DATA_PUBLISH == 'on' && (github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.path == '.github/workflows/main.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

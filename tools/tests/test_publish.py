@@ -76,7 +76,8 @@ def build(
 
 
 def manifest(out: Path) -> dict[str, Any]:
-    return json.loads((out / "manifest.json").read_text())
+    m: dict[str, Any] = json.loads((out / "manifest.json").read_text())
+    return m
 
 
 def summary_rows(out: Path) -> dict[str, dict[str, Any]]:
@@ -90,7 +91,10 @@ def summary_rows(out: Path) -> dict[str, dict[str, Any]]:
 
 
 def detail(out: Path, h: str) -> dict[str, Any]:
-    return json.loads((out / data.detail_path(h, summary_rows(out)[h]["detail"])).read_text())
+    d: dict[str, Any] = json.loads(
+        (out / data.detail_path(h, summary_rows(out)[h]["detail"])).read_text()
+    )
+    return d
 
 
 class FirstPublishTests(unittest.TestCase):
@@ -311,6 +315,7 @@ class GitTests(unittest.TestCase):
     def commits(self) -> int:
         out = subprocess.run(
             ["git", "--git-dir", str(self.remote), "rev-list", "--count", "data"],
+            check=True,
             capture_output=True,
             text=True,
         )

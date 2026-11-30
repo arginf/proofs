@@ -24,18 +24,17 @@ import re
 import secrets
 import subprocess
 import sys
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import tomllib
-
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
     from tools import layout, limits, safety
 except ImportError:  # pragma: no cover
-    import layout  # type: ignore[no-redef]
-    import limits  # type: ignore[no-redef]
-    import safety  # type: ignore[no-redef]
+    import layout  # type: ignore[no-redef, import-not-found]
+    import limits  # type: ignore[no-redef, import-not-found]
+    import safety  # type: ignore[no-redef, import-not-found]
 
 ROOT_DIR = layout.ROOT_DIR
 HASH_LEN = layout.HASH_LEN
@@ -462,7 +461,12 @@ def audit(root: Path, h: str, attempt: str) -> list[str]:
     src.parent.mkdir(exist_ok=True)
     src.write_text(audit_source(h, attempt), encoding="utf-8")
     run = subprocess.run(
-        ["lake", "env", "lean", str(src)], cwd=root, capture_output=True, text=True, timeout=1800
+        ["lake", "env", "lean", str(src)],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=1800,
     )
     output = run.stdout + run.stderr
     if run.returncode != 0:
@@ -536,6 +540,7 @@ def fast_check(root: Path, h: str, attempt: str | None = None) -> list[str] | No
             ["lean", "-R", str(root), "-o", str(olean), str(path)],
             cwd=root,
             env=env,
+            check=False,
             capture_output=True,
             text=True,
             timeout=600,
@@ -552,7 +557,13 @@ def fast_check(root: Path, h: str, attempt: str | None = None) -> list[str] | No
         src = out / f"Audit_{h}_{a}.lean"
         src.write_text(audit_source(h, a), encoding="utf-8")
         run = subprocess.run(
-            ["lean", str(src)], cwd=root, env=env, capture_output=True, text=True, timeout=600
+            ["lean", str(src)],
+            cwd=root,
+            env=env,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=600,
         )
         output = run.stdout + run.stderr
         if run.returncode != 0:
@@ -662,7 +673,9 @@ def toolchain_errors(toolchain: str, lean_version_output: str | None) -> list[st
     if not m:
         return [f"couldn't read `lean --version` output: {lean_version_output.strip()[:200]!r}"]
     if m.group(1) != want:
-        return [f"active Lean is {m.group(1)}, but lean-toolchain pins {want}; run `elan show` here"]
+        return [
+            f"active Lean is {m.group(1)}, but lean-toolchain pins {want}; run `elan show` here"
+        ]
     return []
 
 
@@ -697,7 +710,7 @@ def branch_errors(root: Path, changed: list[str], branch: str) -> list[str]:
 
 def full_check(root: Path, h: str) -> list[str]:
     """CI's full path: `lake build`, kernel re-check, then the proof audit."""
-    run = subprocess.run(["lake", "build"], cwd=root, capture_output=True, text=True)
+    run = subprocess.run(["lake", "build"], cwd=root, check=False, capture_output=True, text=True)
     if run.returncode != 0:
         return [f"lake build failed:\n{(run.stdout + run.stderr).strip()[-2000:]}"]
     errors = kernel_check(root, theorem_modules(root, [h]))

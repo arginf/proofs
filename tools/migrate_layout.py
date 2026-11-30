@@ -28,7 +28,7 @@ import tempfile
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
 from tools import arginf, layout
 
@@ -41,7 +41,7 @@ _LEGACY_MODULE_RE = re.compile(
     r"(?![\w.])"
 )
 
-type Renames = dict[str, Any]
+Renames: TypeAlias = dict[str, Any]
 
 
 class MigrationError(Exception):

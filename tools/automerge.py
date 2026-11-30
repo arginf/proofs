@@ -33,7 +33,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from tools import announce, arginf, layout, ledger, limits, moderation, safety
+from tools import announce, arginf, https, layout, ledger, limits, moderation, safety
 
 _SORRY = re.compile(r"\bsorry\b")
 
@@ -237,17 +237,17 @@ def _no_model(texts: list[str]) -> list[float]:
 
 def _api(method: str, url: str, token: str, body: dict[str, Any] | None = None) -> Any:
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(
+    req = https.request(
         url,
-        data=data,
-        method=method,
-        headers={
+        {
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {token}",
             "User-Agent": "arginf-automerge",
         },
+        data=data,
+        method=method,
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with https.urlopen(req, timeout=30) as r:
         raw = r.read()
     return json.loads(raw) if raw else None
 

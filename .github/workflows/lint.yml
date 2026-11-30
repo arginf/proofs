@@ -1,0 +1,39 @@
+# Lint for the repository's own code: ruff (lint + format) and mypy --strict on tools/, zizmor on
+# the workflows. Settings live in pyproject.toml; tool versions are hash-pinned in
+# tools/lint-requirements.txt. Read-only token, no secrets; it only reads files, so running the
+# PR's copy is fine (a contributor can't do anything here they couldn't do in their own fork).
+name: lint
+on:
+  pull_request:
+    branches: [main]
+  # The merge queue needs every required check on its groups.
+  merge_group:
+    types: [checks_requested]
+permissions: {}
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.event.merge_group.head_ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned lint tools
+        run: |
+          python3 -m pip install --quiet --require-hashes --only-binary ':all:' -r tools/lint-requirements.txt
+      - name: ruff check
+        run: ruff check --output-format github
+      - name: ruff format
+        run: ruff format --check
+      - name: mypy
+        run: mypy
+      - name: zizmor
+        run: zizmor --offline --format github .github/workflows/

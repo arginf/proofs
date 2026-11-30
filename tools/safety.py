@@ -18,7 +18,7 @@ from pathlib import Path
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
     from tools import layout
 except ImportError:  # pragma: no cover
-    import layout  # type: ignore[no-redef]
+    import layout  # type: ignore[no-redef, import-not-found]
 
 MAX_BYTES = 512 * 1024
 MAX_DIGITS = 20

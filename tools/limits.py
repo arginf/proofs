@@ -22,11 +22,10 @@ maintainer.
 from __future__ import annotations
 
 import re
+import tomllib
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any
-
-import tomllib
 
 LIMITS_FILE = "limits.toml"
 MAX_CAP = 1000

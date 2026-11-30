@@ -25,7 +25,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from typing import Any, TypeAlias
 
 VERSION = 3
 SUMMARY_TEXT = 160  # characters of the statement shown in lists; the detail file has it all
@@ -40,8 +40,8 @@ SEARCH_SHARDS = 256
 MAX_POSTINGS = 5000  # a token in more statements than this is too common to help: stored as null
 FLAG_FEATURED, FLAG_EXAMPLE = 1, 2
 
-type Record = Mapping[str, Any]
-type Files = dict[str, bytes]
+Record: TypeAlias = Mapping[str, Any]
+Files: TypeAlias = dict[str, bytes]
 
 
 def dump(obj: Any) -> bytes:

@@ -30,7 +30,7 @@ import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
 from tools import arginf, layout
 
@@ -40,7 +40,7 @@ FULL_TRIGGERS = frozenset({"lean-toolchain", "lake-manifest.json", "lakefile.tom
 LEXICAL_TRIGGERS = frozenset({"tools/safety.py", "tools/arginf.py", "tools/layout.py"})
 CACHE_VERSION = 1
 
-type Auditor = Callable[[Path, str, str], list[str]]
+Auditor: TypeAlias = Callable[[Path, str, str], list[str]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,9 +246,7 @@ def matrix(
             break
         jobs.append([h])
         size = n
-    return [
-        {"name": f"{job[0][:2]}-{job[-1][:2]}", "statements": " ".join(job)} for job in jobs
-    ]
+    return [{"name": f"{job[0][:2]}-{job[-1][:2]}", "statements": " ".join(job)} for job in jobs]
 
 
 def lexical(root: Path, statements: Iterable[str]) -> list[str]:

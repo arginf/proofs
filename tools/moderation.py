@@ -11,10 +11,12 @@ Reasons never repeat the offending text.
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Callable
+from typing import TypeAlias
 
-type Scorer = Callable[[list[str]], list[float]]
+Scorer: TypeAlias = Callable[[list[str]], list[float]]
 
 THRESHOLD = 0.5
 _LEET = str.maketrans(
@@ -50,7 +52,7 @@ def parse_word_list(text: str) -> list[str]:
 def word_hits(words: list[str], blocked: list[str]) -> bool:
     bad = {normalize(b) for b in blocked if normalize(b)}
     norm = [normalize(w) for w in words]
-    candidates = set(norm) | {a + b for a, b in zip(norm, norm[1:], strict=False)}
+    candidates = set(norm) | {a + b for a, b in itertools.pairwise(norm)}
     return bool(candidates & bad)
 
 
@@ -67,7 +69,7 @@ def moderate(
     labels = [k for k, v in texts.items() if v.strip()]
     try:
         scores = scorer([texts[k] for k in labels])
-    except Exception as err:  # noqa: BLE001 - fail closed: a human reviews instead
+    except Exception as err:
         return reasons + [f"toxicity model unavailable ({type(err).__name__})"]
     for label, score in zip(labels, scores, strict=True):
         if score >= THRESHOLD:

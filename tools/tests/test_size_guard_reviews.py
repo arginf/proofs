@@ -51,7 +51,9 @@ class GuardTests(unittest.TestCase):
     def test_runway_needs_a_day_of_history_and_growth(self) -> None:
         now = 1_800_000_000.0
         self.assertIsNone(size_guard.evaluate(self.history([(0, 0.1)], now), now).runway_days)
-        self.assertIsNone(size_guard.evaluate(self.history([(10, 0.3), (0, 0.2)], now), now).runway_days)
+        self.assertIsNone(
+            size_guard.evaluate(self.history([(10, 0.3), (0, 0.2)], now), now).runway_days
+        )
 
     def test_check_command_reports_but_never_fails_the_publish(self) -> None:
         d = Path(tempfile.mkdtemp())

@@ -28,9 +28,9 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
-from tools import arginf, areas, data, incremental, layout, ledger, provenance, readings
+from tools import areas, arginf, data, incremental, layout, ledger, provenance, readings
 
 MIN_GAP_SECONDS = 360  # Pages builds from the branch: at most 10 builds an hour
 RETIRED = "meta/retired.json"
@@ -38,9 +38,9 @@ PAGES_DOMAIN = "data.arginf.com"
 SIZE_HISTORY = "meta/size-history.json"
 HISTORY_KEEP_SECONDS = 120 * 24 * 3600
 
-type Runner = Callable[[list[str], Path], str]
-type RecordFn = Callable[..., dict[str, Any]]
-type ProvenanceFn = Callable[[str, list[str]], dict[str, dict[str, Any]]]
+Runner: TypeAlias = Callable[[list[str], Path], str]
+RecordFn: TypeAlias = Callable[..., dict[str, Any]]
+ProvenanceFn: TypeAlias = Callable[[str, list[str]], dict[str, dict[str, Any]]]
 
 
 @dataclass(slots=True)

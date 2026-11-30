@@ -121,7 +121,9 @@ class PublishTests(unittest.TestCase):
     base = "https://api.github.com/repos/o/r"
     h = "ab" * 10
 
-    def run_publish(self, body: str, login: str = "github-actions[bot]") -> list[tuple[str, str, object]]:
+    def run_publish(
+        self, body: str, login: str = "github-actions[bot]"
+    ) -> list[tuple[str, str, object]]:
         calls: list[tuple[str, str, object]] = []
         comments = [{"id": 5, "body": body, "user": {"login": login, "type": "Bot"}}]
 

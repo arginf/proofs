@@ -73,17 +73,27 @@ class CheckTests(unittest.TestCase):
     base = "https://api.github.com/repos/o/r"
 
     def api(
-        self, head: str = SHA, role: str | None = "read", files: list[dict[str, Any]] | None = None
+        self,
+        head: str = SHA,
+        role: str | None = "read",
+        files: list[dict[str, Any]] | None = None,
+        login: str = "amy",
+        user_type: str = "User",
+        head_repo: str = "o/r",
     ) -> Any:
         names = THEOREM if files is None else files
 
         def call(url: str) -> Any:
             if url == f"{self.base}/pulls/7":
-                return {"head": {"sha": head}, "user": {"login": "amy"}, "changed_files": len(names)}
+                return {
+                    "head": {"sha": head, "repo": {"full_name": head_repo}},
+                    "user": {"login": login, "type": user_type},
+                    "changed_files": len(names),
+                }
             if url.startswith(f"{self.base}/pulls/7/files?per_page=100&page="):
                 page = int(url.rsplit("=", 1)[1])
                 return names[(page - 1) * 100 : page * 100]
-            if url == f"{self.base}/collaborators/amy/permission":
+            if url == f"{self.base}/collaborators/{login}/permission":
                 if role is None:
                     raise guard.NotFound(url)
                 return {"permission": role}
@@ -103,6 +113,15 @@ class CheckTests(unittest.TestCase):
         self.assertFalse(
             guard.check(self.api(role=None, files=[f("tools/x.py")]), self.base, 7, SHA).ok
         )
+
+    def test_dependabot_from_this_repo_passes(self) -> None:
+        bump = [f(".github/workflows/pr.yml")]
+        bot = {"login": "dependabot[bot]", "user_type": "Bot", "role": None, "files": bump}
+        self.assertTrue(guard.check(self.api(**bot), self.base, 7, SHA).ok)  # type: ignore[arg-type]
+        for change in ({"user_type": "User"}, {"head_repo": "mallory/r"}, {"login": "other[bot]"}):
+            with self.subTest(change=change):
+                api = self.api(**{**bot, **change})  # type: ignore[arg-type]
+                self.assertFalse(guard.check(api, self.base, 7, SHA).ok)
 
     def test_head_moved_fails(self) -> None:
         self.assertFalse(guard.check(self.api(head=OTHER), self.base, 7, SHA).ok)

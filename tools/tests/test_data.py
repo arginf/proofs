@@ -42,7 +42,7 @@ def record(
     """A statement as arginf.build_index (plus embeds) produces it."""
     words = rng.sample(WORDS, 4)
     prop = f"∀ n : {words[0]}, {words[1]}.{words[2]} (n + {i}) → {words[3]} n"
-    atts = []
+    atts: list[dict[str, object]] = []
     for j in range(attempts):
         a = h(i * 1000 + j, "a")
         atts.append(
@@ -162,7 +162,9 @@ class Big(unittest.TestCase):
     def test_token_search_finds_a_statement_by_word_area_and_reading(self) -> None:
         manifest = json.loads(self.files["manifest.json"])
         target = catalog(5000)[4242]
-        word = str(target["readings"][0]["text"]).split()[-1].rstrip(".").lower()  # "4242"
+        readings = target["readings"]
+        assert isinstance(readings, list)
+        word = str(readings[0]["text"]).split()[-1].rstrip(".").lower()  # "4242"
         shard = manifest["files"][f"search/{data.token_shard(word):02x}"]
         postings = json.loads(self.files[shard])
         self.assertIn(target["hash"], postings[word])

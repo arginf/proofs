@@ -103,13 +103,9 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(arginf.check_scope(files, f"{H}/{A}"), [])
 
     def test_rejects_outside_two_folders_two_attempts_branch_and_paths(self) -> None:
+        self.assertTrue(arginf.check_scope([layout.statement_path(H), "lakefile.toml"], f"{H}/x"))
         self.assertTrue(
-            arginf.check_scope([layout.statement_path(H), "lakefile.toml"], f"{H}/x")
-        )
-        self.assertTrue(
-            arginf.check_scope(
-                [layout.statement_path(H), layout.statement_path(A)], f"{H}/x"
-            )
+            arginf.check_scope([layout.statement_path(H), layout.statement_path(A)], f"{H}/x")
         )
         two = [layout.attempt_path(H, A, "Attempt.lean"), layout.attempt_path(H, H, "Attempt.lean")]
         self.assertTrue(arginf.check_scope(two, f"{H}/x"))

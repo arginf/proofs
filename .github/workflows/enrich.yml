@@ -5,7 +5,9 @@
 # after a prompt or area-list change) drains over the next runs.
 name: enrich
 on:
-  workflow_run:
+  # Safe here: it checks out and runs main only, and acts only on a successful run of this
+  # repository's .github/workflows/publish.yml (a PR can add a workflow named "publish").
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [publish]
     types: [completed]
   workflow_dispatch:
@@ -16,7 +18,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   enrich:
-    if: vars.DATA_PUBLISH == 'on' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: >-
+      vars.DATA_PUBLISH == 'on' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/publish.yml' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

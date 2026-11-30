@@ -285,7 +285,7 @@ class WiredIntoChecks(unittest.TestCase):
         from unittest import mock
 
         done = subprocess.CompletedProcess([], 0, "", "")
-        with mock.patch.object(arginf.subprocess, "run", return_value=done) as run:
+        with mock.patch("tools.arginf.subprocess.run", return_value=done) as run:
             self.assertEqual(arginf.kernel_check(Path("."), ["M.A", "M.B"]), [])
             self.assertEqual(
                 [c.args[0] for c in run.call_args_list],
@@ -295,7 +295,7 @@ class WiredIntoChecks(unittest.TestCase):
             arginf.kernel_check(Path("."), ["M.A"], env={})
             self.assertEqual(run.call_args.args[0], ["leanchecker", "M.A"])
         killed = subprocess.CompletedProcess([], -9, "", "")
-        with mock.patch.object(arginf.subprocess, "run", return_value=killed):
+        with mock.patch("tools.arginf.subprocess.run", return_value=killed):
             errs = arginf.kernel_check(Path("."), ["M.A"])
             self.assertTrue(errs)
             self.assertIn("-9", errs[0])
@@ -306,9 +306,7 @@ class WiredIntoChecks(unittest.TestCase):
         h = arginf.new_theorem(root, "True", ("Init",))
         a = arginf.start_attempt(root, h, None)
         mods = arginf.theorem_modules(root)
-        self.assertEqual(
-            mods, [layout.statement_module(h), layout.attempt_module(h, a)]
-        )
+        self.assertEqual(mods, [layout.statement_module(h), layout.attempt_module(h, a)])
         self.assertEqual(arginf.theorem_modules(root, [h]), mods)
         self.assertEqual(arginf.theorem_modules(root, ["ffffffffffff"]), [])
 

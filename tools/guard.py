@@ -3,9 +3,9 @@
 Runs from main on pull_request_target (.github/workflows/guard.yml) and never checks out or
 executes PR code, so a PR cannot rewrite it, unlike the `scope` job in pr.yml, which runs the
 PR's own copy of the tools. It reads the PR's file list and the author's permission through
-the API. Maintainers (write access or more) pass; everyone else fails if any added, changed,
-removed or renamed path (old or new name) is outside Theorems/. What a theorem folder may hold
-is `scope`'s and automerge's job; this check only keeps contributors out of everything else.
+the API. Maintainers (write access or more) and Dependabot pass; everyone else fails if any
+added, changed, removed or renamed path (old or new name) is outside Theorems/. What a theorem
+folder may hold is `scope`'s and automerge's job; this only keeps contributors out of the rest.
 """
 
 from __future__ import annotations
@@ -20,7 +20,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from tools import https
+
 MAINTAINER_ROLES = frozenset({"admin", "maintain", "write"})
+# GitHub's own bot, opening version-bump PRs from a branch in this repo. GitHub reserves the
+# [bot] logins and sets user.type itself, so none of the three can be faked by a contributor.
+# Its PRs still need a maintainer's merge: automerge handles Theorems/ only.
+TRUSTED_BOTS = frozenset({"dependabot[bot]"})
 PREFIX = "Theorems/"
 MAX_PAGES = 30  # GitHub lists at most 3000 files for a PR
 _SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -68,6 +74,13 @@ def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> V
         if len(batch) < 100:
             break
     login = str(pr["user"]["login"])
+    repo = base.removeprefix("https://api.github.com/repos/")
+    if (
+        login in TRUSTED_BOTS
+        and pr["user"].get("type") == "Bot"
+        and (pr["head"].get("repo") or {}).get("full_name") == repo
+    ):
+        return Verdict(True, f"{login} from this repository")
     try:
         role = str(get(f"{base}/collaborators/{login}/permission")["permission"])
     except NotFound:
@@ -77,16 +90,16 @@ def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> V
 
 def _get(token: str) -> Callable[[str], Any]:
     def get(url: str) -> Any:
-        req = urllib.request.Request(
+        req = https.request(
             url,
-            headers={
+            {
                 "Accept": "application/vnd.github+json",
                 "Authorization": f"Bearer {token}",
                 "User-Agent": "arginf-guard",
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with https.urlopen(req, timeout=30) as r:
                 return json.loads(r.read())
         except urllib.error.HTTPError as err:
             if err.code == 404:
