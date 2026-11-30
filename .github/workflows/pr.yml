@@ -146,7 +146,7 @@ jobs:
             # fails here. Every statement is rebuilt by full-check.yml once the bump is on main.
             SAMPLE=$(python3 -m tools.incremental matrix --cache /dev/null --ignore-cache --max-jobs 1 --max-modules 300 | jq -r '.include[0].statements // ""')
             S=$(echo "$S $SAMPLE" | tr ' ' '\n' | sort -u | tr '\n' ' ')
-            echo "::notice::lean-toolchain, lake-manifest.json or lakefile.toml changed: building a sample here; full-check.yml rebuilds everything after merge"
+            echo "::notice::the toolchain, dependencies or the proof linter changed: building a sample here (and running the lint canary); full-check.yml rebuilds everything after a toolchain or dependency bump merges"
           fi
           S=$(echo $S)  # trim
           echo "statements=$S" >> "$GITHUB_OUTPUT"
