@@ -27,15 +27,24 @@ Fetch: TypeAlias = Callable[[str], Any]
 
 
 def _passed(runs: Any) -> bool:
+    """Every run named `scope` or `lean` is a completed success from GitHub Actions, and each
+    name has one. A fork's PR can add its own jobs with those names, and other apps can post
+    check runs, so one failing or foreign run with a required name rules the PR out."""
     items = runs.get("check_runs", []) if isinstance(runs, dict) else []
-    ok = {
-        r.get("name")
-        for r in items
-        if isinstance(r, dict)
-        and r.get("status") == "completed"
-        and r.get("conclusion") == "success"
-    }
-    return all(name in ok for name in REQUIRED)
+    seen: set[str] = set()
+    for r in items:
+        if not isinstance(r, dict) or r.get("name") not in REQUIRED:
+            continue
+        app = r.get("app")
+        if not (
+            r.get("status") == "completed"
+            and r.get("conclusion") == "success"
+            and isinstance(app, dict)
+            and app.get("slug") == "github-actions"
+        ):
+            return False
+        seen.add(str(r["name"]))
+    return seen == set(REQUIRED)
 
 
 def build(fetch: Fetch, repo: str = "arginf/proofs") -> dict[str, Any]:
