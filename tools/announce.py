@@ -229,8 +229,10 @@ def publish(api: Callable[..., Any], base: str, number: int) -> bool:
 def main(argv: list[str] | None = None) -> int:
     """`announce published <pr>...`: run by the site's publish job after a deploy succeeds."""
     args = argv if argv is not None else sys.argv[1:]
-    if len(args) < 2 or args[0] != "published" or not all(
-        re.fullmatch(r"[1-9][0-9]{0,8}", n) for n in args[1:]
+    if (
+        len(args) < 2
+        or args[0] != "published"
+        or not all(re.fullmatch(r"[1-9][0-9]{0,8}", n) for n in args[1:])
     ):
         print("usage: announce published <pr-number>...", file=sys.stderr)
         return 2

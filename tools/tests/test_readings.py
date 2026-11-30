@@ -4,6 +4,7 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 from tools import arginf, readings
 
@@ -113,7 +114,7 @@ if __name__ == "__main__":
 class CacheTests(unittest.TestCase):
     """Each statement is read once per model; results carry everything needed to reproduce."""
 
-    P = {"a" * 20: "p" * 64, "b" * 20: "q" * 64}
+    P: ClassVar[dict[str, Any]] = {"a" * 20: "p" * 64, "b" * 20: "q" * 64}
 
     def test_missing_only_and_merge(self) -> None:
         old = [{"hash": "a" * 20, "modelSha256": SHA, "maxTokens": 512, "promptSha256": "p" * 64}]

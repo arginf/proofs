@@ -16,15 +16,14 @@ import json
 import os
 import subprocess
 import sys
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
-from tools import arginf, layout
+from tools import arginf, https, layout
 
-type Commit = tuple[str, str]  # (sha, ISO date)
-type PR = tuple[int, str, int]  # (number, author login, 👍)
+Commit: TypeAlias = tuple[str, str]  # (sha, ISO date)
+PR: TypeAlias = tuple[int, str, int]  # (number, author login, 👍)
 
 
 def attempt_paths(root: Path) -> list[tuple[str, str]]:
@@ -128,8 +127,8 @@ def _github_pr_for(repo: str, token: str | None) -> Callable[[str], PR | None]:
         headers = {"Accept": "application/vnd.github+json", "User-Agent": "arginf-ci"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        req = urllib.request.Request(url, headers=headers)  # noqa: S310 - fixed https host
-        with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
+        req = https.request(url, headers)
+        with https.urlopen(req, timeout=30) as r:
             return json.loads(r.read())
 
     def run(sha: str) -> PR | None:

@@ -20,12 +20,11 @@ import sys
 import tarfile
 import time
 import tomllib
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tools import arginf, layout
+from tools import arginf, https, layout
 
 PROMPT = (
     "Translate the following Lean statement into the language of a mathematics research paper. "
@@ -244,8 +243,8 @@ def _download(url: str, dest: Path, sha: str) -> Path:
         except ReadingError:
             dest.unlink()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    req = urllib.request.Request(url, headers={"User-Agent": "arginf-ci"})  # noqa: S310
-    with urllib.request.urlopen(req, timeout=600) as r, dest.open("wb") as f:  # noqa: S310
+    req = https.request(url, {"User-Agent": "arginf-ci"})
+    with https.urlopen(req, timeout=600) as r, dest.open("wb") as f:
         shutil.copyfileobj(r, f, 1 << 20)
     check_sha256(dest, sha)
     return dest
@@ -297,7 +296,7 @@ def complete(engine: Engine, name: str, message: str, max_tokens: int = MAX_TOKE
     start = time.monotonic()
     run = subprocess.run(
         generation_args(engine.binary, engine.weights, prompt_file, max_tokens),
-        capture_output=True, text=True, timeout=1800,
+        check=False, capture_output=True, text=True, timeout=1800,
         env={"LD_LIBRARY_PATH": str(engine.binary.parent), "PATH": "/usr/bin:/bin"},
     )  # fmt: skip
     seconds = round(time.monotonic() - start, 1)

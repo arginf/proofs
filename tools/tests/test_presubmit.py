@@ -51,10 +51,7 @@ def setup(
         a = arginf.seal_attempt(f.parent)
     else:
         a = complete(root, h, term)
-    changed = [
-        str(p.relative_to(root))
-        for p in layout.attempt_dir(root, h, a).iterdir()
-    ]
+    changed = [str(p.relative_to(root)) for p in layout.attempt_dir(root, h, a).iterdir()]
     return root, h, a, changed
 
 
@@ -89,24 +86,32 @@ class PresubmitTests(unittest.TestCase):
     def test_checkpoint_with_sorry_is_compiled_without_auditing_it(self) -> None:
         root, h, a, changed = setup(term=None)
         rec = Recorder()
-        self.assertEqual(arginf.presubmit(root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full), [])
+        self.assertEqual(
+            arginf.presubmit(root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full), []
+        )
         self.assertEqual(rec.calls, [("fast", h, None)])
 
     def test_mathlib_folder_falls_back_to_the_full_build(self) -> None:
         root, h, a, changed = setup()
         rec = Recorder(fast_applies=False)
-        self.assertEqual(arginf.presubmit(root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full), [])
+        self.assertEqual(
+            arginf.presubmit(root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full), []
+        )
         self.assertEqual(rec.calls, [("fast", h, a), ("full", h, None)])
 
     def test_compile_errors_are_reported(self) -> None:
         root, h, a, changed = setup()
         rec = Recorder(fast_errors=("boom",))
-        self.assertEqual(arginf.presubmit(root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full), ["boom"])
+        self.assertEqual(
+            arginf.presubmit(root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full), ["boom"]
+        )
 
     def test_scope_error_stops_before_compiling(self) -> None:
         root, h, a, changed = setup()
         rec = Recorder()
-        errors = arginf.presubmit(root, changed + ["README.md"], f"{h}/{a}", LEAN_OK, rec.fast, rec.full)
+        errors = arginf.presubmit(
+            root, changed + ["README.md"], f"{h}/{a}", LEAN_OK, rec.fast, rec.full
+        )
         self.assertTrue(errors)
         self.assertEqual(rec.calls, [])
 
@@ -126,7 +131,7 @@ class PresubmitTests(unittest.TestCase):
         self.assertEqual(rec.calls, [])
 
     def test_nothing_to_compile_without_a_theorem_branch(self) -> None:
-        root, h, a, changed = setup()
+        root, _h, _a, changed = setup()
         rec = Recorder()
         self.assertTrue(arginf.presubmit(root, changed, "main", LEAN_OK, rec.fast, rec.full))
         self.assertEqual(rec.calls, [])

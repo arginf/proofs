@@ -12,6 +12,7 @@ User stories:
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 from tools import areas, arginf, readings
 
@@ -100,7 +101,7 @@ class ParseTests(unittest.TestCase):
 
 
 class CacheTests(unittest.TestCase):
-    P = {H1: "p" * 64, H2: "q" * 64}
+    P: ClassVar[dict[str, Any]] = {H1: "p" * 64, H2: "q" * 64}
 
     def _tag(self, h: str, prompt: str, sha: str = SHA) -> dict[str, object]:
         return {"hash": h, "modelSha256": sha, "promptSha256": prompt, "areas": ["cs.CC"]}

@@ -28,7 +28,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from tools import layout
+from tools import https, layout
 
 VERSION = 1
 KINDS = ("statement", "checkpoint", "proof")
@@ -219,31 +219,29 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def download(url: str, token: str) -> bytes:
     """An artifact zip: GitHub answers with a redirect to storage, which must not get our token."""
-    req = urllib.request.Request(
-        url, headers={"Authorization": f"Bearer {token}", "User-Agent": "arginf-automerge"}
-    )
+    req = https.request(url, {"Authorization": f"Bearer {token}", "User-Agent": "arginf-automerge"})
     opener = urllib.request.build_opener(_NoRedirect)
     try:
-        with opener.open(req, timeout=30) as r:
+        with https.urlopen(req, timeout=30, opener=opener) as r:
             return bytes(r.read())
     except urllib.error.HTTPError as err:
         location = err.headers.get("Location") if err.code in (301, 302, 303, 307, 308) else None
         if not location or not location.startswith("https://"):
             raise
-    with urllib.request.urlopen(location, timeout=60) as r:
+    with https.urlopen(location, timeout=60) as r:
         return bytes(r.read())
 
 
 def _api(url: str, token: str) -> Any:
-    req = urllib.request.Request(
+    req = https.request(
         url,
-        headers={
+        {
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {token}",
             "User-Agent": "arginf-ledger",
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with https.urlopen(req, timeout=30) as r:
         return json.loads(r.read())
 
 
@@ -361,17 +359,17 @@ def _announce(
 
 
 def _call(method: str, url: str, token: str, body: Any = None) -> Any:
-    req = urllib.request.Request(
+    req = https.request(
         url,
-        data=json.dumps(body).encode() if body is not None else None,
-        method=method,
-        headers={
+        {
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {token}",
             "User-Agent": "arginf-ledger",
         },
+        data=json.dumps(body).encode() if body is not None else None,
+        method=method,
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with https.urlopen(req, timeout=30) as r:
         raw = r.read()
     return json.loads(raw) if raw else None
 

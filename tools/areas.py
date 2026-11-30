@@ -67,7 +67,8 @@ MAX_TOKENS = 48  # a handful of codes; anything longer is noise
 PROMPT = (
     "Classify the following Lean statement by mathematical area. From the list below, choose "
     f"every area the statement belongs to, at most {MAX_AREAS}, most relevant first. Reply "
-    "with only the chosen codes, separated by commas, and nothing else.\n\n{areas}\n```\n{lean}\n```"
+    "with only the chosen codes, separated by commas, and nothing else.\n\n"
+    "{areas}\n```\n{lean}\n```"
 )
 _CODE_RE = re.compile(r"(?<![\w.])(?:math|cs)\.[A-Za-z]{2}(?![\w])")
 PUBLISHED = ("model", "modelSha256", "runtime", "cpu", "promptSha256")

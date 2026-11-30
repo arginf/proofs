@@ -1,0 +1,25 @@
+# Version updates as PRs for a maintainer to review; nothing merges on its own (automerge only
+# handles Theorems/, and guard fails Dependabot's PRs until a maintainer takes them over).
+# Security alerts and security updates are repository settings, not this file.
+version: 2
+updates:
+  # Actions are pinned by commit SHA; Dependabot bumps the SHA and the version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+  # The hash-pinned lint tools (tools/lint-requirements.txt).
+  - package-ecosystem: pip
+    directory: /tools
+    schedule:
+      interval: weekly
+    groups:
+      lint:
+        patterns: ["*"]
+    commit-message:
+      prefix: "lint"

@@ -10,7 +10,9 @@ A1, A2, A3 = "a" * 20, "b" * 20, "c" * 20
 
 
 def index() -> dict[str, object]:
-    att = lambda a, complete, size: {"hash": a, "complete": complete, "size": size}  # noqa: E731
+    def att(a: str, complete: bool, size: int) -> dict[str, object]:
+        return {"hash": a, "complete": complete, "size": size}
+
     return {
         "version": 2,
         "theorems": [
@@ -30,7 +32,7 @@ class ProvenanceTests(unittest.TestCase):
         out = provenance.collect(
             [(H, A1), (H, A2), (H, A3)],
             first_commit=lambda h, a: commits.get(a),
-            pr_for=lambda sha: prs.get(sha),
+            pr_for=prs.get,
         )
         self.assertEqual(
             out[A2],

@@ -7,6 +7,7 @@ and CI rejects a wrong shard, a wrong depth or a wrong hash length wherever path
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 from tools import arginf, automerge, layout, ledger, safety
 
@@ -141,10 +142,19 @@ class AutomergeTests(unittest.TestCase):
     def test_statement_exists_is_asked_about_the_sharded_path(self) -> None:
         asked: list[str] = []
         files = [{"filename": st(), "status": "added"}]
+
+        def exists(h: str) -> bool:
+            asked.append(h)
+            return False
+
+        def lean(p: str) -> str:
+            asked.append(p)
+            return self.STATEMENT
+
         automerge.decide(
             files,
-            statement_exists=lambda h: asked.append(h) or False,
-            attempt_lean=lambda p: asked.append(p) or self.STATEMENT,
+            statement_exists=exists,
+            attempt_lean=lean,
             recent_statements=lambda: 0,
             recent_checkpoints=lambda: 0,
             recent_proofs=lambda: 0,
@@ -277,12 +287,12 @@ class DirectoryWidthTests(unittest.TestCase):
         # 100k statements and 1M attempts are too many files for a unit test, so count the
         # directory entries their paths would create instead.
         width: Counter[str] = Counter()
-        seen: set[str] = set()
+        seen: set[tuple[str, str]] = set()
         for i in range(100_000):
             h = hashlib.sha256(f"s{i}".encode()).hexdigest()[:20]
             for d, child in (("Theorems", h[:2]), (f"Theorems/{h[:2]}", h)):
                 if (d, child) not in seen:
-                    seen.add((d, child))  # type: ignore[arg-type]
+                    seen.add((d, child))
                     width[d] += 1
         # One very popular statement with 600k attempts. Shard fill is random: the fullest of
         # 256 shards passes 3,000 at about 700k entries (average ~2,730 plus 4 sigma), not 768k.
@@ -292,7 +302,7 @@ class DirectoryWidthTests(unittest.TestCase):
             d1 = f"Theorems/01/{h}/attempts"
             for d, child in ((d1, a[:2]), (f"{d1}/{a[:2]}", a)):
                 if (d, child) not in seen:
-                    seen.add((d, child))  # type: ignore[arg-type]
+                    seen.add((d, child))
                     width[d] += 1
         self.assertLessEqual(max(width.values()), 3000, width.most_common(3))
         self.assertEqual(width["Theorems"], 256)
@@ -356,7 +366,7 @@ class PathCommandTests(unittest.TestCase):
 class RenameMapTests(unittest.TestCase):
     """The committed old-to-new map keeps history attached to migrated attempts."""
 
-    MAP = {
+    MAP: ClassVar[dict[str, Any]] = {
         "statements": {OLD: H},
         "attempts": {"a" * 12: A},
         "attemptStatement": {A: H},
