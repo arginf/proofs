@@ -1,0 +1,46 @@
+# The `guard` required check: contributors may change Theorems/ only. pr.yml runs the PR's own
+# copy of the workflow and tools, so a PR can rewrite `scope`; this one runs from main and a PR
+# cannot. It never checks out or executes PR code: tools/guard.py (from main) reads the PR's
+# file list and the author's permission through the API.
+name: guard
+on:
+  # Safe here: no PR code is checked out or run, the token is read-only, and nothing from the
+  # PR reaches a shell (the number and SHA are validated by tools/guard.py, passed via env).
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    branches: [main]
+    # edited: a PR retargeted to main gets the check too.
+    types: [opened, synchronize, reopened, edited]
+  # The merge queue needs every required check on its groups. Each queued PR already passed
+  # guard on its own head, and a group holds only queued PRs, so the group check just reports.
+  merge_group:
+    types: [checks_requested]
+permissions: {}
+concurrency:
+  group: guard-${{ github.event.pull_request.number || github.event.merge_group.head_ref }}
+  cancel-in-progress: true
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # the author's permission level
+      pull-requests: read # the PR and its file list
+    steps:
+      - name: Merge queue group
+        if: github.event_name == 'merge_group'
+        run: echo "group of PRs that each passed guard"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request_target'
+        with: # the default ref here is main's tip, never the PR
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: github.event_name == 'pull_request_target'
+        with:
+          python-version: "3.12"
+      - name: Contributors may change Theorems/ only
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -m tools.guard "$PR_NUMBER" "$HEAD_SHA"

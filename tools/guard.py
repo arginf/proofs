@@ -1,0 +1,112 @@
+"""The `guard` check (Python 3.11+, stdlib only): contributors may change Theorems/ only.
+
+Runs from main on pull_request_target (.github/workflows/guard.yml) and never checks out or
+executes PR code, so a PR cannot rewrite it, unlike the `scope` job in pr.yml, which runs the
+PR's own copy of the tools. It reads the PR's file list and the author's permission through
+the API. Maintainers (write access or more) pass; everyone else fails if any added, changed,
+removed or renamed path (old or new name) is outside Theorems/. What a theorem folder may hold
+is `scope`'s and automerge's job; this check only keeps contributors out of everything else.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+MAINTAINER_ROLES = frozenset({"admin", "maintain", "write"})
+PREFIX = "Theorems/"
+MAX_PAGES = 30  # GitHub lists at most 3000 files for a PR
+_SHA = re.compile(r"^[0-9a-f]{40}$")
+_PR = re.compile(r"^[1-9][0-9]{0,8}$")
+
+
+class NotFound(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Verdict:
+    ok: bool
+    reason: str
+
+
+def inside(path: str) -> bool:
+    """A file under Theorems/, with no path tricks (GitHub reports normalized paths anyway)."""
+    if not path.startswith(PREFIX) or len(path) == len(PREFIX):
+        return False
+    return "\\" not in path and all(p not in ("", ".", "..") for p in path.split("/"))
+
+
+def verdict(permission: str, files: list[dict[str, Any]], changed_files: int) -> Verdict:
+    if permission in MAINTAINER_ROLES:
+        return Verdict(True, f"maintainer ({permission})")
+    if not files or changed_files != len(files):
+        return Verdict(False, f"file list incomplete ({len(files)} of {changed_files})")
+    for entry in files:
+        for key in ("filename", "previous_filename"):
+            if key in entry and not inside(str(entry[key])):
+                # repr(): one line, escaped; the prefix keeps it from starting a workflow command.
+                return Verdict(False, f"outside {PREFIX}: {str(entry[key])!r}")
+    return Verdict(True, f"all {len(files)} files under {PREFIX}")
+
+
+def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> Verdict:
+    pr = get(f"{base}/pulls/{number}")
+    if pr["head"]["sha"] != head_sha:
+        return Verdict(False, "the PR changed while checking; the newer run decides")
+    files: list[dict[str, Any]] = []
+    for page in range(1, MAX_PAGES + 1):
+        batch = list(get(f"{base}/pulls/{number}/files?per_page=100&page={page}"))
+        files += batch
+        if len(batch) < 100:
+            break
+    login = str(pr["user"]["login"])
+    try:
+        role = str(get(f"{base}/collaborators/{login}/permission")["permission"])
+    except NotFound:
+        role = "none"
+    return verdict(role, files, int(pr["changed_files"]))
+
+
+def _get(token: str) -> Callable[[str], Any]:
+    def get(url: str) -> Any:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {token}",
+                "User-Agent": "arginf-guard",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as err:
+            if err.code == 404:
+                raise NotFound(url) from err
+            raise
+
+    return get
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`guard <pr-number> <head-sha>`; env GITHUB_REPOSITORY, GH_TOKEN. Exit 1 fails the check."""
+    args = argv if argv is not None else sys.argv[1:]
+    if len(args) != 2 or not _PR.match(args[0]) or not _SHA.match(args[1]):
+        print("usage: guard <pr-number> <head-sha>", file=sys.stderr)
+        return 2
+    base = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}"
+    v = check(_get(os.environ["GH_TOKEN"]), base, int(args[0]), args[1])
+    print(f"guard {'pass' if v.ok else 'FAIL'}: {v.reason}")
+    return 0 if v.ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
