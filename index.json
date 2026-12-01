@@ -1,0 +1,348 @@
+{
+ "version": 2,
+ "theorems": [
+  {
+   "hash": "23a9ca539bfc53b51900",
+   "statement": "∀ f : List Bool → List Bool, Cslib.Crypto.OneWay f → Cslib.Complexity.SAT ∉ Cslib.Complexity.P Cslib.Complexity.encCNF",
+   "statementLean": "import CslibFrontier.Crypto.Computational.OneWay.NP\n\nnamespace Theorems.«23a9ca539bfc53b51900»\n\ndef statement : Prop :=\n  ∀ f : List Bool → List Bool, Cslib.Crypto.OneWay f → Cslib.Complexity.SAT ∉ Cslib.Complexity.P Cslib.Complexity.encCNF\n\nend Theorems.«23a9ca539bfc53b51900»\n",
+   "status": "proved",
+   "proofs": [
+    "5d6c454c11fd4dbe4979"
+   ],
+   "dependencies": [],
+   "dependents": [],
+   "valid": true,
+   "featured": false,
+   "example": false,
+   "attempts": [
+    {
+     "hash": "5d6c454c11fd4dbe4979",
+     "parent": null,
+     "openGoals": 0,
+     "complete": true,
+     "size": 131,
+     "children": [],
+     "lean": "import Theorems.«23».«23a9ca539bfc53b51900».Statement\n\nnamespace Theorems.«23a9ca539bfc53b51900».Attempt_5d6c454c11fd4dbe4979\n\ntheorem proof : Theorems.«23a9ca539bfc53b51900».statement :=\n  fun _ hf => hf.SAT_notMem_P\n\nend Theorems.«23a9ca539bfc53b51900».Attempt_5d6c454c11fd4dbe4979\n",
+     "mergedAt": "2026-11-25T17:25:52-08:00",
+     "commit": "131f23216c661af06d8600e1e36bd0e1d5639252",
+     "pr": null,
+     "author": null,
+     "upvotes": 0
+    }
+   ],
+   "readings": [
+    {
+     "text": "For every function $f : \\{0,1\\}^* \\to \\{0,1\\}^*$, if $f$ is one-way, then $\\text{SAT} \\notin \\text{P}(\\text{encCNF})$.",
+     "model": "Qwen3-8B-Q4_K_M",
+     "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+     "runtime": "llama.cpp b12292",
+     "cpu": "AMD EPYC 7763 64-Core Processor",
+     "promptSha256": "181fb7aa413bed3b4defc7a90a2c764ed4fe84149a7840b15600ca35a201b0d8",
+     "maxTokens": 512,
+     "truncated": false
+    }
+   ],
+   "areas": {
+    "codes": [
+     "cs.CC",
+     "math.LO"
+    ],
+    "model": "Qwen3-8B-Q4_K_M",
+    "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "runtime": "llama.cpp b12292",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "promptSha256": "cbf85b62c6d3b3cf85619268717c2055e46df331754da0bcc195aab57b2f8e07"
+   },
+   "firstProof": "5d6c454c11fd4dbe4979",
+   "shortestProof": "5d6c454c11fd4dbe4979",
+   "topProof": null
+  },
+  {
+   "hash": "bdb47f9dc7199f64b3dc",
+   "statement": "∀ n : Nat, n + 0 = n",
+   "statementLean": "import Init\n\nnamespace Theorems.«bdb47f9dc7199f64b3dc»\n\ndef statement : Prop :=\n  ∀ n : Nat, n + 0 = n\n\nend Theorems.«bdb47f9dc7199f64b3dc»\n",
+   "status": "proved",
+   "proofs": [
+    "5a9f9cd7c481653f6811",
+    "ec82cdf0df73c7321edc"
+   ],
+   "dependencies": [],
+   "dependents": [],
+   "valid": true,
+   "featured": false,
+   "example": true,
+   "attempts": [
+    {
+     "hash": "5a9f9cd7c481653f6811",
+     "parent": null,
+     "openGoals": 0,
+     "complete": true,
+     "size": 120,
+     "children": [],
+     "lean": "import Theorems.«bd».«bdb47f9dc7199f64b3dc».Statement\n\nnamespace Theorems.«bdb47f9dc7199f64b3dc».Attempt_5a9f9cd7c481653f6811\n\ntheorem proof : Theorems.«bdb47f9dc7199f64b3dc».statement := by\n  intro n\n  simp\n\nend Theorems.«bdb47f9dc7199f64b3dc».Attempt_5a9f9cd7c481653f6811\n",
+     "mergedAt": "2026-11-26T03:25:47-08:00",
+     "commit": "d473bc02b45aa82511fdb363152975353f19ee1f",
+     "pr": 16,
+     "author": "adampdavis",
+     "upvotes": 0
+    },
+    {
+     "hash": "ec82cdf0df73c7321edc",
+     "parent": null,
+     "openGoals": 0,
+     "complete": true,
+     "size": 127,
+     "children": [],
+     "lean": "import Theorems.«bd».«bdb47f9dc7199f64b3dc».Statement\n\nnamespace Theorems.«bdb47f9dc7199f64b3dc».Attempt_ec82cdf0df73c7321edc\n\ntheorem proof : Theorems.«bdb47f9dc7199f64b3dc».statement :=\n  fun n => Nat.add_zero n\n\nend Theorems.«bdb47f9dc7199f64b3dc».Attempt_ec82cdf0df73c7321edc\n",
+     "mergedAt": "2026-11-25T18:25:00-08:00",
+     "commit": "55b7111169a55486a4ea39ae42094d1e9cd66537",
+     "pr": 1,
+     "author": "adampdavis",
+     "upvotes": 1
+    }
+   ],
+   "readings": [
+    {
+     "text": "For every $n \\in \\mathbb{N}$, we have $n + 0 = n$.",
+     "model": "Qwen3-8B-Q4_K_M",
+     "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+     "runtime": "llama.cpp b12292",
+     "cpu": "AMD EPYC 7763 64-Core Processor",
+     "promptSha256": "b78f93ae7a78247328542379be11da4545ea9140d5838f159039b4e897c50f35",
+     "maxTokens": 512,
+     "truncated": false
+    }
+   ],
+   "areas": {
+    "codes": [
+     "math.LO"
+    ],
+    "model": "Qwen3-8B-Q4_K_M",
+    "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "runtime": "llama.cpp b12292",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "promptSha256": "a3329fecb3c17fe89317f7f8bb5f06623bde17319ee72d851fa28c2d0856f2ac"
+   },
+   "firstProof": "ec82cdf0df73c7321edc",
+   "shortestProof": "5a9f9cd7c481653f6811",
+   "topProof": "ec82cdf0df73c7321edc"
+  },
+  {
+   "hash": "c72a0c096b0abaae6598",
+   "statement": "∀ f : List Bool → List Bool, Cslib.Crypto.OneWay f → ∃ g : List Bool → List Bool, Cslib.Crypto.PseudorandomGenerator g (fun n => n + 1)",
+   "statementLean": "import CslibFrontier.Crypto.Computational.OneWayToPRG\n\nnamespace Theorems.«c72a0c096b0abaae6598»\n\ndef statement : Prop :=\n  ∀ f : List Bool → List Bool, Cslib.Crypto.OneWay f → ∃ g : List Bool → List Bool, Cslib.Crypto.PseudorandomGenerator g (fun n => n + 1)\n\nend Theorems.«c72a0c096b0abaae6598»\n",
+   "status": "proved",
+   "proofs": [
+    "32f0c7cbc47e2ccfe8d1"
+   ],
+   "dependencies": [],
+   "dependents": [],
+   "valid": true,
+   "featured": false,
+   "example": false,
+   "attempts": [
+    {
+     "hash": "32f0c7cbc47e2ccfe8d1",
+     "parent": null,
+     "openGoals": 0,
+     "complete": true,
+     "size": 147,
+     "children": [],
+     "lean": "import Theorems.«c7».«c72a0c096b0abaae6598».Statement\n\nnamespace Theorems.«c72a0c096b0abaae6598».Attempt_32f0c7cbc47e2ccfe8d1\n\ntheorem proof : Theorems.«c72a0c096b0abaae6598».statement :=\n  fun _ hf => hf.exists_pseudorandomGenerator\n\nend Theorems.«c72a0c096b0abaae6598».Attempt_32f0c7cbc47e2ccfe8d1\n",
+     "mergedAt": "2026-11-25T17:25:52-08:00",
+     "commit": "131f23216c661af06d8600e1e36bd0e1d5639252",
+     "pr": null,
+     "author": null,
+     "upvotes": 0
+    }
+   ],
+   "readings": [
+    {
+     "text": "For every function $f : \\{0,1\\}^* \\to \\{0,1\\}^*$, if $f$ is a one-way function, then there exists a function $g : \\{0,1\\}^* \\to \\{0,1\\}^*$ such that $g$ is a pseudorandom generator with seed length $n \\mapsto n + 1$.",
+     "model": "Qwen3-8B-Q4_K_M",
+     "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+     "runtime": "llama.cpp b12292",
+     "cpu": "AMD EPYC 7763 64-Core Processor",
+     "promptSha256": "acbde74c24f99dd627368036fdd3da284b31c1271fa3f247ce53ef6bdae4e890",
+     "maxTokens": 512,
+     "truncated": false
+    }
+   ],
+   "areas": {
+    "codes": [
+     "cs.CC",
+     "math.LO"
+    ],
+    "model": "Qwen3-8B-Q4_K_M",
+    "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "runtime": "llama.cpp b12292",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "promptSha256": "ebd451014fc43e9eb57744b0d205998666dfe4c5e8986e47c25039fa1b614799"
+   },
+   "firstProof": "32f0c7cbc47e2ccfe8d1",
+   "shortestProof": "32f0c7cbc47e2ccfe8d1",
+   "topProof": null
+  },
+  {
+   "hash": "ccea3a5ebd7dad462c47",
+   "statement": "Cslib.Complexity.SAT ∉ Cslib.Complexity.P Cslib.Complexity.encCNF → ∃ f : List Bool → List Bool, Cslib.Crypto.OneWay f",
+   "statementLean": "import CslibFrontier.Crypto.Computational.OneWay.NP\n\nnamespace Theorems.«ccea3a5ebd7dad462c47»\n\ndef statement : Prop :=\n  Cslib.Complexity.SAT ∉ Cslib.Complexity.P Cslib.Complexity.encCNF → ∃ f : List Bool → List Bool, Cslib.Crypto.OneWay f\n\nend Theorems.«ccea3a5ebd7dad462c47»\n",
+   "status": "open",
+   "proofs": [],
+   "dependencies": [],
+   "dependents": [],
+   "valid": true,
+   "featured": true,
+   "example": false,
+   "attempts": [],
+   "readings": [
+    {
+     "text": "If the SAT problem is not in P with respect to the encCNF encoding, then there exists a function $ f : \\{0,1\\}^* \\to \\{0,1\\}^* $ that is one-way.",
+     "model": "Qwen3-8B-Q4_K_M",
+     "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+     "runtime": "llama.cpp b12292",
+     "cpu": "AMD EPYC 7763 64-Core Processor",
+     "promptSha256": "aa8f31bac1e54b8b6da76e7568abe54ed163503947203dd3c8fb6fb43b4d5ca4",
+     "maxTokens": 512,
+     "truncated": false
+    }
+   ],
+   "areas": {
+    "codes": [
+     "cs.CC",
+     "math.LO"
+    ],
+    "model": "Qwen3-8B-Q4_K_M",
+    "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "runtime": "llama.cpp b12292",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "promptSha256": "1d9e2dcdf90a6602cebb47f5cddf38395dd7f4f6f5928eb542ce827daf5f03eb"
+   },
+   "firstProof": null,
+   "shortestProof": null,
+   "topProof": null
+  }
+ ],
+ "areaList": [
+  {
+   "code": "math.LO",
+   "name": "Logic"
+  },
+  {
+   "code": "math.NT",
+   "name": "Number theory"
+  },
+  {
+   "code": "math.CO",
+   "name": "Combinatorics"
+  },
+  {
+   "code": "math.GR",
+   "name": "Group theory"
+  },
+  {
+   "code": "math.RA",
+   "name": "Rings and algebras"
+  },
+  {
+   "code": "math.AC",
+   "name": "Commutative algebra"
+  },
+  {
+   "code": "math.AG",
+   "name": "Algebraic geometry"
+  },
+  {
+   "code": "math.CT",
+   "name": "Category theory"
+  },
+  {
+   "code": "math.GN",
+   "name": "General topology"
+  },
+  {
+   "code": "math.AT",
+   "name": "Algebraic topology"
+  },
+  {
+   "code": "math.GT",
+   "name": "Geometric topology"
+  },
+  {
+   "code": "math.DG",
+   "name": "Differential geometry"
+  },
+  {
+   "code": "math.MG",
+   "name": "Metric geometry"
+  },
+  {
+   "code": "math.CA",
+   "name": "Classical analysis and ODEs"
+  },
+  {
+   "code": "math.FA",
+   "name": "Functional analysis"
+  },
+  {
+   "code": "math.CV",
+   "name": "Complex variables"
+  },
+  {
+   "code": "math.AP",
+   "name": "Analysis of PDEs"
+  },
+  {
+   "code": "math.DS",
+   "name": "Dynamical systems"
+  },
+  {
+   "code": "math.PR",
+   "name": "Probability"
+  },
+  {
+   "code": "math.ST",
+   "name": "Statistics theory"
+  },
+  {
+   "code": "math.OC",
+   "name": "Optimization and control"
+  },
+  {
+   "code": "math.NA",
+   "name": "Numerical analysis"
+  },
+  {
+   "code": "math.IT",
+   "name": "Information theory"
+  },
+  {
+   "code": "cs.CC",
+   "name": "Computational complexity"
+  },
+  {
+   "code": "cs.CR",
+   "name": "Cryptography and security"
+  },
+  {
+   "code": "cs.DS",
+   "name": "Data structures and algorithms"
+  },
+  {
+   "code": "cs.LO",
+   "name": "Logic in computer science"
+  },
+  {
+   "code": "cs.FL",
+   "name": "Formal languages and automata theory"
+  },
+  {
+   "code": "cs.PL",
+   "name": "Programming languages"
+  },
+  {
+   "code": "cs.DM",
+   "name": "Discrete mathematics"
+  }
+ ]
+}

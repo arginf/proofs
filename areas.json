@@ -1,0 +1,112 @@
+[
+ {
+  "hash": "23a9ca539bfc",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "cbf85b62c6d3b3cf85619268717c2055e46df331754da0bcc195aab57b2f8e07",
+  "seconds": 13.5
+ },
+ {
+  "hash": "23a9ca539bfc53b51900",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "cbf85b62c6d3b3cf85619268717c2055e46df331754da0bcc195aab57b2f8e07",
+  "seconds": 35.0
+ },
+ {
+  "hash": "bdb47f9dc719",
+  "areas": [
+   "math.LO"
+  ],
+  "raw": "math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "a3329fecb3c17fe89317f7f8bb5f06623bde17319ee72d851fa28c2d0856f2ac",
+  "seconds": 11.7
+ },
+ {
+  "hash": "bdb47f9dc7199f64b3dc",
+  "areas": [
+   "math.LO"
+  ],
+  "raw": "math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "a3329fecb3c17fe89317f7f8bb5f06623bde17319ee72d851fa28c2d0856f2ac",
+  "seconds": 30.6
+ },
+ {
+  "hash": "c72a0c096b0a",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "ebd451014fc43e9eb57744b0d205998666dfe4c5e8986e47c25039fa1b614799",
+  "seconds": 13.7
+ },
+ {
+  "hash": "c72a0c096b0abaae6598",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "ebd451014fc43e9eb57744b0d205998666dfe4c5e8986e47c25039fa1b614799",
+  "seconds": 35.0
+ },
+ {
+  "hash": "ccea3a5ebd7d",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "1d9e2dcdf90a6602cebb47f5cddf38395dd7f4f6f5928eb542ce827daf5f03eb",
+  "seconds": 13.6
+ },
+ {
+  "hash": "ccea3a5ebd7dad462c47",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "1d9e2dcdf90a6602cebb47f5cddf38395dd7f4f6f5928eb542ce827daf5f03eb",
+  "seconds": 34.8
+ }
+]
