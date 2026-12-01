@@ -5,17 +5,22 @@
 # and one push per run, carrying only the files that changed. English readings and area labels
 # are added afterwards by enrich.yml, so the model is never on this path.
 #
+# Also after each successful "PR checks" run, so reviews.json (open PRs whose checks passed, which
+# arginf.com lists as "under review") is fresh within minutes instead of waiting for a merge. Such a
+# run publishes nothing else new, checks out main only, and pushes only if reviews.json changed.
+#
 # Weekly, the branch's history is squashed to one commit so the repository stays small.
 # Today's index.json on the `index` branch keeps being published by main.yml in parallel.
 name: publish
 on:
   # Safe here: it checks out and runs main only, never the triggering run's code, and acts only
-  # on a successful push run of .github/workflows/main.yml in this repository (a PR can add a
-  # workflow named "main", so the name alone proves nothing).
+  # on a successful push run of .github/workflows/main.yml in this repository, or a successful
+  # pull_request run of .github/workflows/pr.yml (a PR can add a workflow named "main" or "PR
+  # checks", so the name alone proves nothing). No `branches:` filter: it matches the triggering
+  # run's head branch, which for a PR is the contributor's.
   workflow_run: # zizmor: ignore[dangerous-triggers]
-    workflows: [main]
+    workflows: [main, "PR checks"]
     types: [completed]
-    branches: [main]
   schedule:
     - cron: "41 5 * * 0" # Sundays: squash the data branch
   workflow_dispatch:
@@ -35,9 +40,13 @@ jobs:
     if: >-
       vars.DATA_PUBLISH == 'on' && (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.path == '.github/workflows/main.yml' &&
-      github.event.workflow_run.head_repository.full_name == github.repository))
+      ((github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.path == '.github/workflows/main.yml' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository) ||
+       (github.event.workflow_run.path == '.github/workflows/pr.yml' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success'))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
