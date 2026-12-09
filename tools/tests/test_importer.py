@@ -285,12 +285,42 @@ class PortTests(unittest.TestCase):
         self.assertEqual(lines[-4:], ["end", "end Foo", "end", "end"])  # innermost first
         self.assertTrue(lines[0].startswith("section"))
 
-    def test_what_the_allowlist_refuses_is_reported_not_rewritten(self) -> None:
-        issues = " ".join(self.out.issues)
-        self.assertIn("attribute", issues)
-        self.assertIn("instance_reducible", issues)
-        self.assertIn("Upstream.Mod", issues)  # names the module and line
-        self.assertIn("attribute [local instance]", self.out.code)  # left for a person
+    def test_local_attribute_commands_are_kept_as_they_are(self) -> None:
+        self.assertIn("attribute [local instance] Classical.propDecidable", self.out.code)
+        self.assertNotIn("attribute", " ".join(self.out.issues))
+
+    def test_instance_reducible_becomes_reducible_and_is_listed(self) -> None:
+        self.assertIn("@[reducible] def baz", self.out.code)
+        self.assertNotIn("instance_reducible", self.out.code)
+        self.assertEqual(self.out.issues, ())
+        self.assertEqual(len(self.out.rewrites), 1)
+        self.assertIn("Upstream.Mod", self.out.rewrites[0])  # names the module and line
+        self.assertIn("@[reducible]", self.out.rewrites[0])
+
+    def test_global_attribute_commands_become_local_and_are_listed(self) -> None:
+        src = (
+            "structure S where\n  n : Nat\n\ndef S.f (s : S) : Nat := s.n\n\n"
+            "attribute [instance, simp] S.f\n  S.mk\n\nattribute [reducible] S.f in\n"
+            "theorem t : True := trivial\n"
+        )
+        out = importer.port_module("M", src)
+        self.assertIn("attribute [local instance, local simp] S.f\n  S.mk", out.code)
+        self.assertIn("attribute [reducible] S.f in", out.code)  # already scoped
+        self.assertEqual(out.issues, ())
+        self.assertEqual(len(out.rewrites), 1)
+        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + out.code), [])
+
+    def test_attribute_commands_it_cannot_make_safe_stay_issues(self) -> None:
+        for line in ("attribute [init] f", "attribute [instance 100] f", "attribute [-simp] f"):
+            with self.subTest(line=line):
+                out = importer.port_module("M", f"def f : Nat := 1\n{line}\n")
+                self.assertIn(line, out.code)
+                self.assertTrue(any("attribute" in i for i in out.issues), out.issues)
+                self.assertEqual(out.rewrites, ())
+
+    def test_other_attributes_it_cannot_make_safe_stay_issues(self) -> None:
+        out = importer.port_module("M", "@[implemented_by g] def f : Nat := 1\n")
+        self.assertIn("implemented_by", " ".join(out.issues))
 
     def test_private_names_are_listed_for_collision_checks(self) -> None:
         self.assertEqual(self.out.privates, ("aux",))
@@ -664,7 +694,7 @@ class MaterializeTests(unittest.TestCase):
 
     def test_porter_issues_and_private_collisions_are_reported(self) -> None:
         self.ported["C"] = importer.port_module(
-            "C", "private theorem dup : True := trivial\nattribute [simp] Nat.add_zero\n"
+            "C", "private theorem dup : True := trivial\nattribute [init] Nat.add_zero\n"
         )
         self.ported["Solution"] = importer.port_module(
             "Solution", "private theorem dup : True := trivial\n" + UP["Solution"]
@@ -673,6 +703,13 @@ class MaterializeTests(unittest.TestCase):
         issues = " ".join(self.build(1).issues)
         self.assertIn("attribute", issues)
         self.assertIn("dup", issues)
+
+    def test_porter_rewrites_are_listed_for_the_pr(self) -> None:
+        self.ported["C"] = importer.port_module("C", "attribute [simp] Nat.add_zero\n")
+        self.build(0)
+        built = self.build(1)
+        self.assertEqual(len(built.rewrites), 1)
+        self.assertIn("attribute [local simp] Nat.add_zero", built.rewrites[0])
 
     def test_the_built_entries_render_to_valid_sources(self) -> None:
         from tools import sources
@@ -834,6 +871,15 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("batch 2 of 2", summary)
         self.assertIn("`T.target`", summary)
         self.assertIn("C.mixed", summary)  # skipped theorems are listed for decompose
+
+    def test_the_summary_lists_the_porters_rewrites(self) -> None:
+        c = self.up / "src" / "C.lean"
+        c.write_text(c.read_text(encoding="utf-8") + "\nattribute [simp] Nat.add_zero\n")
+        self.assertEqual(self.run_build(0), 0)
+        self.assertEqual(self.run_build(1), 0)
+        summary = self.summary.read_text(encoding="utf-8")
+        self.assertIn("Rewritten automatically", summary)
+        self.assertIn("attribute [local simp] Nat.add_zero", summary)
 
     def test_mismatched_pins_stop_the_build(self) -> None:
         (self.up / "lake-manifest.json").write_text(manifest("1" * 40))

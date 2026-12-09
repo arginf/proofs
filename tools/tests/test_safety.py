@@ -141,6 +141,44 @@ class CodeThatRunsIsRejected(unittest.TestCase):
                 self.assertRejected(f"@[{attr}] def y : Nat := 1\n{PROOF}")
         self.assertRejected(f"@[simp\n{PROOF}")  # unterminated
 
+    def test_local_and_scoped_attribute_commands_are_allowed(self) -> None:
+        for code in (
+            "attribute [local instance] Classical.propDecidable",
+            "attribute [local simp, local irreducible] Nat.add_zero Nat.zero_add",
+            "attribute [local instance] Foo.a Foo.b\n  Foo.c",
+            "attribute [instance] Foo.a Foo.b in",
+            "attribute [local irreducible] f g in",
+            "attribute [reducible, simp] f in",
+        ):
+            with self.subTest(code=code):
+                self.assertEqual(safety.attempt_errors("A", attempt(f"{code}\n{PROOF}")), [])
+
+    def test_global_or_unknown_attribute_commands_are_rejected(self) -> None:
+        for code in (
+            "attribute [instance] Foo.a",  # global: leaks into every importer
+            "attribute [simp] Nat.add_zero",
+            "attribute [local simp, instance] f",  # one entry global
+            "attribute [local init] f",
+            "attribute [local instance 100] f",
+            "attribute [-simp] f in",
+            "attribute [local -simp] f",
+            "attribute [scoped instance] f",
+            "attribute [local implemented_by g] f",
+            "attribute [local instance] in",  # no names
+            "attribute [local instance]",
+            "attribute [local instance] f := g",
+            "attribute [local instance] f\n  theorem t : True := trivial",
+            "attribute local instance f",
+            "theorem t : True := trivial attribute [local simp] f",  # not at a line start
+        ):
+            with self.subTest(code=code):
+                self.assertRejected(f"{code}\n{PROOF}")
+
+    def test_statements_still_reject_attribute_commands(self) -> None:
+        body = "attribute [local simp] Nat.add_zero\n"
+        text = statement().replace("def statement", body + "def statement")
+        self.assertTrue(safety.statement_errors("S", text, H))
+
     def test_heartbeat_caps_allow_heavy_proofs_but_never_unlimited(self) -> None:
         # 20x Lean's default of 200,000 per declaration; 0 (unlimited) could hang a runner.
         self.assertEqual(safety.OPTION_CAPS["maxHeartbeats"], 4_000_000)
