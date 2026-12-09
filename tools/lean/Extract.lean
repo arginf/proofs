@@ -93,7 +93,11 @@ def roundTrips (s : String) (ty : Expr) : MetaM (Except String Unit) := do
         let e ← Elab.Term.elabTerm stx (some (mkSort Level.zero))
         Elab.Term.synthesizeSyntheticMVarsNoPostponing
         instantiateMVars e
-      if e.hasMVar || e.hasSorry || e.hasFVar then return .error "elaborated with holes"
+      let msgs ← (← Core.getMessageLog).toList.mapM fun m => m.toString
+      if e.hasSorry then return .error s!"sorry: {msgs.take 2}"
+      if e.hasExprMVar then return .error s!"expr mvar: {(← ppExpr e).pretty 200}"
+      if e.hasLevelMVar then return .error "level mvar"
+      if e.hasFVar then return .error "fvar"
       if ← isDefEq e ty then return .ok () else return .error "not defeq"
     catch err => return .error s!"elab: {← err.toMessageData.toString}"
 
