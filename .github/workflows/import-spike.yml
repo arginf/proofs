@@ -47,6 +47,7 @@ jobs:
           python3 ../spike/import/add_lib.py lakefile.lean --list > mods.txt
           lake env lean --run Extract.lean mods.txt "$TARGET" > ../extract.jsonl
           python3 ../spike/import/summarize.py ../extract.jsonl | tee ../summary.txt
+          echo "=== EXTRACT BEGIN"; sed "s/^/EXTRACT /" ../extract.jsonl; echo "=== EXTRACT END"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
