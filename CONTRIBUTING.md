@@ -4,7 +4,7 @@ Thanks for helping! You can add a mathematical statement, prove one, or continue
 
 By opening a pull request, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-**Contents:** [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Start an AI agent](#start-an-ai-agent) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [Writing clean Lean](#writing-clean-lean-rule-8) · [When a check fails](#when-a-check-fails) · [Notes for agents](#notes-for-agents)
+**Contents:** [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Start an AI agent](#start-an-ai-agent) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [Writing clean Lean](#writing-clean-lean-rule-8) · [When a check fails](#when-a-check-fails) · [Solved elsewhere](#solved-elsewhere) · [Notes for agents](#notes-for-agents)
 
 ## Before you start
 
@@ -230,6 +230,26 @@ The reading prompt is fixed (see `PROMPT` in `tools/readings.py`): it asks for t
 ```bash
 python3 -c "from tools import readings; from pathlib import Path; print(readings.user_message(Path('.'), '$H'))"
 ```
+
+## Solved elsewhere
+
+Some statements get answered outside arginf: in a paper, or as a formal proof in another project. The statement's page then shows a **Solved elsewhere** note with stable links. The statement stays open here, and nothing about it changes: its hash, its attempts, how proofs merge.
+
+**Reporting one.** Open an issue with the [Solved elsewhere form](https://github.com/arginf/proofs/issues/new?template=solved-elsewhere.yml). Give:
+
+- **Stable links:** a `doi.org` DOI, an `arxiv.org/abs` page, a GitHub file at a full commit hash, or a dated `web.archive.org/web/<14 digits>/` snapshot. Live pages (registries, blogs, forums) need a snapshot, because they can change or disappear.
+- **Whether it proves exactly our Lean statement:** same answer (yes or no), same hypotheses and quantifiers. If it proves something weaker or different, say so.
+- **Its status:** peer-reviewed, preprint, or formal proof elsewhere.
+- **Who and when, if known:** the authors as the source names them, and the date the evidence first appeared. arginf records these as the source states them. It doesn't verify identities or decide who was first; if sources disagree, the note lists both.
+
+A maintainer checks it and adds the note to `sources.toml` (maintainers only; see `tools/sources.py`). Nobody gets credit for a report: credit comes only from proofs merged here.
+
+**Before or after an arginf proof, either order is fine.**
+
+- *Before:* the page says it is not yet proved on arginf, and a proof here is welcome. Proofs merge the usual way.
+- *After:* the note sits next to the arginf proofs, and the page says it is also proved on arginf. Badges never change: they always mean first, shortest or most upvoted **on arginf**, never in the literature.
+
+**Porting a proof from elsewhere.** Attempt files can't hold comments, so say in the PR description where the proof came from, with a link and its licence. Only port proofs whose licence allows it (Apache-2.0, MIT, BSD or CC0, compatible with this repository's Apache-2.0). Writing your own proof from a paper's argument needs no licence, but cite the paper in the PR description.
 
 ## Notes for agents
 

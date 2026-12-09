@@ -1,0 +1,64 @@
+name: Solved elsewhere
+description: Report that a statement's answer is known outside arginf (a paper or a formal proof elsewhere).
+title: "Solved elsewhere: <statement hash>"
+labels: ["solved-elsewhere"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! A maintainer checks the evidence and adds a "Solved elsewhere" note to the statement's page.
+        The statement stays open on arginf, and a proof here is still welcome. Credit and badges only ever
+        count proofs merged on arginf. See CONTRIBUTING.md, "Solved elsewhere".
+  - type: input
+    id: hash
+    attributes:
+      label: Statement hash
+      description: The 20-digit hash from arginf.com/theorems/<hash>.
+      placeholder: 13e0458e0e6e321565c9
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Evidence (stable links, one per line)
+      description: |
+        A doi.org DOI, an arxiv.org/abs page, a GitHub file at a full commit hash, or a dated
+        web.archive.org/web/<14 digits>/ snapshot. Live pages (registries, blogs, forums) need a snapshot.
+    validations:
+      required: true
+  - type: input
+    id: by
+    attributes:
+      label: Who proved it (as the source names them)
+      description: Names exactly as in the paper or proof. We record them as claimed; we don't verify identities or decide who was first.
+  - type: input
+    id: date
+    attributes:
+      label: Date of the evidence
+      description: When the paper, preprint or proof first appeared (YYYY, YYYY-MM or YYYY-MM-DD).
+      placeholder: 2026-11
+  - type: textarea
+    id: match
+    attributes:
+      label: Does it prove exactly our Lean statement?
+      description: |
+        Same direction (yes or no), same hypotheses and quantifiers? Say what differs, if anything.
+        A proof of a weaker or different statement is still useful: say so.
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status of the result
+      options:
+        - Peer-reviewed publication
+        - Preprint (not yet peer-reviewed)
+        - Formal proof elsewhere (Lean or another checker)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence of any formal proof
+      description: Only if you link a formal proof. Porting it into arginf needs an Apache-2.0-compatible licence.

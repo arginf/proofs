@@ -191,6 +191,149 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
 
 
+class SolvedTests(unittest.TestCase):
+    """Optional `solved`: an open-looking statement whose answer is known elsewhere."""
+
+    def setUp(self) -> None:
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    SOLVED = (
+        'solved = { note = "Proved by Lin (2026), preprint.", '
+        'references = ["https://doi.org/10.5281/zenodo.24346423"] }'
+    )  # a DOI: solved references must be stable links
+
+    def assertError(self, solved: str, fragment: str) -> None:
+        self.repo.write(ORIGIN + entry(self.repo.h1) + solved + "\n")
+        _, errors = self.repo.load()
+        self.assertTrue(any(fragment in e for e in errors), f"{fragment!r} not in {errors}")
+
+    def test_solved_parses_and_reaches_the_index(self) -> None:
+        self.repo.write(ORIGIN + entry(self.repo.h1) + self.SOLVED + "\n")
+        got, errors = self.repo.load()
+        self.assertEqual(errors, [])
+        c = got.citations[self.repo.h1]
+        assert c.solved is not None
+        self.assertEqual(c.solved.note, "Proved by Lin (2026), preprint.")
+        self.assertEqual(c.solved.references, ("https://doi.org/10.5281/zenodo.24346423",))
+        idx = {t["hash"]: t for t in arginf.build_index(self.repo.root)["theorems"]}
+        self.assertEqual(
+            idx[self.repo.h1]["source"]["solved"],
+            {
+                "note": "Proved by Lin (2026), preprint.",
+                "by": [],
+                "date": None,
+                "references": ["https://doi.org/10.5281/zenodo.24346423"],
+            },
+        )
+
+    def test_solved_by_and_date_are_optional_and_recorded(self) -> None:
+        self.repo.write(
+            ORIGIN + entry(self.repo.h1) + 'solved = { note = "n", by = ["Y.-c. Lin"], '
+            'date = "2026-11", references = ["https://doi.org/10.5281/zenodo.24346423"] }\n'
+        )
+        got, errors = self.repo.load()
+        self.assertEqual(errors, [])
+        c = got.citations[self.repo.h1]
+        assert c.solved is not None
+        self.assertEqual(c.solved.by, ("Y.-c. Lin",))
+        self.assertEqual(c.solved.date, "2026-11")
+        rec = c.record()["solved"]
+        self.assertEqual(rec["by"], ["Y.-c. Lin"])
+        self.assertEqual(rec["date"], "2026-11")
+        self.repo.write(ORIGIN + entry(self.repo.h1) + self.SOLVED + "\n")
+        rec = self.repo.load()[0].citations[self.repo.h1].record()["solved"]
+        self.assertEqual((rec["by"], rec["date"]), ([], None))
+
+    def test_solved_by_and_date_are_checked(self) -> None:
+        refs = 'references = ["https://doi.org/10.1/x"]'
+        for date in ('"2026-13"', '"26"', '"2026-02-30"', '"1500"', "2026", '"2026-1-5"'):
+            with self.subTest(date=date):
+                self.assertError(f'solved = {{ note = "n", date = {date}, {refs} }}', "date")
+        for by in ('"Lin"', "[]", '[""]', '["a\\u202eb"]', '["Lin", "Lin"]', "[3]"):
+            with self.subTest(by=by):
+                self.assertError(f'solved = {{ note = "n", by = {by}, {refs} }}', "by")
+        for date in ('"2026"', '"2026-02"', '"2024-02-29"'):
+            with self.subTest(good=date):
+                solved = f'solved = {{ note = "n", date = {date}, {refs} }}\n'
+                self.repo.write(ORIGIN + entry(self.repo.h1) + solved)
+                self.assertEqual(self.repo.load()[1], [])
+
+    def test_solved_is_optional_and_null_when_absent(self) -> None:
+        self.repo.write(ORIGIN + entry(self.repo.h1))
+        got, _ = self.repo.load()
+        self.assertIsNone(got.citations[self.repo.h1].solved)
+        self.assertIsNone(got.citations[self.repo.h1].record()["solved"])
+
+    def test_solved_works_without_an_origin(self) -> None:
+        self.repo.write(
+            f'[statements."{self.repo.h1}"]\ntitle = "T"\n'
+            'references = ["https://oeis.org/A000045"]\n' + self.SOLVED + "\n"
+        )
+        self.assertEqual(self.repo.load()[1], [])
+
+    def test_solved_fields_are_checked(self) -> None:
+        self.assertError('solved = "yes"', "solved must be a table")
+        self.assertError('solved = { note = "x" }', "missing key 'references'")
+        self.assertError(
+            'solved = { references = ["https://doi.org/10.1/x"] }', "missing key 'note'"
+        )
+        self.assertError(
+            'solved = { note = "x", references = ["https://doi.org/10.1/x"], who = "me" }',
+            "unknown key 'who'",
+        )
+        self.assertError('solved = { note = "x", references = [] }', "at least one reference")
+        self.assertError(
+            'solved = { note = "x", references = ["javascript:alert(1)"] }', "reference"
+        )
+        self.assertError(
+            'solved = { note = "a\\u202eb", references = ["https://doi.org/10.1/x"] }', "note"
+        )
+
+
+class LinkRuleTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def errors(self, extra: str, **over: str) -> list[str]:
+        self.repo.write(ORIGIN + entry(self.repo.h1, **over) + extra)
+        return self.repo.load()[1]
+
+    def test_duplicate_references_are_refused(self) -> None:
+        dup = '["https://a.example/x", "https://a.example/x"]'
+        self.assertTrue(any("duplicate" in e for e in self.errors("", references=dup)))
+        solved = f'solved = {{ note = "n", references = {dup} }}\n'
+        self.assertTrue(any("duplicate" in e for e in self.errors(solved)))
+
+    def test_solved_references_must_be_stable_links(self) -> None:
+        good = [
+            "https://doi.org/10.5281/zenodo.24346423",
+            "https://arxiv.org/abs/2402.16334",
+            "https://arxiv.org/abs/2402.16334v2",
+            "https://github.com/google-deepmind/formal-conjectures/blob/"
+            "9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/X.lean#L4",
+            "https://web.archive.org/web/20261209000000/https://example.org/entry",
+        ]
+        for url in good:
+            with self.subTest(url=url):
+                extra = f'solved = {{ note = "n", references = ["{url}"] }}\n'
+                self.assertEqual(self.errors(extra), [])
+        bad = [
+            "https://palomar-registry.org/entry.html?id=X",
+            "https://github.com/o/r/blob/main/X.lean",
+            "https://web.archive.org/web/https://example.org/entry",
+            "https://doi.org.evil.example/10.1/x",
+        ]
+        for url in bad:
+            with self.subTest(url=url):
+                extra = f'solved = {{ note = "n", references = ["{url}"] }}\n'
+                self.assertTrue(any("stable link" in e for e in self.errors(extra)))
+
+    def test_problem_references_may_be_any_https_page(self) -> None:
+        self.assertEqual(self.errors("", references='["https://www.erdosproblems.com/1"]'), [])
+
+
 class IndexTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = Repo()
@@ -214,6 +357,7 @@ class IndexTests(unittest.TestCase):
             {"name", "url", "commit", "license", "copyright", "changes", "file", "decl",
              "line", "permalink"},
         )  # fmt: skip
+        self.assertEqual(set(src), {"title", "references", "origin", "solved"})
 
     def test_an_invalid_file_never_reaches_the_index(self) -> None:
         self.repo.write(ORIGIN.replace("Apache-2.0", "CC-BY-SA-4.0") + entry(self.repo.h1))

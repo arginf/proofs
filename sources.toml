@@ -117,6 +117,7 @@ file = "FormalConjectures/Other/GerstenhaberThreeMatrices.lean"
 line = 61
 copyright = "Copyright 2026 The Formal Conjectures Authors"
 references = ["https://doi.org/10.2307/1970336", "https://arxiv.org/abs/2402.16334"]
+solved = { note = "Yes. Preprint, not yet peer-reviewed; Formal Conjectures marks it solved and links a Lean proof.", by = ["Y.-c. Lin"], date = "2026", references = ["https://doi.org/10.5281/zenodo.24346423", "https://github.com/google-deepmind/formal-conjectures/blob/bac2f2e7484f4ad64ce293add671dfa4774ba5ac/FormalConjectures/Other/GerstenhaberThreeMatrices.lean#L65"] }
 
 [statements."cf26b7c29694d273d253"]
 title = "Goldbach's conjecture"
@@ -135,6 +136,7 @@ file = "FormalConjectures/GreensOpenProblems/64.lean"
 line = 42
 copyright = "Copyright 2026 The Formal Conjectures Authors"
 references = ["https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.64"]
+solved = { note = "Formal Conjectures marks this solved (yes) and links a Lean proof on the Palomar registry; we have not reviewed it.", references = ["https://github.com/google-deepmind/formal-conjectures/blob/bac2f2e7484f4ad64ce293add671dfa4774ba5ac/FormalConjectures/GreensOpenProblems/64.lean#L41"] }
 
 [statements."8d688630d329d6f57df5"]
 title = "Irrationality of e + π"
