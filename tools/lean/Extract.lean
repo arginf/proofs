@@ -84,30 +84,40 @@ def withOpts {α : Type} (o : Options) (x : MetaM α) : MetaM α := do
 
 /-- Whether `s` elaborates, on its own with nothing opened (as a Statement.lean body), to a term
 definitionally equal to `ty`. -/
-def roundTrips (s : String) (ty : Expr) : MetaM Bool := do
+def roundTrips (s : String) (ty : Expr) : MetaM (Except String Unit) := do
   match Parser.runParserCategory (← getEnv) `term s with
-  | .error _ => return false
+  | .error msg => return .error s!"parse: {msg}"
   | .ok stx =>
     try
       let e ← Elab.Term.TermElabM.run' do
         let e ← Elab.Term.elabTerm stx (some (mkSort Level.zero))
         Elab.Term.synthesizeSyntheticMVarsNoPostponing
         instantiateMVars e
-      if e.hasMVar || e.hasSorry || e.hasFVar then return false
-      isDefEq e ty
-    catch _ => return false
+      if e.hasMVar || e.hasSorry || e.hasFVar then return .error "elaborated with holes"
+      if ← isDefEq e ty then return .ok () else return .error "not defeq"
+    catch err => return .error s!"elab: {← err.toMessageData.toString}"
 
 /-- The type as statement text: the first printing (plain, then with the round-trip analyzer,
-then fully explicit) that is one clean line and elaborates back to the same term. -/
-def statementText (ty : Expr) : MetaM (Option String) := do
+then fully explicit) that is one clean line and elaborates back to the same term. Why each
+printing was refused goes to stderr. -/
+def statementText (n : Name) (ty : Expr) : MetaM (Option String) := do
   if ty.hasLevelParam || ty.hasMVar || ty.hasFVar then return none
   let bad := ["✝", "⋯", "?", "sorry", "_hyg", "\"", "`", "--", "/-"]
+  let mut i := 0
   for o in [ppOptions, ppOptions.setBool `pp.analyze true, ppOptions.setBool `pp.explicit true] do
-    let fmt ← try some <$> withOpts o (ppExpr ty) catch _ => pure none
-    let some fmt := fmt | continue
-    let s := (fmt.pretty 1000000).replace "\n" " "
-    if s.length > 20000 || bad.any (fun b => (s.splitOn b).length > 1) then continue
-    if ← withOpts {} (roundTrips s ty) then return some s
+    i := i + 1
+    let why : Except String Unit ← try
+        let fmt ← withOpts o (ppExpr ty)
+        let s := (fmt.pretty 1000000).replace "\n" " "
+        if s.length > 20000 then pure (.error "too long")
+        else if let some b := bad.find? (fun b => (s.splitOn b).length > 1) then
+          pure (.error s!"contains {b}")
+        else match ← withOpts {} (roundTrips s ty) with
+          | .ok () => return some s
+          | .error e => pure (Except.error e)
+      catch err => pure (.error s!"print: {← err.toMessageData.toString}")
+    if let .error e := why then
+      IO.eprintln s!"| statement {n} printing {i}: {(e.replace "\n" " ").take 240}"
   return none
 
 def kindOf : ConstantInfo → String
@@ -125,7 +135,7 @@ def theoremFields (env : Environment) (n : Name) (ci : ConstantInfo) :
   let lineField := match line with | some l => [("line", l)] | none => []
   let place (as : String) (e : Expr) : MetaM (List (String × Json)) := do
     let c ← classOf e
-    let txt ← statementText e
+    let txt ← statementText n e
     let t := match txt with | some s => [("statement", Json.str s)] | none => []
     return [("as", Json.str as), ("class", Json.str c)] ++ t
   let fields := [("typeLibConsts", toJson lc.size)] ++ lineField
