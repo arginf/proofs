@@ -7,6 +7,7 @@ Runs in CI on main (needs full git history and a read-only GITHUB_TOKEN):
 Authors are the GitHub login of the PR that added the attempt: verified by GitHub, unlike free-text
 git author names. Each statement's proofs get three markers: firstProof (earliest merged),
 shortestProof (fewest non-whitespace characters) and topProof (most 👍 on its PR, if any).
+Maintainer-added external proofs are labelled, never marked (see `embed`).
 """
 
 from __future__ import annotations
@@ -79,17 +80,30 @@ def collect(
 
 
 def embed(index: dict[str, Any], prov: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Provenance on every attempt, then the three markers, for contributors' proofs only.
+
+    An external proof (sources.toml `externals`, added by a maintainer) has no author or votes. It
+    counts as on arginf from when it merged (undated: from the start), so a proof merged after it
+    is not first, and only a strictly shorter proof is shortest."""
     for t in index["theorems"]:
         for a in t["attempts"]:
             a.update(prov.get(a["hash"], {}))
-        proofs = [a for a in t["attempts"] if a["hash"] in set(t.get("proofs", []))]
+            if a.get("external"):
+                a["author"], a["upvotes"] = None, 0
+        complete = [a for a in t["attempts"] if a["hash"] in set(t.get("proofs", []))]
+        externals = [p for p in complete if p.get("external")]
+        proofs = [p for p in complete if not p.get("external")]
+        ext_at = min((p.get("mergedAt") or "" for p in externals), default=None)
+        ext_size = min((p["size"] for p in externals), default=None)
         dated = [p for p in proofs if p.get("mergedAt")]
-        t["firstProof"] = min(dated, key=lambda p: p["mergedAt"])["hash"] if dated else None
-        t["shortestProof"] = (
-            min(proofs, key=lambda p: (p["size"], p.get("mergedAt") or ""))["hash"]
-            if proofs
-            else None
-        )
+        first = min(dated, key=lambda p: p["mergedAt"]) if dated else None
+        if first is not None and ext_at is not None and ext_at <= first["mergedAt"]:
+            first = None
+        t["firstProof"] = first["hash"] if first else None
+        short = min(proofs, key=lambda p: (p["size"], p.get("mergedAt") or "")) if proofs else None
+        if short is not None and ext_size is not None and short["size"] >= ext_size:
+            short = None
+        t["shortestProof"] = short["hash"] if short else None
         voted = [p for p in proofs if p.get("upvotes", 0) > 0]
         t["topProof"] = (
             max(voted, key=lambda p: (p["upvotes"], -_order(dated, p)))["hash"] if voted else None

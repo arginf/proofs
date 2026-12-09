@@ -24,6 +24,20 @@ statement's hash (theorem files can't hold comments, so attribution can't live i
 `solved` marks a statement whose answer is known outside arginf (a paper, a formal proof
 elsewhere). It stays provable here; the site shows the note and links next to it.
 
+    [externals."<attempt hash>"]    # a proof from elsewhere, ported by a maintainer
+    statement = "<hash>"            # must be marked `solved` above
+    by = ["..."]                    # the proof's authors, as its source names them
+    date = "2026-11"                # optional: the source's own date
+    license = "Apache-2.0"          # the proof's licence; must be in IMPORTABLE_LICENSES
+    copyright = "Copyright 2026 ..."
+    references = ["https://..."]    # stable links to the proof that was ported
+    changes = "..."                 # what porting changed
+
+An external proof is an ordinary attempt folder (built, kernel-checked and audited like any
+other), so others can import it or continue it. It is labelled with its authors, never credited
+to a contributor, and contributors' badges are measured against it: no "first proof" or credit
+after it landed, and "shortest" only for a strictly shorter proof (tools/ledger.py, provenance.py).
+
 A statement without `origin` is our own formalization of the cited references. Prose from
 sources under share-alike or all-rights-reserved terms is never copied here: only links.
 """
@@ -78,6 +92,8 @@ _ENTRY_KEYS = _ENTRY_REQUIRED | _ORIGIN_ONLY | {"solved"}
 _SOLVED_REQUIRED = frozenset({"note", "references"})
 _SOLVED_KEYS = _SOLVED_REQUIRED | {"by", "date"}
 MAX_AUTHORS = 30
+_EXTERNAL_REQUIRED = frozenset({"statement", "by", "license", "copyright", "references", "changes"})
+_EXTERNAL_KEYS = _EXTERNAL_REQUIRED | {"date"}
 _DATE_RE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
 MAX_NOTE = 500
 
@@ -153,9 +169,35 @@ class Citation:
 
 
 @dataclass(frozen=True, slots=True)
+class External:
+    """A proof from elsewhere, ported into an attempt folder by a maintainer."""
+
+    attempt: str
+    statement: str
+    by: tuple[str, ...]  # as the cited source names them: claimed, not verified
+    license: str
+    copyright: str
+    references: tuple[str, ...]
+    changes: str
+    date: str | None = None
+
+    def record(self) -> dict[str, Any]:
+        """The label index.json shows on the attempt."""
+        return {
+            "by": list(self.by),
+            "date": self.date,
+            "license": self.license,
+            "copyright": self.copyright,
+            "references": list(self.references),
+            "changes": self.changes,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class Sources:
     origins: dict[str, Origin] = field(default_factory=dict)
     citations: dict[str, Citation] = field(default_factory=dict)
+    externals: dict[str, External] = field(default_factory=dict)  # by attempt hash
 
 
 def _text_error(value: object, limit: int = MAX_TEXT) -> str | None:
@@ -221,20 +263,81 @@ def _parse_solved(where: str, raw: object) -> tuple[Solved | None, list[str]]:
         errors.append(f"{where}: note {err}")
     errors += _reference_errors(where, raw["references"], stable=True)
     by = raw.get("by", [])
-    if not isinstance(by, list) or (("by" in raw) and not by) or len(by) > MAX_AUTHORS:
-        errors.append(f"{where}: by must be a non-empty list of names (at most {MAX_AUTHORS})")
-        by = []
-    for name in by:
-        if err := _text_error(name):
-            errors.append(f"{where}: by {name!r} {err}")
-    if len(set(map(str, by))) != len(by):
-        errors.append(f"{where}: by lists a name twice")
+    errors += _names_errors(where, by) if "by" in raw else []
     date = raw.get("date")
     if date is not None and (err := _date_error(date)):
         errors.append(f"{where}: date {err}")
     if errors:
         return None, errors
     return Solved(raw["note"], tuple(raw["references"]), tuple(by), date), []
+
+
+def _names_errors(where: str, by: object) -> list[str]:
+    if not isinstance(by, list) or not by or len(by) > MAX_AUTHORS:
+        return [f"{where}: by must be a non-empty list of names (at most {MAX_AUTHORS})"]
+    errors = [f"{where}: by {name!r} {err}" for name in by if (err := _text_error(name))]
+    if len(set(map(str, by))) != len(by):
+        errors.append(f"{where}: by lists a name twice")
+    return errors
+
+
+def _license_error(value: object) -> str | None:
+    if value in IMPORTABLE_LICENSES:
+        return None
+    return (
+        f"license {value!r} does not allow importing its text; "
+        f"use one of {sorted(IMPORTABLE_LICENSES)} or cite it in references instead"
+    )
+
+
+def _parse_external(
+    root: Path, a: str, raw: object, citations: dict[str, Citation]
+) -> tuple[External | None, list[str]]:
+    where = f"{SOURCES_FILE}: externals.{a}"
+    if not layout.HASH_RE.match(a):
+        return None, [f"{where}: not an attempt hash"]
+    if not isinstance(raw, dict):
+        return None, [f"{where}: must be a table"]
+    errors = [f"{where}: unknown key {k!r}" for k in raw if k not in _EXTERNAL_KEYS]
+    errors += [f"{where}: missing key {k!r}" for k in sorted(_EXTERNAL_REQUIRED - raw.keys())]
+    if errors:
+        return None, errors
+    h = raw["statement"]
+    if not isinstance(h, str) or not layout.HASH_RE.match(h):
+        return None, [f"{where}: statement must be a statement hash"]
+    if not (layout.attempt_dir(root, h, a) / "Attempt.lean").is_file():
+        return None, [f"{where}: no attempt {a} on statement {h}"]
+    c = citations.get(h)
+    if c is None or c.solved is None:
+        errors.append(
+            f"{where}: statement {h} is not marked solved elsewhere (add `solved` to its entry)"
+        )
+    errors += _names_errors(where, raw["by"])
+    if err := _license_error(raw["license"]):
+        errors.append(f"{where}: {err}")
+    if err := _text_error(raw["copyright"]):
+        errors.append(f"{where}: copyright {err}")
+    if err := _text_error(raw["changes"], MAX_CHANGES):
+        errors.append(f"{where}: changes {err}")
+    errors += _reference_errors(where, raw["references"], stable=True)
+    date = raw.get("date")
+    if date is not None and (err := _date_error(date)):
+        errors.append(f"{where}: date {err}")
+    if errors:
+        return None, errors
+    return (
+        External(
+            attempt=a,
+            statement=h,
+            by=tuple(raw["by"]),
+            license=raw["license"],
+            copyright=raw["copyright"],
+            references=tuple(raw["references"]),
+            changes=raw["changes"],
+            date=date,
+        ),
+        [],
+    )
 
 
 def _date_error(value: object) -> str | None:
@@ -269,11 +372,8 @@ def _parse_origin(key: str, raw: object) -> tuple[Origin | None, list[str]]:
         errors.append(f"{where}: url must be https://github.com/<owner>/<repo>")
     if not isinstance(raw["commit"], str) or not _COMMIT_RE.match(raw["commit"]):
         errors.append(f"{where}: commit must be a full 40-digit commit hash")
-    if raw["license"] not in IMPORTABLE_LICENSES:
-        errors.append(
-            f"{where}: license {raw['license']!r} does not allow importing its text; "
-            f"use one of {sorted(IMPORTABLE_LICENSES)} or cite it in references instead"
-        )
+    if err := _license_error(raw["license"]):
+        errors.append(f"{where}: {err}")
     if errors:
         return None, errors
     return Origin(key, raw["name"], url, raw["commit"], raw["license"], raw["changes"]), []
@@ -352,7 +452,7 @@ def parse(root: Path, text: str) -> tuple[Sources, list[str]]:
         raw: dict[str, Any] = tomllib.loads(text)
     except tomllib.TOMLDecodeError as err:
         return Sources(), [f"{SOURCES_FILE}: {err}"]
-    tables = {"origins", "statements"}
+    tables = {"origins", "statements", "externals"}
     errors = [f"{SOURCES_FILE}: unknown table {k!r}" for k in raw if k not in tables]
     origins: dict[str, Origin] = {}
     raw_origins = raw.get("origins", {})
@@ -374,7 +474,17 @@ def parse(root: Path, text: str) -> tuple[Sources, list[str]]:
         errors += errs
         if c is not None:
             citations[h] = c
-    return Sources(origins, citations), errors
+    externals: dict[str, External] = {}
+    raw_externals = raw.get("externals", {})
+    if not isinstance(raw_externals, dict):
+        errors.append(f"{SOURCES_FILE}: externals must be a table")
+        raw_externals = {}
+    for a, value in raw_externals.items():
+        x, errs = _parse_external(root, a, value, citations)
+        errors += errs
+        if x is not None:
+            externals[a] = x
+    return Sources(origins, citations, externals), errors
 
 
 def load(root: Path) -> tuple[Sources, list[str]]:
@@ -382,6 +492,11 @@ def load(root: Path) -> tuple[Sources, list[str]]:
     if not path.is_file():
         return Sources(), []
     return parse(root, path.read_text(encoding="utf-8"))
+
+
+def external_record(srcs: Sources, a: str) -> dict[str, Any] | None:
+    x = srcs.externals.get(a)
+    return x.record() if x is not None else None
 
 
 def record(srcs: Sources, h: str) -> dict[str, Any] | None:

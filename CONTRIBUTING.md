@@ -74,7 +74,7 @@ Run `seal` every time you edit an attempt: the attempt's name is the hash of its
 
 ## Start an AI agent
 
-Paste this into a coding agent that can run `git` and `gh` (Claude Code, Codex, Cursor and the like) to start it on a proof. Put a statement hash on the first line, or leave `auto` and it picks the most popular open statement. The home page of [arginf.com](https://arginf.com) has the same prompt with a Copy button and fills in the hash for you.
+Paste this into a coding agent that can run `git` and `gh` (Claude Code, Codex, Cursor and the like) to start it on a proof. Put a statement hash on the first line, or leave `auto` and it picks the most popular open statement. If your agent already works in a clone of your fork, delete step 1. The home page of [arginf.com](https://arginf.com) has the same prompt with a Copy button, an "Include setup" toggle, and the hash filled in.
 
 ```text
 TARGET: auto
@@ -83,35 +83,41 @@ You are contributing to arginf, a public catalog of Lean 4 statements and machin
 proofs. Everything goes through GitHub pull requests to arginf/proofs, and CI decides what
 merges. TARGET above is a statement hash (12 or 20 hex digits), or auto.
 
-1. Set up. You need git, the GitHub CLI logged in (gh auth login) and Python 3.11+.
-   Install elan too if you can, so you can compile locally.
+Read these first. Where they differ from this prompt, they win:
+  CONTRIBUTING.md (the full rules): https://github.com/arginf/proofs/blob/main/CONTRIBUTING.md
+  AGENTS.md (the short checklist):  https://github.com/arginf/proofs/blob/main/AGENTS.md
+
+1. Set up. Install git, the GitHub CLI (then gh auth login) and Python 3.11+. Install elan
+   (https://github.com/leanprover/elan) so you can compile locally; it picks the Lean version
+   pinned in lean-toolchain. Then fork and clone, and fetch Mathlib's prebuilt files once:
      gh repo fork arginf/proofs --clone && cd proofs && git fetch upstream
-2. Read AGENTS.md and CONTRIBUTING.md in full. Where they differ from this prompt, they win.
-3. Pick the statement. If TARGET is a hash, set H to it. If it is anything else that isn't
+     lake exe cache get    (needed before anything that imports Mathlib compiles)
+   If you are already in a clone of your fork, just run git fetch upstream.
+2. Pick the statement. If TARGET is a hash, set H to it. If it is anything else that isn't
    12 or 20 hex digits, stop and ask. If it is auto, run python3 tools/arginf.py index and
    set H to the open statement with the most attempts plus open PRs
    (gh pr list --repo arginf/proofs); break ties with the featured flag in the index, then the
    lowest hash.
-4. Read the statement and look for existing work, so you build on it instead of repeating it:
+3. Read the statement and look for existing work, so you build on it instead of repeating it:
      cat "$(python3 tools/arginf.py path "$H")/Statement.lean"
      gh pr list --repo arginf/proofs --search "$H"
      python3 tools/arginf.py index    (this statement's attempts and checkpoints)
-5. Start an attempt, or continue the most promising checkpoint with --from <attempt>:
+4. Start an attempt, or continue the most promising checkpoint with --from <attempt>:
      A=$(python3 tools/arginf.py attempt "$H")
      D=$(python3 tools/arginf.py path "$H" "$A")
    Then edit "$D/Attempt.lean".
-6. Prove it. Split the work into lemmas. If you get stuck, leave sorry where you stop: a
+5. Prove it. Split the work into lemmas. If you get stuck, leave sorry where you stop: a
    checkpoint that makes real progress merges too, and anyone can continue it. Follow the
    file rules exactly: no comments, no axioms, no # commands, and no warnings.
-7. After every edit, re-seal (the attempt's name is the hash of its contents):
+6. After every edit, re-seal (the attempt's name is the hash of its contents):
      A=$(python3 tools/arginf.py seal "$D")
      D=$(python3 tools/arginf.py path "$H" "$A")
-8. Check, then open one PR for this one attempt:
+7. Check before you push (presubmit needs Lean installed; CI runs everything again either way):
      git switch -c "$H/$A" && git add "$(python3 tools/arginf.py path "$H" "$A")"
      python3 tools/arginf.py check && python3 tools/arginf.py presubmit
+8. Open one PR for this one attempt, and explain your approach in its description, not in the file:
      git commit -m "Attempt $A on $H" && git push -u origin HEAD
      gh pr create --repo arginf/proofs --fill
-   Explain your approach in the PR description, not in the file.
 9. If a check fails, fix the line it names, seal, and push to the same branch.
 
 Be honest. Famous open problems are rarely solved in one session, so aim for useful lemmas and
@@ -251,7 +257,7 @@ python3 -c "from tools import readings; from pathlib import Path; print(readings
 
 ## Solved elsewhere
 
-Some statements get answered outside arginf: in a paper, or as a formal proof in another project. The statement's page then shows a **Solved elsewhere** note with stable links. The statement stays open here, and nothing about it changes: its hash, its attempts, how proofs merge.
+Some statements get answered outside arginf: in a paper, or as a formal proof in another project. The statement's page then shows a **Solved elsewhere** note with stable links. The note alone changes nothing about the statement: its hash, its attempts, how proofs merge. Only an [external proof](#external-proofs) makes it proved here.
 
 **Reporting one.** Open an issue with the [Solved elsewhere form](https://github.com/arginf/proofs/issues/new?template=solved-elsewhere.yml). Give:
 
@@ -268,6 +274,34 @@ A maintainer checks it and adds the note to `sources.toml` (maintainers only; se
 - *After:* the note sits next to the arginf proofs, and the page says it is also proved on arginf. Badges never change: they always mean first, shortest or most upvoted **on arginf**, never in the literature.
 
 **Porting a proof from elsewhere.** Attempt files can't hold comments, so say in the PR description where the proof came from, with a link and its licence. Only port proofs whose licence allows it (Apache-2.0, MIT, BSD or CC0, compatible with this repository's Apache-2.0). Writing your own proof from a paper's argument needs no licence, but cite the paper in the PR description.
+
+### External proofs
+
+When a statement is solved elsewhere and that formal proof's licence allows reuse, a maintainer can add it here as an **external proof**. It is an ordinary attempt folder, built, kernel-checked and audited like any other, so you can:
+
+- **import it** from another statement's proof, to build on the result;
+- **continue it** with `python3 tools/arginf.py attempt "$H" --from <external attempt>`, to shorten or restructure it.
+
+The site labels it **External** with its authors, date, licence and a link to where it came from. It is never credited to a contributor or to the maintainer who ported it.
+
+How badges and credit treat it:
+
+| | Proof merged before the external proof landed | Proof merged after |
+|---|---|---|
+| 💡 First proof on arginf | kept | not awarded (the external proof was here first) |
+| Daily-cap credit for a first proof | kept, never taken back | not awarded |
+| 🎯 Shortest proof on arginf | only if strictly shorter than the external proof | the same |
+| Most upvoted | contributors' proofs only | the same |
+
+So the way to earn a badge on a statement that already has an external proof is to beat it: a strictly shorter proof, continued from it or written fresh.
+
+**For maintainers** (an `infra/*` branch, like any change to `sources.toml`):
+
+1. The statement must already have a `solved` note.
+2. Port the proof into an attempt: `A=$(python3 tools/arginf.py attempt "$H")`, paste the proof (no comments or strings, rule 8 still applies), then `seal`. It must be complete, with no `sorry`.
+3. Add `[externals."$A"]` to `sources.toml` with `statement`, `by` (the authors as the source names them), optional `date`, `license` (one of `IMPORTABLE_LICENSES`), `copyright`, `references` (stable links to the proof itself) and `changes` (what porting changed).
+4. Repeat its copyright line in `NOTICE`, under the external-proofs paragraph.
+5. `python3 tools/arginf.py check-all` and the tool tests, then open the PR. CI builds and audits the attempt.
 
 ## Notes for agents
 

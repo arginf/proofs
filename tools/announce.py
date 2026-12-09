@@ -13,7 +13,7 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -128,12 +128,17 @@ def queued_body(kind: str, number: int, h: str, a: str | None, stage: str = "que
 
 
 def _badges(
-    en: ledger.Entry, entries: list[ledger.Entry], info: dict[str, tuple[int, int]]
+    en: ledger.Entry,
+    entries: list[ledger.Entry],
+    info: dict[str, tuple[int, int]],
+    externals: Sequence[ledger.ExternalProof] = (),
 ) -> list[str]:
     proofs = [x for x in entries if x.kind == "proof" and x.statement == en.statement]
     proofs.sort(key=lambda x: (x.merged_at, x.pr))
+    mine = [x for x in externals if x.statement == en.statement]
+    landed = ledger.external_landed(mine).get(en.statement)
     out: list[str] = []
-    if proofs and proofs[0].pr == en.pr:
+    if proofs and proofs[0].pr == en.pr and not (landed is not None and landed <= en.merged_at):
         out.append(FIRST)
         creator = next(
             (x.author for x in entries if x.kind == "statement" and x.statement == en.statement),
@@ -144,15 +149,22 @@ def _badges(
     sized = [x for x in proofs if x.attempt in info]
     if sized:
         best = min(sized, key=lambda x: (info[str(x.attempt)][0], x.merged_at, x.pr))
-        if best.pr == en.pr:
+        beats = all(info[str(best.attempt)][0] < x.size for x in mine)
+        if best.pr == en.pr and beats:
             out.append(SHORTEST)
     return out
 
 
 def merged_body(
-    en: ledger.Entry, entries: list[ledger.Entry], info: dict[str, tuple[int, int]]
+    en: ledger.Entry,
+    entries: list[ledger.Entry],
+    info: dict[str, tuple[int, int]],
+    externals: Sequence[ledger.ExternalProof] = (),
 ) -> str:
-    """The comment once merged. `info` maps attempt hash -> (size, open goals) on main."""
+    """The comment once merged. `info` maps attempt hash -> (size, open goals) on main.
+
+    `externals` are maintainer-added proofs from elsewhere: a proof merged after one isn't first
+    and earns no credit, and only a strictly shorter proof is shortest."""
     url = statement_url(en.statement)
     if en.kind == "statement":
         text = f"📌 **Merged: new statement.** It's on [its page]({url}), open for proofs."
@@ -163,7 +175,7 @@ def merged_body(
             f"from [the statement's page]({url})."
         )
     else:
-        badges = _badges(en, entries, info)
+        badges = _badges(en, entries, info, externals)
         text = f"🏁 **Verified and merged.** See it on [the statement's page]({url})."
         if badges:
             text += "\n\n" + "\n".join(f"- {b}" for b in badges)

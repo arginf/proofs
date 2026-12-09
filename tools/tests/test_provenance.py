@@ -2,6 +2,7 @@
 
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 from tools import layout, provenance
 
@@ -23,6 +24,59 @@ def index() -> dict[str, object]:
             }
         ],
     }
+
+
+A4 = "d" * 20
+EXT = {"by": ["Y.-c. Lin"], "date": "2026", "license": "Apache-2.0", "copyright": "c",
+       "references": ["https://arxiv.org/abs/2402.16334"], "changes": "ported"}  # fmt: skip
+
+
+def with_external(size: int) -> dict[str, Any]:
+    idx: dict[str, Any] = index()
+    t = idx["theorems"][0]
+    t["proofs"] = [A1, A2, A4]
+    t["attempts"].append({"hash": A4, "complete": True, "size": size, "external": EXT})
+    return idx
+
+
+def stamp(day: str, author: str | None, upvotes: int = 0) -> dict[str, Any]:
+    return {"mergedAt": f"2026-11-{day}T00:00:00Z", "commit": "s", "pr": 9, "author": author,
+            "upvotes": upvotes}  # fmt: skip
+
+
+class ExternalProofTests(unittest.TestCase):
+    """A maintainer-added proof from elsewhere: shown, never a contributor's badge."""
+
+    PROV: ClassVar[dict[str, dict[str, Any]]] = {
+        A1: stamp("02", "alice"),
+        A2: stamp("03", "bob", 5),
+    }
+
+    def test_external_has_no_author_or_votes_and_takes_no_badge(self) -> None:
+        prov = {**self.PROV, A4: stamp("01", "maintainer", 9)}
+        t = provenance.embed(with_external(30), prov)["theorems"][0]
+        by = {a["hash"]: a for a in t["attempts"]}
+        self.assertIsNone(by[A4]["author"])
+        self.assertEqual(by[A4]["upvotes"], 0)
+        self.assertEqual(by[A4]["mergedAt"], "2026-11-01T00:00:00Z")  # when it reached arginf
+        self.assertIsNone(t["firstProof"])  # the external proof was here first
+        self.assertIsNone(t["shortestProof"])  # nobody beat its 30 characters yet
+        self.assertEqual(t["topProof"], A2)
+
+    def test_a_strictly_shorter_proof_still_earns_shortest(self) -> None:
+        prov = {**self.PROV, A4: stamp("01", None)}
+        self.assertEqual(
+            provenance.embed(with_external(41), prov)["theorems"][0]["shortestProof"], A2
+        )
+        self.assertIsNone(provenance.embed(with_external(40), prov)["theorems"][0]["shortestProof"])
+
+    def test_proofs_merged_before_the_external_keep_first(self) -> None:
+        prov = {**self.PROV, A4: stamp("05", None)}
+        self.assertEqual(provenance.embed(with_external(30), prov)["theorems"][0]["firstProof"], A1)
+
+    def test_an_undated_external_counts_as_earliest(self) -> None:
+        t = provenance.embed(with_external(30), dict(self.PROV))["theorems"][0]
+        self.assertIsNone(t["firstProof"])
 
 
 class ProvenanceTests(unittest.TestCase):
