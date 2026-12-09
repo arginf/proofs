@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import arginf, layout, publish, sources
+from tools import arginf, incremental, layout, ledger, publish, sources
 
 REPO = Path(__file__).resolve().parents[2]
 COMMIT = "9097e2f90e66d2f6244209cb1c07f7120d17ec53"
@@ -388,6 +388,188 @@ class IndexTests(unittest.TestCase):
         self.assertIn(sources.SOURCES_FILE, publish.FULL_REBUILD_FILES)
 
 
+def prove(root: Path, h: str, tactic: str = "intro _n\n  rfl") -> str:
+    """A sealed attempt on `h` whose body is `tactic` (`sorry` makes it a checkpoint)."""
+    a = arginf.start_attempt(root, h, None)
+    f = layout.attempt_dir(root, h, a) / "Attempt.lean"
+    f.write_text(f.read_text(encoding="utf-8").replace("sorry", tactic), encoding="utf-8")
+    return arginf.seal_attempt(f.parent)
+
+
+SOLVED_LINE = (
+    'solved = { note = "Proved elsewhere.", '
+    'references = ["https://doi.org/10.5281/zenodo.24346423"] }\n'
+)
+
+
+def external(a: str, h: str, **over: str) -> str:
+    fields = {
+        "statement": f'"{h}"',
+        "by": '["Y.-c. Lin"]',
+        "date": '"2026-11"',
+        "license": '"Apache-2.0"',
+        "copyright": '"Copyright 2026 Y.-c. Lin"',
+        "references": '["https://arxiv.org/abs/2402.16334"]',
+        "changes": '"Ported to Lean 4 and Mathlib; renamed lemmas."',
+    }
+    fields.update(over)
+    body = "".join(f"{k} = {v}\n" for k, v in fields.items() if v != "")
+    return f'\n[externals."{a}"]\n{body}'
+
+
+class ExternalTests(unittest.TestCase):
+    """A proof from elsewhere, added by a maintainer: labelled, credited, composable."""
+
+    def setUp(self) -> None:
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.a = prove(self.repo.root, self.repo.h1)
+        self.head = ORIGIN + entry(self.repo.h1) + SOLVED_LINE
+
+    def errors(self, text: str) -> list[str]:
+        self.repo.write(text)
+        return self.repo.load()[1]
+
+    def assertError(self, text: str, fragment: str) -> None:
+        errors = self.errors(text)
+        self.assertTrue(any(fragment in e for e in errors), f"{fragment!r} not in {errors}")
+
+    def test_a_valid_external_parses_into_a_dataclass(self) -> None:
+        self.repo.write(self.head + external(self.a, self.repo.h1))
+        got, errors = self.repo.load()
+        self.assertEqual(errors, [])
+        x = got.externals[self.a]
+        self.assertIsInstance(x, sources.External)
+        self.assertEqual(x.statement, self.repo.h1)
+        self.assertEqual(x.by, ("Y.-c. Lin",))
+        self.assertEqual(x.date, "2026-11")
+        self.assertEqual(x.license, "Apache-2.0")
+        self.assertEqual(x.references, ("https://arxiv.org/abs/2402.16334",))
+
+    def test_the_index_labels_the_external_attempt_only(self) -> None:
+        other = prove(self.repo.root, self.repo.h1, "intro n\n  exact Nat.add_zero n")
+        self.repo.write(self.head + external(self.a, self.repo.h1))
+        t = {t["hash"]: t for t in arginf.build_index(self.repo.root)["theorems"]}[self.repo.h1]
+        by = {a["hash"]: a for a in t["attempts"]}
+        self.assertIsNone(by[other]["external"])
+        self.assertEqual(
+            by[self.a]["external"],
+            {
+                "by": ["Y.-c. Lin"],
+                "date": "2026-11",
+                "license": "Apache-2.0",
+                "copyright": "Copyright 2026 Y.-c. Lin",
+                "references": ["https://arxiv.org/abs/2402.16334"],
+                "changes": "Ported to Lean 4 and Mathlib; renamed lemmas.",
+            },
+        )
+        self.assertEqual(t["status"], "proved")
+        self.assertIn(self.a, t["proofs"])  # importable and continuable like any proof
+
+    def test_date_is_optional(self) -> None:
+        self.assertEqual(self.errors(self.head + external(self.a, self.repo.h1, date="")), [])
+
+    def test_the_statement_must_be_marked_solved_elsewhere(self) -> None:
+        text = ORIGIN + entry(self.repo.h1) + external(self.a, self.repo.h1)
+        self.assertError(text, "not marked solved")
+        self.assertError(external(self.a, self.repo.h1), "not marked solved")
+
+    def test_the_attempt_must_exist_on_that_statement(self) -> None:
+        self.assertError(self.head + external("f" * 20, self.repo.h1), "no attempt")
+        self.assertError(self.head + external(self.a, self.repo.h2), "no attempt")
+        self.assertError(self.head + external("draft_1", self.repo.h1), "not an attempt hash")
+        self.assertError(self.head + external(self.a, '"nope"'), "statement")
+
+    def test_the_license_must_allow_reuse(self) -> None:
+        for lic in ('"CC-BY-SA-4.0"', '"GPL-3.0"', '"proprietary"', "3"):
+            with self.subTest(lic=lic):
+                bad = external(self.a, self.repo.h1, license=lic)
+                self.assertError(self.head + bad, "does not allow importing")
+        for lic in sorted(sources.IMPORTABLE_LICENSES):
+            with self.subTest(good=lic):
+                good = external(self.a, self.repo.h1, license=f'"{lic}"')
+                self.assertEqual(self.errors(self.head + good), [])
+
+    def test_fields_are_required_and_checked(self) -> None:
+        h = self.repo.h1
+        for key in ("statement", "by", "license", "copyright", "references", "changes"):
+            with self.subTest(missing=key):
+                self.assertError(self.head + external(self.a, h, **{key: ""}), f"'{key}'")
+        self.assertError(self.head + external(self.a, h, who='"me"'), "unknown key 'who'")
+        self.assertError(self.head + external(self.a, h, by="[]"), "by")
+        self.assertError(self.head + external(self.a, h, by='["a", "a"]'), "by")
+        self.assertError(self.head + external(self.a, h, date='"2026-13"'), "date")
+        self.assertError(self.head + external(self.a, h, copyright='"a\\u202eb"'), "copyright")
+        self.assertError(self.head + external(self.a, h, changes='"  "'), "changes")
+        self.assertError(
+            self.head + external(self.a, h, references='["https://example.org/p"]'),
+            "stable link",
+        )
+        self.assertError(self.head + external(self.a, h) + "\n[other]\nx = 1\n", "unknown table")
+
+    def test_check_all_requires_a_complete_external_proof(self) -> None:
+        partial = prove(self.repo.root, self.repo.h1, "intro _n\n  simp\n  sorry")
+        self.repo.write(self.head + external(partial, self.repo.h1))
+        self.assertTrue(
+            any("must be a complete proof" in e for e in arginf.check_all(self.repo.root))
+        )
+        self.repo.write(self.head + external(self.a, self.repo.h1))
+        self.assertEqual(arginf.check_all(self.repo.root), [])
+
+    def test_external_proofs_for_credit_and_badges(self) -> None:
+        self.repo.write(self.head + external(self.a, self.repo.h1))
+        size = arginf.attempt_info(layout.attempt_dir(self.repo.root, self.repo.h1, self.a))["size"]
+        seen: list[tuple[str, str]] = []
+
+        def added(h: str, a: str) -> str | None:
+            seen.append((h, a))
+            return "2026-11-30T10:00:00+01:00"
+
+        got = ledger.external_proofs(self.repo.root, added)
+        self.assertEqual(
+            got, [ledger.ExternalProof(self.repo.h1, self.a, "2026-11-30T09:00:00Z", size)]
+        )
+        self.assertEqual(seen, [(self.repo.h1, self.a)])
+        unknown = ledger.external_proofs(self.repo.root, lambda h, a: None)
+        self.assertEqual(unknown[0].added, "")  # unknown: counts as before every proof
+        self.repo.write("[statements]\nbad = 1\n")
+        self.assertEqual(ledger.external_proofs(self.repo.root, added), [])
+
+    def test_api_added_reads_the_oldest_commit_of_the_attempt_file(self) -> None:
+        urls: list[str] = []
+        pages = {
+            1: [{"commit": {"committer": {"date": "2026-12-02T00:00:00Z"}}}] * 100,
+            2: [{"commit": {"committer": {"date": "2026-12-01T00:00:00Z"}}}],
+        }
+
+        def get(url: str) -> object:
+            urls.append(url)
+            return pages[int(url.rsplit("page=", 1)[1])]
+
+        added = ledger.api_added(get, "https://api.github.com/repos/o/r")
+        self.assertEqual(added(self.repo.h1, self.a), "2026-12-01T00:00:00Z")
+        self.assertIn(
+            "path=" + layout.attempt_path(self.repo.h1, self.a).replace("/", "%2F"), urls[0]
+        )
+        self.assertIn("sha=main", urls[0])
+        self.assertIsNone(ledger.api_added(lambda url: [], "b")(self.repo.h1, self.a))
+        self.assertIsNone(ledger.api_added(lambda url: {"x": 1}, "b")(self.repo.h1, self.a))
+
+        def fail(url: str) -> object:
+            raise OSError("HTTP 502")
+
+        self.assertIsNone(ledger.api_added(fail, "b")(self.repo.h1, self.a))
+
+    def test_a_changed_sources_file_runs_the_full_lexical_check(self) -> None:
+        self.assertIn(sources.SOURCES_FILE, incremental.LEXICAL_TRIGGERS)
+
+    def test_branch_check_validates_externals(self) -> None:
+        partial = prove(self.repo.root, self.repo.h1, "intro _n\n  simp\n  sorry")
+        self.repo.write(self.head + external(partial, self.repo.h1))
+        errs = arginf.branch_errors(self.repo.root, [sources.SOURCES_FILE], "infra/x")
+        self.assertTrue(any("must be a complete proof" in e for e in errs))
+
+
 class RepositoryTests(unittest.TestCase):
     """The checked-in sources.toml and NOTICE."""
 
@@ -398,6 +580,15 @@ class RepositoryTests(unittest.TestCase):
             with self.subTest(h=h):
                 if c.origin is not None:
                     self.assertIn(c.origin.license, sources.IMPORTABLE_LICENSES)
+
+    def test_checked_in_external_proofs_are_complete_and_credited(self) -> None:
+        got, _ = sources.load(REPO)
+        self.assertEqual(arginf.external_errors(REPO, got), [])
+        notice = (REPO / "NOTICE").read_text(encoding="utf-8")
+        for x in got.externals.values():
+            with self.subTest(by=x.by):
+                self.assertIn(x.copyright, notice)
+        self.assertIn("externals", notice)
 
     def test_notice_names_every_origin_and_its_license(self) -> None:
         got, _ = sources.load(REPO)

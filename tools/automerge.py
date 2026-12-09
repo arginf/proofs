@@ -412,7 +412,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # Read from main (this job's checkout), never from the PR. An invalid file stops here.
     root = Path.cwd()
-    caps = limits.caps_for(limits.load(root), login, ledger.earned(entries, login))
+    # External proofs (sources.toml on main) take the credit for statements they proved first.
+    externals = ledger.external_proofs(
+        root, ledger.api_added(lambda url: _api("GET", url, token), base)
+    )
+    caps = limits.caps_for(limits.load(root), login, ledger.earned(entries, login, externals))
     print(f"caps for @{login}: {caps}")
     d = decide(
         files,

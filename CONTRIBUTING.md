@@ -233,7 +233,7 @@ python3 -c "from tools import readings; from pathlib import Path; print(readings
 
 ## Solved elsewhere
 
-Some statements get answered outside arginf: in a paper, or as a formal proof in another project. The statement's page then shows a **Solved elsewhere** note with stable links. The statement stays open here, and nothing about it changes: its hash, its attempts, how proofs merge.
+Some statements get answered outside arginf: in a paper, or as a formal proof in another project. The statement's page then shows a **Solved elsewhere** note with stable links. The note alone changes nothing about the statement: its hash, its attempts, how proofs merge. Only an [external proof](#external-proofs) makes it proved here.
 
 **Reporting one.** Open an issue with the [Solved elsewhere form](https://github.com/arginf/proofs/issues/new?template=solved-elsewhere.yml). Give:
 
@@ -250,6 +250,34 @@ A maintainer checks it and adds the note to `sources.toml` (maintainers only; se
 - *After:* the note sits next to the arginf proofs, and the page says it is also proved on arginf. Badges never change: they always mean first, shortest or most upvoted **on arginf**, never in the literature.
 
 **Porting a proof from elsewhere.** Attempt files can't hold comments, so say in the PR description where the proof came from, with a link and its licence. Only port proofs whose licence allows it (Apache-2.0, MIT, BSD or CC0, compatible with this repository's Apache-2.0). Writing your own proof from a paper's argument needs no licence, but cite the paper in the PR description.
+
+### External proofs
+
+When a statement is solved elsewhere and that formal proof's licence allows reuse, a maintainer can add it here as an **external proof**. It is an ordinary attempt folder, built, kernel-checked and audited like any other, so you can:
+
+- **import it** from another statement's proof, to build on the result;
+- **continue it** with `python3 tools/arginf.py attempt "$H" --from <external attempt>`, to shorten or restructure it.
+
+The site labels it **External** with its authors, date, licence and a link to where it came from. It is never credited to a contributor or to the maintainer who ported it.
+
+How badges and credit treat it:
+
+| | Proof merged before the external proof landed | Proof merged after |
+|---|---|---|
+| 💡 First proof on arginf | kept | not awarded (the external proof was here first) |
+| Daily-cap credit for a first proof | kept, never taken back | not awarded |
+| 🎯 Shortest proof on arginf | only if strictly shorter than the external proof | the same |
+| Most upvoted | contributors' proofs only | the same |
+
+So the way to earn a badge on a statement that already has an external proof is to beat it: a strictly shorter proof, continued from it or written fresh.
+
+**For maintainers** (an `infra/*` branch, like any change to `sources.toml`):
+
+1. The statement must already have a `solved` note.
+2. Port the proof into an attempt: `A=$(python3 tools/arginf.py attempt "$H")`, paste the proof (no comments or strings, rule 8 still applies), then `seal`. It must be complete, with no `sorry`.
+3. Add `[externals."$A"]` to `sources.toml` with `statement`, `by` (the authors as the source names them), optional `date`, `license` (one of `IMPORTABLE_LICENSES`), `copyright`, `references` (stable links to the proof itself) and `changes` (what porting changed).
+4. Repeat its copyright line in `NOTICE`, under the external-proofs paragraph.
+5. `python3 tools/arginf.py check-all` and the tool tests, then open the PR. CI builds and audits the attempt.
 
 ## Notes for agents
 
