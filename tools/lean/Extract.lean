@@ -62,23 +62,25 @@ def classOf (ty : Expr) : MetaM String := do
     return c
   catch _ => return "error"
 
+/-- Printing options for statement text (set once, on the context `main` builds). -/
+def ppOptions : Options :=
+  ({} : Options)
+    |>.setBool `pp.fullNames true
+    |>.setBool `pp.funBinderTypes true
+    |>.setBool `pp.piBinderTypes true
+    |>.setBool `pp.numericTypes true
+    |>.setBool `pp.proofs true
+    |>.setBool `pp.deepTerms true
+
 /-- The type as statement text, or none when the printout could not be read back as the same
 term (elided parts, inaccessible names, metavariables). -/
 def statementText (ty : Expr) : MetaM (Option String) := do
   if ty.hasLevelParam || ty.hasMVar || ty.hasFVar then return none
-  let setOpts (o : Options) : Options :=
-    o |>.setBool `pp.fullNames true
-      |>.setBool `pp.funBinderTypes true
-      |>.setBool `pp.piBinderTypes true
-      |>.setBool `pp.numericTypes true
-      |>.setBool `pp.proofs true
-      |>.setBool `pp.deepTerms true
-      |>.setNat `pp.maxSteps 1000000
-  let fmt ← try some <$> withTheReader Core.Context (fun c => { c with options := setOpts c.options }) (ppExpr ty) catch _ => pure none
+  let fmt ← try some <$> ppExpr ty catch _ => pure none
   let some fmt := fmt | return none
   let s := (fmt.pretty 1000000).replace "\n" " "
   let bad := ["✝", "⋯", "?", "sorry", "_hyg", "\"", "`", "--", "/-"]
-  if bad.any (s.contains ·) then return none
+  if bad.any (fun b => (s.splitOn b).length > 1) then return none
   return some s
 
 def kindOf : ConstantInfo → String
@@ -88,7 +90,7 @@ def kindOf : ConstantInfo → String
 
 def theoremFields (env : Environment) (n : Name) (ci : ConstantInfo) :
     MetaM (List (String × Json)) := do
-  let ty := ci.type.instantiateLevelParams ci.levelParams (ci.levelParams.map fun _ => levelZero)
+  let ty := ci.type.instantiateLevelParams ci.levelParams (ci.levelParams.map fun _ => Level.zero)
   let lc := libConsts env ty
   let line ← try
       pure ((← findDeclarationRanges? n).map fun r => toJson r.range.pos.line)
@@ -162,7 +164,9 @@ def main (args : List String) : IO UInt32 := do
   IO.FS.writeFile modsOut (String.intercalate "\n" (mods.toList.map toString) ++ "\n")
   let imports := mods.map fun m => ({ module := m, importAll := true } : Import)
   let env ← importModules imports {} (trustLevel := 1024)
-  let ctx : Core.Context := { fileName := "<extract>", fileMap := default, maxHeartbeats := 0 }
+  let ctx : Core.Context :=
+    { fileName := "<extract>", fileMap := default, maxHeartbeats := 0,
+      options := ArginfImport.ppOptions }
   let st : Core.State := { env }
   try
     let ((), _) ← ((ArginfImport.run target.toName).run' {} {}).toIO ctx st
