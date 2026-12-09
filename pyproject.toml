@@ -13,6 +13,8 @@ ignore = [
   "S603",  # subprocess with argument lists only; inputs are validated (see tools/safety.py)
   "S607",  # lake, lean, leanchecker are found on PATH by design (pinned by elan)
   "RUF001",  # Greek letters in strings are mathematical notation
+  "RUF002",  # logical connectives (∧ ∨ ¬) in docstrings are notation, too
+  "RUF003",  # and in comments
   "RUF005",  # list + list is clearer than unpacking here
 ]
 

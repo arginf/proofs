@@ -37,6 +37,23 @@ gh pr create --repo arginf/proofs --fill
 
 A statement that only *looks* different is caught too. If Lean elaborates yours to exactly the same term as one already in the catalog (another variable name, `ℕ` instead of `Nat`, extra parentheses, an implicit binder), CI fails with a link to the original ([rule 9](#the-rules-ci-enforces)). Nothing is guessed: `n = n + 0` and `n + 0 = n`, or `a ≠ b` and `¬ a = b`, are different terms, so they stay different statements.
 
+### Atomic or composed
+
+Every statement is one of two kinds, and CI refuses anything else ([rule 10](#the-rules-ci-enforces)):
+
+- **Atomic**: one claim. Its logic (`∧`, `∨`, `¬`, `→`, `↔`) may only talk about variables bound inside it. Goldbach, `∀ n, 2 < n → Even n → ∃ p q, p.Prime ∧ q.Prime ∧ n = p + q`, is atomic: its `→` and `∧` are about `n`, `p` and `q`, so no part of it is a claim on its own.
+- **Composed**: logic over other statements and nothing else, such as "if SAT is not in P, then one-way functions exist", written over the two statements it joins. A lemma that reduces one problem to others is a composed statement, with its own page, proofs and credit.
+
+So when a statement joins whole claims, add each claim as its own statement first (or find it in the catalog), then join them:
+
+```bash
+python3 tools/arginf.py compose "~<hash> -> <hash>"   # ¬ ~, ∧ &, ∨ |, → ->, ↔ <->, parentheses
+```
+
+`compose` writes the one canonical `Statement.lean` for that formula: `¬Theorems.«<hash>».statement → Theorems.«<hash>».statement`, importing exactly those two Statement modules. It refuses a formula that's true or false by logic alone, that equals one of its parts, that doesn't use one of its parts, or that is the same as a composed statement already in the catalog up to logic (`B ∧ A` for `A ∧ B`, `¬¬A` for `A`). Write xor as `~(A <-> B)`. A composed statement joins at most 8 parts, and at most 12 statements once composed parts are expanded.
+
+CI decides atomic or composed from the term Lean elaborates, not from your text, so notation, `≠`, `∉` or if-then-else can't hide a composition. If yours mixes the two, CI lists each whole claim to pull out.
+
 ## Work on a proof: attempts ("lines")
 
 ```bash
@@ -152,13 +169,14 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
    - no names under `IO`, `Lean.Elab`, `Lean.Meta` and similar
    - attributes: only `simp`, `local`, `reducible`, `irreducible` and `instance`
    - options: only `maxHeartbeats` (up to 4,000,000 per declaration, 20 times Lean's default; never `0`), `maxRecDepth` (10,000), `synthInstance.maxHeartbeats` (400,000) and `synthInstance.maxSize` (1,000). Linter options can't be switched off. The whole `lean` check has a 60-minute timeout
-   - imports: Lean core, Mathlib, CSLib, cslib-frontier, or other statements and attempts
+   - imports: Lean core, Mathlib, CSLib, cslib-frontier, or other statements and attempts (a statement imports only other statements' Statement modules, see rule 10)
    - files up to 512 KiB, numerals up to 20 digits, and no invisible or bidirectional Unicode characters
 
    If a proof truly needs something else, open the PR anyway and explain why in the description. A maintainer can merge it after review.
 7. **Statement shape.** A `Statement.lean` is its imports, then `namespace Theorems.«<hash>»`, `def statement : Prop := …` and `end Theorems.«<hash>»`, with nothing else. The hash covers only the statement, so helper definitions aren't allowed: put them in their own statement, or inline them.
 8. **No warnings** (`tools/proof_lint.py`). The file your PR adds must compile without Lean printing anything except `declaration uses 'sorry'`, which checkpoints are allowed. That covers every warning, the core linters (unused variables, `simpa` where `simp` already closes the goal) and, when the file imports Mathlib, CSLib or cslib-frontier, Mathlib's unused-tactic and multi-goal linters. Leftover output from `exact?`, `apply?`, `simp?` or `aesop?` fails too. Only your new file is checked, never merged files it imports. See [Writing clean Lean](#writing-clean-lean-rule-8).
 9. **Not the same statement twice** (`tools/fingerprint.py`). A new statement fails if Lean elaborates it to the same term as another statement in the catalog. Names of bound variables, notation, parentheses, layout and implicit binders don't change the term; anything else does. The message links the original: add your attempt there.
+10. **Atomic or composed** (`tools/compose.py`, `tools/spine.py`). A new statement is either atomic (no whole claim sits under its logic) or composed (only `¬ ∧ ∨ → ↔` over other statements, in the canonical text `arginf.py compose` writes, importing exactly their Statement modules). The check reads the elaborated term. A composed statement is also refused if logic alone decides it, if it equals one of its parts or doesn't use one, or if it's the same as another composed statement up to logic. See [Atomic or composed](#atomic-or-composed).
 
 ## Writing clean Lean (rule 8)
 
