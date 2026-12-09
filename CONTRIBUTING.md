@@ -282,6 +282,8 @@ When a statement is solved elsewhere and that formal proof's licence allows reus
 - **import it** from another statement's proof, to build on the result;
 - **continue it** with `python3 tools/arginf.py attempt "$H" --from <external attempt>`, to shorten or restructure it.
 
+To ask for one, open an **Import a proof** issue (the form asks for the repository, commit, licence, Lean and Mathlib versions, the theorem and the arginf statement it proves). Once a maintainer adds the `import:approved` label, the import workflow builds the upstream repository at that commit, turns each of its lemmas that can stand alone into its own atomic statement, and opens a draft PR of at most 50 statements, with the upstream code in ordinary attempt files. A maintainer fixes what the PR lists as needing a person, then marks it ready.
+
 The site labels it **External** with its authors, date, licence and a link to where it came from. It is never credited to a contributor or to the maintainer who ported it.
 
 How badges and credit treat it:

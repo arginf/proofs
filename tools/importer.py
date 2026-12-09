@@ -705,6 +705,11 @@ def _keep_option(name: str, value: str) -> bool:
     return cap is not None and value.isdigit() and 0 < int(value) <= cap
 
 
+# Options that only change linting or implicit-argument style: dropping them can't break a proof
+# that compiled upstream.
+_HARMLESS_OPTIONS = frozenset({"autoImplicit", "relaxedAutoImplicit"})
+
+
 def _port_line(line: str) -> str:
     line = line.replace("@[expose]", "").replace("public section", "section")
 
@@ -749,6 +754,16 @@ def port_module(module: str, text: str) -> Ported:
     out = "\n".join(["section", "", body, "", *closers, "end"]) + "\n"
     privates = tuple(m.group(1) for ln in lines if (m := _PRIVATE_RE.match(ln)))
     issues = _issues(module, out.splitlines())
+    dropped = sorted(
+        {m.group(1) for ln in code.splitlines() for m in _OPTION_RE.finditer(ln)
+         if not _keep_option(m.group(1), m.group(2))
+         and m.group(1) not in _HARMLESS_OPTIONS and not m.group(1).startswith("linter.")}
+    )  # fmt: skip
+    issues += [
+        f"{module}: set_option {name} was dropped (outside our caps); if a proof now times "
+        "out or fails, it may have needed it"
+        for name in dropped
+    ]
     # Anything else the allowlist refuses (for example a declaration whose name has a forbidden
     # component, such as `Foo.native`): reported by the allowlist's own wording.
     for e in safety.attempt_errors(module, "import Mathlib\n\n" + out):

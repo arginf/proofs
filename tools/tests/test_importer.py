@@ -306,6 +306,15 @@ class PortTests(unittest.TestCase):
         self.assertEqual(len(out.issues), 1)
         self.assertIn("native", out.issues[0])
 
+    def test_dropped_options_that_can_matter_are_issues(self) -> None:
+        issues = " ".join(self.out.issues)
+        self.assertNotIn("autoImplicit", issues)  # style only: harmless
+        self.assertNotIn("linter", issues)
+        out = importer.port_module(
+            "M", "set_option maxHeartbeats 0 in\ntheorem t : True := trivial\n"
+        )
+        self.assertIn("maxHeartbeats was dropped", " ".join(out.issues))
+
     def test_strings_and_quotations_are_issues(self) -> None:
         out = importer.port_module("M", 'def s : String := "x"\ndef n := `foo\n')
         self.assertEqual(len(out.issues), 2)
@@ -687,7 +696,7 @@ class ExtractorSourceTests(unittest.TestCase):
         self.assertTrue(src.startswith("import Lean"))
         self.assertIn("partial def walk", src)
         self.assertIn("namespace ArginfImport", src)
-        self.assertEqual(src.count("\ndef main"), 1)
+        self.assertEqual(src.count("def main"), 1)
         self.assertLess(src.index("end ArginfSpine"), src.index("namespace ArginfImport"))
 
     def test_a_spine_without_main_is_refused(self) -> None:
