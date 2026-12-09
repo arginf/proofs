@@ -197,7 +197,7 @@ def run (target : Name) : MetaM Unit := do
 
 end ArginfImport
 
-def main (args : List String) : IO UInt32 := do
+unsafe def main (args : List String) : IO UInt32 := do
   let [root, target, modsOut] := args
     | IO.eprintln "usage: Run.lean <root module> <target decl> <modules out>"; return 2
   initSearchPath (← findSysroot)
