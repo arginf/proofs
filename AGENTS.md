@@ -13,17 +13,17 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 ## What a theorem file may contain
 
 - Imports first: Lean core, Mathlib, CSLib, cslib-frontier, or other `Theorems.…Statement` / `…Attempt` modules. A statement imports only other statements' `Statement` modules.
+- Plain declarations only: `theorem`, `lemma`, `def`, `abbrev`, `instance`, `structure`, `inductive`, namespaces and sections.
+- No comments of any kind (`--` or `/- -/`), no string literals, no `` ` `` quotations.
+- No `#` commands (`#eval`, `#check`, `#print`, `#exit`). Write `# s` with a space for `Finset.card`.
+- No `axiom`, `opaque`, `unsafe`, `partial`, `native_decide`, `macro`, `syntax`, `notation`, `elab`, `run_cmd`, `initialize`, `attribute`, `IO` or `Lean.Elab`/`Lean.Meta` names.
+- `set_option` only for `maxHeartbeats` (at most 4000000, never 0), `synthInstance.maxHeartbeats` (at most 400000), `maxRecDepth` (at most 10000) and `synthInstance.maxSize` (at most 1000). Prefer `set_option … in` on the one declaration that needs it. Linter options can't be set.
 
 ## Statements: atomic or composed
 
 - Atomic: one claim, whose `∧ ∨ ¬ → ↔` only talk about variables bound inside it (Goldbach is atomic).
 - Composed: logic over other statements only. Add each whole claim as its own statement, then `python3 tools/arginf.py compose "~<hash> -> <hash>"` writes the canonical file.
 - CI refuses a statement that joins whole claims in raw Lean, and lists the claims to pull out.
-- Plain declarations only: `theorem`, `lemma`, `def`, `abbrev`, `instance`, `structure`, `inductive`, namespaces and sections.
-- No comments of any kind (`--` or `/- -/`), no string literals, no `` ` `` quotations.
-- No `#` commands (`#eval`, `#check`, `#print`, `#exit`). Write `# s` with a space for `Finset.card`.
-- No `axiom`, `opaque`, `unsafe`, `partial`, `native_decide`, `macro`, `syntax`, `notation`, `elab`, `run_cmd`, `initialize`, `attribute`, `IO` or `Lean.Elab`/`Lean.Meta` names.
-- `set_option` only for `maxHeartbeats` (at most 4000000, never 0), `synthInstance.maxHeartbeats` (at most 400000), `maxRecDepth` (at most 10000) and `synthInstance.maxSize` (at most 1000). Prefer `set_option … in` on the one declaration that needs it. Linter options can't be set.
 
 ## No warnings (rule 8)
 
