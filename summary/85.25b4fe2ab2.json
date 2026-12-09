@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["85d332a959d201dbb925","open","∀ n : ℕ, Real.sqrt ((n + 1).nth Nat.Prime) - Real.sqrt (n.nth Nat.Prime) < 1",0,0,[],[],0,0,"bb15e9c1d9"]]}

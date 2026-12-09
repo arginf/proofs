@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["25b76b37b428c82b0243","open","∀ x : ℕ, 2 ≤ x → (∃ p ∈ Finset.Ioo (x * (x - 1)) (x ^ 2), p.Prime) ∧ (∃ p ∈ Finset.Ioo (x ^ 2) (x * (x + 1)), p.Prime)",0,0,[],[],0,0,"54e6adffc8"]]}
