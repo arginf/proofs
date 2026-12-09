@@ -127,6 +127,25 @@ class EarnedAndRecentTests(unittest.TestCase):
         self.assertEqual(ledger.earned(list(self.ENTRIES), "carol"), 0)
         self.assertEqual(ledger.earned(list(self.ENTRIES), "mallory"), 0)
 
+    def test_an_external_proof_added_first_earns_nobody_credit(self) -> None:
+        before = ledger.ExternalProof(S1, "e" * 20, "2026-11-26T00:30:00Z", 10)
+        after = ledger.ExternalProof(S1, "e" * 20, "2026-11-26T01:00:01Z", 10)
+        same = ledger.ExternalProof(S1, "e" * 20, "2026-11-26T01:00:00Z", 10)
+        unknown = ledger.ExternalProof(S1, "e" * 20, "", 10)
+        entries = list(self.ENTRIES)
+        self.assertEqual(ledger.earned(entries, "bob", [before]), 1)  # S2 only
+        self.assertEqual(ledger.earned(entries, "bob", [same]), 1)
+        self.assertEqual(ledger.earned(entries, "bob", [unknown]), 1)
+        self.assertEqual(ledger.earned(entries, "bob", [after]), 2)  # never taken back
+        self.assertEqual(ledger.earned(entries, "carol", [before]), 0)  # second proofs earn nothing
+
+    def test_utc_normalizes_git_and_api_times(self) -> None:
+        self.assertEqual(ledger.utc("2026-11-30T10:00:00+01:00"), "2026-11-30T09:00:00Z")
+        self.assertEqual(ledger.utc("2026-11-30T09:00:00Z"), "2026-11-30T09:00:00Z")
+        for bad in ("", "yesterday", "2026-11-30"):
+            with self.subTest(bad=bad):
+                self.assertEqual(ledger.utc(bad), "")
+
     def test_recent(self) -> None:
         since = "2026-11-27T00:00:00Z"
         self.assertEqual(ledger.recent(list(self.ENTRIES), "bob", "proof", since), 1)

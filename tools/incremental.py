@@ -38,7 +38,10 @@ from tools import arginf, layout
 # A change to any of these can change whether Lean accepts existing files: rebuild everything.
 FULL_TRIGGERS = frozenset({"lean-toolchain", "lake-manifest.json", "lakefile.toml"})
 # A change to the lexical rules re-runs the (cheap, Python-only) checks over every folder.
-LEXICAL_TRIGGERS = frozenset({"tools/safety.py", "tools/arginf.py", "tools/layout.py"})
+# sources.toml: its `externals` must name complete attempts (arginf.check_all).
+LEXICAL_TRIGGERS = frozenset(
+    {"tools/safety.py", "tools/arginf.py", "tools/layout.py", "sources.toml"}
+)
 # The proof linter's names must match the pinned Lean and Mathlib, and the term fingerprint must
 # work on real Mathlib terms: build the sample so the lean job's canaries (tools/proof_lint.py,
 # tools/fingerprint.py) run against real Mathlib.

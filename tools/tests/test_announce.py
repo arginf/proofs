@@ -79,6 +79,39 @@ class BodyTests(unittest.TestCase):
         self.assertNotIn(announce.SHORTEST, announce.merged_body(ENTRIES[2], ENTRIES, info))
 
 
+class ExternalBadgeTests(unittest.TestCase):
+    """A maintainer-added external proof is on arginf too: badges are measured against it."""
+
+    def ext(self, t: str, size: int) -> list[ledger.ExternalProof]:
+        return [ledger.ExternalProof(S, "e" * layout.HASH_LEN, t, size)]
+
+    def test_no_first_or_credit_after_an_external_proof(self) -> None:
+        body = announce.merged_body(ENTRIES[1], ENTRIES, INFO, self.ext("2026-11-27T00:30:00Z", 99))
+        self.assertNotIn(announce.FIRST, body)
+        self.assertNotIn(announce.CREDIT, body)
+
+    def test_proofs_before_the_external_keep_their_badges(self) -> None:
+        body = announce.merged_body(ENTRIES[1], ENTRIES, INFO, self.ext("2026-11-28T00:00:00Z", 99))
+        self.assertIn(announce.FIRST, body)
+        self.assertIn(announce.CREDIT, body)
+
+    def test_shortest_must_beat_the_external_proof(self) -> None:
+        t = "2026-11-27T00:30:00Z"
+        self.assertIn(
+            announce.SHORTEST, announce.merged_body(ENTRIES[2], ENTRIES, INFO, self.ext(t, 26))
+        )
+        for size in (25, 10):
+            with self.subTest(size=size):
+                body = announce.merged_body(ENTRIES[2], ENTRIES, INFO, self.ext(t, size))
+                self.assertNotIn(announce.SHORTEST, body)
+
+    def test_other_statements_are_unaffected(self) -> None:
+        other = [ledger.ExternalProof(S2, "e" * layout.HASH_LEN, "2026-11-01T00:00:00Z", 1)]
+        body = announce.merged_body(ENTRIES[1], ENTRIES, INFO, other)
+        self.assertIn(announce.FIRST, body)
+        self.assertIn(announce.CREDIT, body)
+
+
 class SelectionTests(unittest.TestCase):
     def test_only_new_recent_entries_are_announced(self) -> None:
         previous = ENTRIES[:2]

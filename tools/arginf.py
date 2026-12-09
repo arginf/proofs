@@ -604,6 +604,8 @@ def statement_record(
     errors = check_folder(folder)
     stmt_text = (folder / "Statement.lean").read_text(encoding="utf-8")
     tree = _attempt_tree(folder)
+    for a in tree:
+        a["external"] = sources.external_record(srcs, a["hash"])
     proofs = [a["hash"] for a in tree if a["complete"]]
     dep_text = stmt_text + "".join("\n" + a["lean"] for a in tree if a["complete"])
     deps = sorted({d for d in theorem_imports(dep_text) if d != h})
@@ -645,9 +647,25 @@ def _limits_errors(root: Path) -> list[str]:
     return limits.parse(path.read_text(encoding="utf-8"))[1] if path.is_file() else []
 
 
+def external_errors(root: Path, srcs: sources.Sources) -> list[str]:
+    """An external proof (sources.toml `externals`) must be complete: it is shown as a proof."""
+    errors: list[str] = []
+    for a, x in srcs.externals.items():
+        if not attempt_info(layout.attempt_dir(root, x.statement, a))["complete"]:
+            errors.append(
+                f"{sources.SOURCES_FILE}: externals.{a}: must be a complete proof (no sorry)"
+            )
+    return errors
+
+
+def _sources_errors(root: Path) -> list[str]:
+    srcs, errors = sources.load(root)
+    return errors + external_errors(root, srcs)
+
+
 def check_all(root: Path) -> list[str]:
     """Every folder and attempt, as CI checks a PR. main runs this before building."""
-    errors: list[str] = _limits_errors(root) + sources.load(root)[1]
+    errors: list[str] = _limits_errors(root) + _sources_errors(root)
     shape = layout.shape_errors(root)
     if shape:
         return errors + shape  # contents are only checked once every folder is in its shard
@@ -722,7 +740,7 @@ def branch_errors(root: Path, changed: list[str], branch: str) -> list[str]:
     if any(c == limits.LIMITS_FILE for c in changed):
         errors += _limits_errors(root)
     if any(c == sources.SOURCES_FILE for c in changed):
-        errors += sources.load(root)[1]
+        errors += _sources_errors(root)
     return list(dict.fromkeys(errors))
 
 

@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -163,19 +164,112 @@ def loads(text: str) -> list[Entry]:
     return merge([_entry(r) for r in entries])
 
 
-def earned(entries: list[Entry], login: str) -> int:
+@dataclass(frozen=True, slots=True)
+class ExternalProof:
+    """A maintainer-added proof from elsewhere (sources.toml `externals`): on arginf, uncredited."""
+
+    statement: str
+    attempt: str
+    added: str  # when it reached main, UTC YYYY-MM-DDTHH:MM:SSZ; "" if unknown (counts as first)
+    size: int
+
+
+def utc(iso: str) -> str:
+    """A git or GitHub timestamp in the ledger's format, or "" if it isn't one."""
+    try:
+        t = datetime.fromisoformat(iso)
+    except ValueError:
+        return ""
+    if t.tzinfo is None or "T" not in iso:
+        return ""
+    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def external_landed(externals: Iterable[ExternalProof]) -> dict[str, str]:
+    """Statement -> when its first external proof reached main."""
+    out: dict[str, str] = {}
+    for x in externals:
+        out[x.statement] = min(out.get(x.statement, x.added), x.added)
+    return out
+
+
+def earned(entries: list[Entry], login: str, externals: Iterable[ExternalProof] = ()) -> int:
     """Statements added by someone else where `login`'s proof merged first.
 
-    Proving your own statement, or one that is already proved, earns nothing."""
+    Proving your own statement, or one that is already proved, earns nothing. A statement with an
+    external proof is already proved from when that proof landed; credit earned before stays."""
     creator: dict[str, str] = {}
-    first: dict[str, str] = {}
+    first: dict[str, Entry] = {}
     for en in sorted(entries, key=lambda x: (x.merged_at, x.pr)):
         if en.kind == "statement":
             creator.setdefault(en.statement, en.author)
         elif en.kind == "proof":
-            first.setdefault(en.statement, en.author)
+            first.setdefault(en.statement, en)
+    landed = external_landed(externals)
     me = login.lower()
-    return sum(1 for h, who in first.items() if who == me and creator.get(h) != me)
+    return sum(
+        1
+        for h, en in first.items()
+        if en.author == me
+        and creator.get(h) != me
+        and not (h in landed and landed[h] <= en.merged_at)
+    )
+
+
+def external_proofs(root: Path, added: Callable[[str, str], str | None]) -> list[ExternalProof]:
+    """The valid external proofs in `root`'s sources.toml, with when each landed and its size.
+
+    `added(statement, attempt)` gives the first commit time of the attempt (git or the API)."""
+    from tools import arginf, sources
+
+    srcs, _ = sources.load(root)
+    out: list[ExternalProof] = []
+    for a, x in sorted(srcs.externals.items()):
+        info = arginf.attempt_info(layout.attempt_dir(root, x.statement, a))
+        out.append(
+            ExternalProof(x.statement, a, utc(added(x.statement, a) or ""), int(info["size"]))
+        )
+    return out
+
+
+def git_added(root: Path) -> Callable[[str, str], str | None]:
+    """When an attempt file was first committed, from git (needs full history)."""
+
+    def run(h: str, a: str) -> str | None:
+        out = subprocess.run(
+            ["git", "log", "--diff-filter=A", "--format=%cI", "--", layout.attempt_path(h, a)],
+            cwd=root, capture_output=True, text=True, check=False,
+        ).stdout.split()  # fmt: skip
+        return out[-1] if out else None
+
+    return run
+
+
+def api_added(get: Callable[[str], Any], base: str) -> Callable[[str, str], str | None]:
+    """When an attempt file was first committed on main, from the commits API.
+
+    Attempt folders are named by their content's hash, so a file has one or two commits. A failed
+    request gives None, so a lookup error never blocks a merge; it only withholds credit."""
+
+    def run(h: str, a: str) -> str | None:
+        path = urllib.parse.quote(layout.attempt_path(h, a), safe="")
+        oldest: str | None = None
+        for page in range(1, 11):
+            try:
+                batch = get(f"{base}/commits?sha=main&path={path}&per_page=100&page={page}")
+            except (OSError, ValueError):
+                return None  # unknown: the external proof counts as first (no credit)
+            if not isinstance(batch, list):
+                return None
+            for c in batch:
+                date = c.get("commit", {}).get("committer", {}).get("date")
+                if isinstance(date, str):
+                    oldest = date
+            if len(batch) < 100:
+                break
+        return oldest
+
+    return run
 
 
 def recent(entries: list[Entry], login: str, kind: str, since: str) -> int:
@@ -295,8 +389,6 @@ def legacy_entries(root: Path) -> list[Entry]:
 
 
 def _utc(iso: str) -> str:
-    from datetime import UTC, datetime
-
     return datetime.fromisoformat(iso).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -337,8 +429,6 @@ def _announce(
     root: Path, repo: str, token: str, previous: list[Entry], entries: list[Entry]
 ) -> None:
     """Update each newly merged PR's status comment with its outcome and badges."""
-    from datetime import UTC, datetime
-
     from tools import announce, arginf
 
     info: dict[str, tuple[int, int]] = {}
@@ -346,6 +436,7 @@ def _announce(
         for a in layout.attempt_dirs(s):
             i = arginf.attempt_info(a)
             info[a.name] = (int(i["size"]), int(i["openGoals"]))
+    externals = external_proofs(root, git_added(root))
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     base = f"https://api.github.com/repos/{repo}"
     for en in announce.to_announce(previous, entries, now):
@@ -353,7 +444,7 @@ def _announce(
             lambda method, url, body=None: _call(method, url, token, body),
             base,
             en.pr,
-            announce.merged_body(en, entries, info),
+            announce.merged_body(en, entries, info, externals),
         )
         print(f"announced #{en.pr}")
 
