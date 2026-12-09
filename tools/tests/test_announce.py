@@ -25,6 +25,13 @@ ENTRIES = [
 INFO = {A1: (40, 0), A2: (25, 0), A3: (30, 2)}  # attempt -> (size, open goals)
 
 
+class BadgeWordingTests(unittest.TestCase):
+    def test_badges_claim_only_arginf_records(self) -> None:
+        for badge in (announce.FIRST, announce.SHORTEST):
+            with self.subTest(badge=badge):
+                self.assertIn("on arginf", badge)
+
+
 class BodyTests(unittest.TestCase):
     def test_queued_body_says_accepted_and_nothing_about_badges(self) -> None:
         for kind in ledger.KINDS:

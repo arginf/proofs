@@ -26,8 +26,8 @@ FOOTER = (
     "\n\n---\n_arginf bot · checked by Lean's kernel and an axiom audit "
     "([how](https://github.com/arginf/proofs/blob/main/SECURITY.md#how-a-proof-is-trusted))_"
 )
-FIRST = "💡 First proof of this statement"
-SHORTEST = "🎯 Shortest proof so far"
+FIRST = "💡 First proof of this statement on arginf"
+SHORTEST = "🎯 Shortest proof on arginf so far"
 CREDIT = f"+{limits.PROOFS_PER_EARNED} to your daily automatic-merge cap for proofs"
 
 _WHAT = {"statement": "statement", "checkpoint": "checkpoint", "proof": "proof"}
