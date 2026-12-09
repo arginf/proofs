@@ -280,6 +280,15 @@ class PortTests(unittest.TestCase):
         self.assertNotIn("autoImplicit", code)
         self.assertNotIn("linter", code)
 
+    def test_each_module_gets_a_larger_heartbeat_budget_within_our_caps(self) -> None:
+        lines = self.out.code.splitlines()
+        self.assertEqual(lines[0], "section")
+        for name, value in importer.IMPORT_HEARTBEATS.items():
+            with self.subTest(name=name):
+                self.assertIn(f"set_option {name} {value}", lines[1:4])
+                self.assertLessEqual(value, safety.OPTION_CAPS[name])
+        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + self.out.code), [])
+
     def test_open_scopes_are_closed_at_the_end(self) -> None:
         lines = self.out.code.rstrip().splitlines()
         self.assertEqual(lines[-4:], ["end", "end Foo", "end", "end"])  # innermost first

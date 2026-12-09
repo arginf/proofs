@@ -41,6 +41,11 @@ except ImportError:  # pragma: no cover
     from guard import IMPORT_BOT, IMPORT_BRANCH  # type: ignore[no-redef, import-not-found]
 
 MAX_STATEMENTS_PER_PR = 50
+# Section-wide budgets for ported code (10x Lean's defaults, within safety.OPTION_CAPS).
+# Upstream compiled with its own narrow imports; here a carrier sees everything its statement
+# and Mathlib bring in, so instance and simp searches have more to try. Batch 1 of the Lin
+# import timed out at the defaults in two carriers.
+IMPORT_HEARTBEATS = {"maxHeartbeats": 2_000_000, "synthInstance.maxHeartbeats": 200_000}
 MAX_NAME = 300
 MAX_STATEMENT = 20_000  # characters of pretty-printed statement text from the extractor
 # Lean names: dotted components; numeric components appear in private names (`_private.M.0.x`).
@@ -813,7 +818,8 @@ def port_module(module: str, text: str) -> Ported:
             stack.pop()
     closers = [f"end {name}" if name else "end" for name in reversed(stack)]
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-    src_lines = ["section", "", *body.split("\n"), "", *closers, "end"]
+    budget = [f"set_option {k} {v}" for k, v in IMPORT_HEARTBEATS.items()]
+    src_lines = ["section", *budget, "", *body.split("\n"), "", *closers, "end"]
     out_lines: list[str] = []
     rewrites: list[str] = []
     used: set[str] = set()
