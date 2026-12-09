@@ -4,7 +4,7 @@ import json
 import unittest
 from typing import Any
 
-from tools import importer, safety
+from tools import guard, importer, safety
 
 COMMIT = "54c3e27589c55fa18f8679ef01b1e30feb2a9915"
 MATHLIB = "07977d2921637684e9ecdf70fc1927570233637d"
@@ -881,7 +881,7 @@ class IssueTemplateTests(unittest.TestCase):
         self.assertIn('branch="infra/import-$ORIGIN-$((BATCH + 1))"', workflow)
         self.assertIn('-f title="Import $ORIGIN, batch $((BATCH + 1))"', workflow)
         self.assertIn('{ echo "Requested in #$ISSUE. Draft:', workflow)
-        self.assertIn(f"github.event.pull_request.user.login == '{importer.IMPORT_BOT}'", workflow)
+        self.assertIn(f"github.event.pull_request.user.login == '{guard.IMPORT_BOT}'", workflow)
         self.assertIn("python3 -m tools.importer next", workflow)
         src = (root / "tools" / "importer.py").read_text(encoding="utf-8")
         self.assertIn('f"batch {batch + 1} of {len(p.batches)}."', src)
