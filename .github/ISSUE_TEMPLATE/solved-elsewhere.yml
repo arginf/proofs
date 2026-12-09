@@ -26,6 +26,17 @@ body:
         web.archive.org/web/<14 digits>/ snapshot. Live pages (registries, blogs, forums) need a snapshot.
     validations:
       required: true
+  - type: input
+    id: by
+    attributes:
+      label: Who proved it (as the source names them)
+      description: Names exactly as in the paper or proof. We record them as claimed; we don't verify identities or decide who was first.
+  - type: input
+    id: date
+    attributes:
+      label: Date of the evidence
+      description: When the paper, preprint or proof first appeared (YYYY, YYYY-MM or YYYY-MM-DD).
+      placeholder: 2026-11
   - type: textarea
     id: match
     attributes:

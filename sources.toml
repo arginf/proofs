@@ -117,7 +117,7 @@ file = "FormalConjectures/Other/GerstenhaberThreeMatrices.lean"
 line = 61
 copyright = "Copyright 2026 The Formal Conjectures Authors"
 references = ["https://doi.org/10.2307/1970336", "https://arxiv.org/abs/2402.16334"]
-solved = { note = "Yes, by Y.-c. Lin (2026 preprint, not yet peer-reviewed); Formal Conjectures marks it solved and links a Lean proof.", references = ["https://doi.org/10.5281/zenodo.24346423", "https://github.com/google-deepmind/formal-conjectures/blob/bac2f2e7484f4ad64ce293add671dfa4774ba5ac/FormalConjectures/Other/GerstenhaberThreeMatrices.lean#L65"] }
+solved = { note = "Yes. Preprint, not yet peer-reviewed; Formal Conjectures marks it solved and links a Lean proof.", by = ["Y.-c. Lin"], date = "2026", references = ["https://doi.org/10.5281/zenodo.24346423", "https://github.com/google-deepmind/formal-conjectures/blob/bac2f2e7484f4ad64ce293add671dfa4774ba5ac/FormalConjectures/Other/GerstenhaberThreeMatrices.lean#L65"] }
 
 [statements."cf26b7c29694d273d253"]
 title = "Goldbach's conjecture"

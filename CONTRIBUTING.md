@@ -193,6 +193,7 @@ Some statements get answered outside arginf: in a paper, or as a formal proof in
 - **Stable links:** a `doi.org` DOI, an `arxiv.org/abs` page, a GitHub file at a full commit hash, or a dated `web.archive.org/web/<14 digits>/` snapshot. Live pages (registries, blogs, forums) need a snapshot, because they can change or disappear.
 - **Whether it proves exactly our Lean statement:** same answer (yes or no), same hypotheses and quantifiers. If it proves something weaker or different, say so.
 - **Its status:** peer-reviewed, preprint, or formal proof elsewhere.
+- **Who and when, if known:** the authors as the source names them, and the date the evidence first appeared. arginf records these as the source states them. It doesn't verify identities or decide who was first; if sources disagree, the note lists both.
 
 A maintainer checks it and adds the note to `sources.toml` (maintainers only; see `tools/sources.py`). Nobody gets credit for a report: credit comes only from proofs merged here.
 

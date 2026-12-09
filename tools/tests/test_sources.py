@@ -221,9 +221,43 @@ class SolvedTests(unittest.TestCase):
             idx[self.repo.h1]["source"]["solved"],
             {
                 "note": "Proved by Lin (2026), preprint.",
+                "by": [],
+                "date": None,
                 "references": ["https://doi.org/10.5281/zenodo.24346423"],
             },
         )
+
+    def test_solved_by_and_date_are_optional_and_recorded(self) -> None:
+        self.repo.write(
+            ORIGIN + entry(self.repo.h1) + 'solved = { note = "n", by = ["Y.-c. Lin"], '
+            'date = "2026-11", references = ["https://doi.org/10.5281/zenodo.24346423"] }\n'
+        )
+        got, errors = self.repo.load()
+        self.assertEqual(errors, [])
+        c = got.citations[self.repo.h1]
+        assert c.solved is not None
+        self.assertEqual(c.solved.by, ("Y.-c. Lin",))
+        self.assertEqual(c.solved.date, "2026-11")
+        rec = c.record()["solved"]
+        self.assertEqual(rec["by"], ["Y.-c. Lin"])
+        self.assertEqual(rec["date"], "2026-11")
+        self.repo.write(ORIGIN + entry(self.repo.h1) + self.SOLVED + "\n")
+        rec = self.repo.load()[0].citations[self.repo.h1].record()["solved"]
+        self.assertEqual((rec["by"], rec["date"]), ([], None))
+
+    def test_solved_by_and_date_are_checked(self) -> None:
+        refs = 'references = ["https://doi.org/10.1/x"]'
+        for date in ('"2026-13"', '"26"', '"2026-02-30"', '"1500"', "2026", '"2026-1-5"'):
+            with self.subTest(date=date):
+                self.assertError(f'solved = {{ note = "n", date = {date}, {refs} }}', "date")
+        for by in ('"Lin"', "[]", '[""]', '["a\\u202eb"]', '["Lin", "Lin"]', "[3]"):
+            with self.subTest(by=by):
+                self.assertError(f'solved = {{ note = "n", by = {by}, {refs} }}', "by")
+        for date in ('"2026"', '"2026-02"', '"2024-02-29"'):
+            with self.subTest(good=date):
+                solved = f'solved = {{ note = "n", date = {date}, {refs} }}\n'
+                self.repo.write(ORIGIN + entry(self.repo.h1) + solved)
+                self.assertEqual(self.repo.load()[1], [])
 
     def test_solved_is_optional_and_null_when_absent(self) -> None:
         self.repo.write(ORIGIN + entry(self.repo.h1))
@@ -241,17 +275,19 @@ class SolvedTests(unittest.TestCase):
     def test_solved_fields_are_checked(self) -> None:
         self.assertError('solved = "yes"', "solved must be a table")
         self.assertError('solved = { note = "x" }', "missing key 'references'")
-        self.assertError('solved = { references = ["https://doi.org/1"] }', "missing key 'note'")
         self.assertError(
-            'solved = { note = "x", references = ["https://doi.org/1"], by = "me" }',
-            "unknown key 'by'",
+            'solved = { references = ["https://doi.org/10.1/x"] }', "missing key 'note'"
+        )
+        self.assertError(
+            'solved = { note = "x", references = ["https://doi.org/10.1/x"], who = "me" }',
+            "unknown key 'who'",
         )
         self.assertError('solved = { note = "x", references = [] }', "at least one reference")
         self.assertError(
             'solved = { note = "x", references = ["javascript:alert(1)"] }', "reference"
         )
         self.assertError(
-            'solved = { note = "a\\u202eb", references = ["https://doi.org/1"] }', "note"
+            'solved = { note = "a\\u202eb", references = ["https://doi.org/10.1/x"] }', "note"
         )
 
 

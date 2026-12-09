@@ -18,7 +18,8 @@ statement's hash (theorem files can't hold comments, so attribution can't live i
     file = "FormalConjectures/Wikipedia/TwinPrimes.lean"
     line = 31                       # optional
     copyright = "Copyright 2025 The Formal Conjectures Authors"
-    solved = { note = "...", references = ["https://..."] }   # optional: answered elsewhere
+    solved = { note = "...", by = ["..."], date = "2026-11", references = ["https://..."] }
+                                    # optional: answered elsewhere; by/date optional
 
 `solved` marks a statement whose answer is known outside arginf (a paper, a formal proof
 elsewhere). It stays provable here; the site shows the note and links next to it.
@@ -29,6 +30,7 @@ sources under share-alike or all-rights-reserved terms is never copied here: onl
 
 from __future__ import annotations
 
+import datetime
 import re
 import tomllib
 import unicodedata
@@ -73,7 +75,10 @@ _ORIGIN_KEYS = frozenset({"name", "url", "commit", "license", "changes"})
 _ENTRY_REQUIRED = frozenset({"title", "references"})
 _ORIGIN_ONLY = frozenset({"origin", "decl", "file", "line", "copyright"})
 _ENTRY_KEYS = _ENTRY_REQUIRED | _ORIGIN_ONLY | {"solved"}
-_SOLVED_KEYS = frozenset({"note", "references"})
+_SOLVED_REQUIRED = frozenset({"note", "references"})
+_SOLVED_KEYS = _SOLVED_REQUIRED | {"by", "date"}
+MAX_AUTHORS = 30
+_DATE_RE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
 MAX_NOTE = 500
 
 
@@ -93,6 +98,8 @@ class Solved:
 
     note: str
     references: tuple[str, ...]
+    by: tuple[str, ...] = ()  # names as the cited source gives them: claimed, not verified
+    date: str | None = None  # the evidence's own date (YYYY, YYYY-MM or YYYY-MM-DD)
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,7 +138,12 @@ class Citation:
             }
         solved: dict[str, Any] | None = None
         if self.solved is not None:
-            solved = {"note": self.solved.note, "references": list(self.solved.references)}
+            solved = {
+                "note": self.solved.note,
+                "by": list(self.solved.by),
+                "date": self.solved.date,
+                "references": list(self.solved.references),
+            }
         return {
             "title": self.title,
             "references": list(self.references),
@@ -202,15 +214,40 @@ def _parse_solved(where: str, raw: object) -> tuple[Solved | None, list[str]]:
     if not isinstance(raw, dict):
         return None, [f"{where}: solved must be a table with note and references"]
     errors = [f"{where}: unknown key {k!r}" for k in raw if k not in _SOLVED_KEYS]
-    errors += [f"{where}: missing key {k!r}" for k in sorted(_SOLVED_KEYS - raw.keys())]
+    errors += [f"{where}: missing key {k!r}" for k in sorted(_SOLVED_REQUIRED - raw.keys())]
     if errors:
         return None, errors
     if err := _text_error(raw["note"], MAX_NOTE):
         errors.append(f"{where}: note {err}")
     errors += _reference_errors(where, raw["references"], stable=True)
+    by = raw.get("by", [])
+    if not isinstance(by, list) or (("by" in raw) and not by) or len(by) > MAX_AUTHORS:
+        errors.append(f"{where}: by must be a non-empty list of names (at most {MAX_AUTHORS})")
+        by = []
+    for name in by:
+        if err := _text_error(name):
+            errors.append(f"{where}: by {name!r} {err}")
+    if len(set(map(str, by))) != len(by):
+        errors.append(f"{where}: by lists a name twice")
+    date = raw.get("date")
+    if date is not None and (err := _date_error(date)):
+        errors.append(f"{where}: date {err}")
     if errors:
         return None, errors
-    return Solved(raw["note"], tuple(raw["references"])), []
+    return Solved(raw["note"], tuple(raw["references"]), tuple(by), date), []
+
+
+def _date_error(value: object) -> str | None:
+    """YYYY, YYYY-MM or YYYY-MM-DD, a real calendar date from 1600 on."""
+    m = _DATE_RE.match(value) if isinstance(value, str) else None
+    if m is None:
+        return "must be a string YYYY, YYYY-MM or YYYY-MM-DD"
+    y, mo, d = int(m.group(1)), m.group(2), m.group(3)
+    try:
+        datetime.date(y, int(mo or 1), int(d or 1))
+    except ValueError:
+        return "is not a real date"
+    return None if y >= 1600 else "is before 1600"
 
 
 def _parse_origin(key: str, raw: object) -> tuple[Origin | None, list[str]]:
