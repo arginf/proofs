@@ -133,6 +133,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      issues: write # the link comment on the request issue (github-actions[bot])
     env:
       ORIGIN: ${{ needs.request.outputs.origin }}
       BATCH: ${{ inputs.batch || '0' }}
@@ -177,10 +178,10 @@ jobs:
           repositories: proofs
           permission-contents: write
           permission-pull-requests: write
-          permission-issues: write
       - name: Push the branch and open a draft PR
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          COMMENT_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           branch="infra/import-$ORIGIN-$((BATCH + 1))"
@@ -193,5 +194,5 @@ jobs:
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -q "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
           { echo "Requested in #$ISSUE. Draft: a maintainer reviews the items below and the build before marking it ready."; echo; cat "$RUNNER_TEMP/summary.md"; } > "$RUNNER_TEMP/body.md"
           url=$(gh api "repos/$REPO/pulls" -f title="Import $ORIGIN, batch $((BATCH + 1))" -f head="$branch" -f base=main -F draft=true -F body=@"$RUNNER_TEMP/body.md" --jq .html_url)
-          gh api "repos/$REPO/issues/$ISSUE/comments" -f body="Draft PR for batch $((BATCH + 1)): $url" > /dev/null
+          GH_TOKEN="$COMMENT_TOKEN" gh api "repos/$REPO/issues/$ISSUE/comments" -f body="Draft PR for batch $((BATCH + 1)): $url" > /dev/null
 
