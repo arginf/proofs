@@ -145,12 +145,10 @@ def prose_errors(path: Path | str, text: str) -> list[str]:
     return errors
 
 
-def new_theorem(root: Path, prop: str, imports: tuple[str, ...] = ("Mathlib",)) -> str:
+def statement_file(prop: str, imports: tuple[str, ...] = ("Mathlib",)) -> tuple[str, str]:
+    """The hash and Statement.lean text for `prop`, without writing anything."""
     body = f"def statement : Prop :=\n  {prop.strip()}\n"
     h = statement_hash(body)
-    folder = layout.statement_dir(root, h)
-    if folder.exists():
-        raise ToolError(f"{folder} already exists: this statement is already in the repo")
     for imp in imports:
         if not re.fullmatch(r"[A-Za-z_][\w.«»]*", imp):
             raise ToolError(f"bad import {imp!r}")
@@ -161,6 +159,14 @@ def new_theorem(root: Path, prop: str, imports: tuple[str, ...] = ("Mathlib",)) 
     errors = prose_errors("Statement.lean", text)
     if errors:
         raise ToolError("; ".join(errors))
+    return h, text
+
+
+def new_theorem(root: Path, prop: str, imports: tuple[str, ...] = ("Mathlib",)) -> str:
+    h, text = statement_file(prop, imports)
+    folder = layout.statement_dir(root, h)
+    if folder.exists():
+        raise ToolError(f"{folder} already exists: this statement is already in the repo")
     folder.mkdir(parents=True)
     (folder / "Statement.lean").write_text(text, encoding="utf-8")
     return h
@@ -353,8 +359,14 @@ def attempt_text(h: str, a: str, code: str) -> str:
     namespace, after the statement's own import."""
     lines = code.strip().splitlines()
     imports = [ln for ln in lines if ln.startswith("import ")]
-    body = "\n".join(ln for ln in lines if not ln.startswith("import ")).strip()
     ns = _attempt_ns(h, a)
+    # Code may step out of the attempt's namespace and back in (an imported library keeps its
+    # own names): those lines always name this attempt, so sealing renames them too.
+    body = "\n".join(
+        _OWN_NS_LINE_RE.sub(lambda m: f"{m.group(1)} {ns}", ln)
+        for ln in lines
+        if not ln.startswith("import ")
+    ).strip()
     head = "\n".join([f"import {layout.statement_module(h)}", *imports])
     return f"{head}\n\nnamespace {ns}\n\n{body}\n\nend {ns}\n"
 
@@ -365,10 +377,21 @@ def _write_attempt(folder: Path, h: str, a: str, code: str, parent: str | None) 
     (folder / "attempt.toml").write_text(f'parent = "{parent or ""}"\n', encoding="utf-8")
 
 
+# Only the attempt's own namespace lines; the code's own `namespace`/`end` lines are kept (the hash
+# ignores every namespace/end line, so this changes no existing attempt hash).
+_OWN_NS_LINE_RE = re.compile(rf"^(namespace|end) {ROOT_DIR}\.«[0-9a-f]+»\.Attempt_\w+\s*$")
+
+
 def _attempt_code(text: str) -> str:
-    """The code between the namespace lines (what a continuation copies)."""
-    lines = [ln for ln in text.splitlines() if not _NS_LINE_RE.match(ln)]
-    return "\n".join(ln for ln in lines if not ln.startswith("import ")).strip()
+    """The code between the attempt's outer namespace lines (what a continuation copies).
+
+    Only the first `namespace` and the last `end` of the attempt's own namespace are the
+    wrapper; any pair in between belongs to the code."""
+    lines = [ln for ln in text.splitlines() if not ln.startswith("import ")]
+    own = [i for i, ln in enumerate(lines) if _OWN_NS_LINE_RE.match(ln)]
+    if len(own) >= 2:
+        lines = lines[: own[0]] + lines[own[0] + 1 : own[-1]] + lines[own[-1] + 1 :]
+    return "\n".join(lines).strip()
 
 
 def start_attempt(root: Path, h: str, parent: str | None) -> str:

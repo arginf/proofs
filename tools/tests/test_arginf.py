@@ -172,6 +172,39 @@ class AttemptTests(unittest.TestCase):
         self.assertEqual(arginf.check_attempt(folder), [])
         self.assertTrue(arginf.attempt_info(folder)["complete"])
 
+    def test_seal_and_continue_keep_inner_namespaces_and_sections(self) -> None:
+        root = repo()
+        h = arginf.new_theorem(root, "True", imports=("Init",))
+        a = arginf.start_attempt(root, h, None)
+        f = root / layout.attempt_path(h, a)
+        inner = "namespace Foo\nsection\ntheorem t : True := trivial\nend\nend Foo\n"
+        f.write_text(f.read_text().replace("theorem proof", inner + "theorem proof"))
+        f.write_text(f.read_text().replace("by\n  sorry", "Foo.t"))
+        sealed = root / layout.attempt_path(h, arginf.seal_attempt(f.parent))
+        self.assertIn(inner, sealed.read_text())
+        child = arginf.start_attempt(root, h, sealed.parent.name)
+        self.assertIn(inner, (root / layout.attempt_path(h, child)).read_text())
+
+    def test_code_can_step_out_of_the_attempt_namespace_and_sealing_renames_it(self) -> None:
+        root = repo()
+        h = arginf.new_theorem(root, "True", imports=("Init",))
+        a = arginf.start_attempt(root, h, None)
+        f = root / layout.attempt_path(h, a)
+        ns = layout.attempt_namespace(h, a)
+        step = f"end {ns}\ntheorem Lib.t : True := trivial\nnamespace {ns}\n"
+        f.write_text(f.read_text().replace("theorem proof", step + "theorem proof"))
+        f.write_text(f.read_text().replace("by\n  sorry", "@Lib.t"))
+        new = arginf.seal_attempt(f.parent)
+        text = (root / layout.attempt_path(h, new)).read_text()
+        new_ns = layout.attempt_namespace(h, new)
+        self.assertEqual(text.count(f"end {new_ns}"), 2)
+        self.assertEqual(text.count(f"namespace {new_ns}"), 2)
+        self.assertNotIn(ns, text)
+        self.assertEqual(arginf.check_attempt((root / layout.attempt_path(h, new)).parent), [])
+        child = arginf.start_attempt(root, h, new)
+        ctext = (root / layout.attempt_path(h, child)).read_text()
+        self.assertEqual(ctext.count(f"end {layout.attempt_namespace(h, child)}"), 2)
+
     def test_every_complete_attempt_is_a_proof(self) -> None:
         root = repo()
         h = arginf.new_theorem(root, "True", imports=("Init",))
