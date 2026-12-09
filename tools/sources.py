@@ -71,6 +71,7 @@ MAX_REFERENCES = 20
 _ORIGIN_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _REPO_URL_RE = re.compile(r"^https://github\.com/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]+$")
 _COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+LEAN_RE = re.compile(r"^leanprover/lean4:v\d+\.\d+\.\d+(?:-rc\d+)?$")
 _DECL_RE = re.compile(r"^[^\s\"`]{1,300}$")
 _PATH_PART_RE = re.compile(r"^[A-Za-z0-9_.«»-]+$")
 _URL_RE = re.compile(r"^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[/?#][^\s<>\"`]*)?$")
@@ -86,6 +87,7 @@ _STABLE_RES = (
 )
 
 _ORIGIN_KEYS = frozenset({"name", "url", "commit", "license", "changes"})
+_ORIGIN_VERSIONS = frozenset({"lean", "mathlib"})  # optional, together: what upstream builds on
 _ENTRY_REQUIRED = frozenset({"title", "references"})
 _ORIGIN_ONLY = frozenset({"origin", "decl", "file", "line", "copyright"})
 _ENTRY_KEYS = _ENTRY_REQUIRED | _ORIGIN_ONLY | {"solved"}
@@ -106,6 +108,8 @@ class Origin:
     commit: str
     license: str
     changes: str
+    lean: str | None = None  # upstream's toolchain, leanprover/lean4:vX.Y.Z[-rcN]
+    mathlib: str | None = None  # upstream's Mathlib commit
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,6 +151,8 @@ class Citation:
                 "license": self.origin.license,
                 "copyright": self.copyright,
                 "changes": self.origin.changes,
+                "lean": self.origin.lean,
+                "mathlib": self.origin.mathlib,
                 "file": self.file,
                 "decl": self.decl,
                 "line": self.line,
@@ -359,8 +365,12 @@ def _parse_origin(key: str, raw: object) -> tuple[Origin | None, list[str]]:
         return None, [f"{where}: origin keys are lowercase letters, digits and dashes"]
     if not isinstance(raw, dict):
         return None, [f"{where}: must be a table"]
-    errors = [f"{where}: unknown key {k!r}" for k in raw if k not in _ORIGIN_KEYS]
+    errors = [
+        f"{where}: unknown key {k!r}" for k in raw if k not in _ORIGIN_KEYS | _ORIGIN_VERSIONS
+    ]
     errors += [f"{where}: missing key {k!r}" for k in sorted(_ORIGIN_KEYS - raw.keys())]
+    if len(_ORIGIN_VERSIONS & raw.keys()) == 1:
+        errors.append(f"{where}: lean and mathlib go together")
     if errors:
         return None, errors
     if err := _text_error(raw["name"]):
@@ -374,9 +384,17 @@ def _parse_origin(key: str, raw: object) -> tuple[Origin | None, list[str]]:
         errors.append(f"{where}: commit must be a full 40-digit commit hash")
     if err := _license_error(raw["license"]):
         errors.append(f"{where}: {err}")
+    lean, mathlib = raw.get("lean"), raw.get("mathlib")
+    if lean is not None and not (isinstance(lean, str) and LEAN_RE.match(lean)):
+        errors.append(f"{where}: lean must be leanprover/lean4:vX.Y.Z or vX.Y.Z-rcN")
+    if mathlib is not None and not (isinstance(mathlib, str) and _COMMIT_RE.match(mathlib)):
+        errors.append(f"{where}: mathlib must be a full 40-digit commit hash")
     if errors:
         return None, errors
-    return Origin(key, raw["name"], url, raw["commit"], raw["license"], raw["changes"]), []
+    return (
+        Origin(key, raw["name"], url, raw["commit"], raw["license"], raw["changes"], lean, mathlib),
+        [],
+    )
 
 
 def _parse_entry(

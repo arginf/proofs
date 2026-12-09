@@ -355,7 +355,7 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(
             set(src["origin"]),
             {"name", "url", "commit", "license", "copyright", "changes", "file", "decl",
-             "line", "permalink"},
+             "line", "permalink", "lean", "mathlib"},
         )  # fmt: skip
         self.assertEqual(set(src), {"title", "references", "origin", "solved"})
 
@@ -603,3 +603,47 @@ class RepositoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+LEAN = "leanprover/lean4:v4.36.0-rc2"
+MATHLIB = "07977d2921637684e9ecdf70fc1927570233637d"
+
+
+class OriginVersionTests(unittest.TestCase):
+    """An origin may record the Lean and Mathlib it builds on (imported proofs always do)."""
+
+    def setUp(self) -> None:
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def load(self, extra: str) -> tuple[sources.Sources, list[str]]:
+        self.repo.write(ORIGIN + extra + entry(self.repo.h1))
+        return self.repo.load()
+
+    def test_versions_parse_and_show_in_the_record(self) -> None:
+        got, errors = self.load(f'lean = "{LEAN}"\nmathlib = "{MATHLIB}"\n')
+        self.assertEqual(errors, [])
+        o = got.origins["fc"]
+        self.assertEqual((o.lean, o.mathlib), (LEAN, MATHLIB))
+        rec = sources.record(got, self.repo.h1)
+        assert rec is not None
+        self.assertEqual(rec["origin"]["lean"], LEAN)
+        self.assertEqual(rec["origin"]["mathlib"], MATHLIB)
+
+    def test_versions_are_optional_but_come_together(self) -> None:
+        got, errors = self.load("")
+        self.assertEqual(errors, [])
+        self.assertIsNone(got.origins["fc"].lean)
+        for extra in (f'lean = "{LEAN}"\n', f'mathlib = "{MATHLIB}"\n'):
+            with self.subTest(extra=extra):
+                errors = self.load(extra)[1]
+                self.assertTrue(any("lean and mathlib go together" in e for e in errors), errors)
+
+    def test_versions_are_checked_strictly(self) -> None:
+        for extra, key in (
+            (f'lean = "nightly"\nmathlib = "{MATHLIB}"\n', "lean"),
+            (f'lean = "{LEAN}"\nmathlib = "master"\n', "mathlib"),
+        ):
+            with self.subTest(key=key):
+                errors = self.load(extra)[1]
+                self.assertTrue(any(f"{key} must be" in e for e in errors), errors)

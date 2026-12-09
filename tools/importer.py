@@ -11,6 +11,8 @@ build upstream in an isolated job, extract with lean/Extract.lean, open a draft 
   Mathlib-only, directly or after unfolding upstream definitions, and atomic or composed), and
   how upstream modules are grouped into attempt files ("chunks") without import cycles.
 - `port_module`: upstream text to allowlisted attempt code, reporting what needs a person.
+- `render_sources`: the sources.toml entries an import appends (origin with upstream's Lean and
+  Mathlib, a cited `solved` entry per new statement, an `externals` entry per attempt).
 
 Chunks: every module goes into the attempt of its *owner*, the topologically first statement
 module that (transitively) imports it. A chunk then only imports chunks of earlier owners, so
@@ -39,7 +41,6 @@ MAX_NAME = 300
 # Lean names: dotted components; numeric components appear in private names (`_private.M.0.x`).
 _DECL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*(?:\.(?:[A-Za-z_][A-Za-z0-9_'!?]*|\d+))*$")
 _MODULE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*$")
-_LEAN_RE = re.compile(r"^leanprover/lean4:v\d+\.\d+\.\d+(?:-rc\d+)?$")
 _KINDS = frozenset({"theorem", "def", "axiom", "inductive", "ctor", "rec", "opaque", "quot"})
 _PLACEMENTS = frozenset({"direct", "unfolded", "inside"})
 _CLASSES = frozenset({"atomic", "composed", "mixed", "error"})
@@ -92,7 +93,7 @@ def _bad_key(key: str, raw: Mapping[str, Any]) -> str | None:
     if key == "date":
         return sources._date_error(v)
     if key == "lean":
-        return None if isinstance(v, str) and _LEAN_RE.match(v) else "must be a Lean release"
+        return None if isinstance(v, str) and sources.LEAN_RE.match(v) else "must be a Lean release"
     if key == "target":
         ok = isinstance(v, str) and len(v) <= MAX_NAME and bool(_DECL_RE.match(v))
         return None if ok else "must be a declaration name"
@@ -344,6 +345,128 @@ _PRIVATE_RE = re.compile(
     r"([^\s:({\[]+)"
 )
 _ATTRIBUTE_CMD_RE = re.compile(r"^\s*attribute\b")
+
+
+CHANGES = (
+    "Ported by the arginf importer: comments, docstrings and # commands removed; "
+    "@[expose] dropped and public sections made plain sections; set_option kept only within "
+    "arginf's caps; upstream modules grouped into attempt files that import each other."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Placed:
+    """A planned statement once its folders exist: the hashes the sources entries point at."""
+
+    decl: str
+    module: str
+    statement: str  # statement hash (the target's existing one, or the new one)
+    attempt: str  # the sealed attempt holding (or importing) its proof
+    line: int | None = None  # where upstream declares it, if the extractor knows
+    title: str | None = None  # defaults to the declaration name
+
+
+def _toml(v: str) -> str:
+    """A TOML basic string. JSON's escapes are a subset of TOML's, so this can't break out."""
+    return json.dumps(v, ensure_ascii=False)
+
+
+def _toml_list(vs: Sequence[str]) -> str:
+    return "[" + ", ".join(map(_toml, vs)) + "]"
+
+
+def _file(module: str) -> str:
+    return module.replace(".", "/") + ".lean"
+
+
+def _permalink(req: ImportRequest, p: Placed) -> str:
+    anchor = f"#L{p.line}" if p.line is not None else ""
+    return f"{req.repository}/blob/{req.commit}/{_file(p.module)}{anchor}"
+
+
+def solved_note(req: ImportRequest, decl: str) -> str:
+    """Says where the proof lives and what it builds on, even when the port is a checkpoint."""
+    lean = req.lean.removeprefix("leanprover/lean4:")
+    tail = f"as {decl}, which builds there on Lean {lean} with Mathlib {req.mathlib[:12]}."
+    note = f"Proved in {req.name} {tail}"
+    return note if len(note) <= sources.MAX_NOTE else f"Proved upstream {tail}"
+
+
+def render_sources(
+    req: ImportRequest, placed: Sequence[Placed], existing: sources.Sources
+) -> tuple[str, list[str]]:
+    """sources.toml text to append for an import, and what a person must do by hand.
+
+    Adds the origin (with upstream's Lean and Mathlib), a cited `solved` entry for every new
+    statement, and an `externals` entry for every attempt. Never rewrites an existing entry.
+    """
+    out: list[str] = []
+    issues: list[str] = []
+    o = existing.origins.get(req.origin)
+    if o is None:
+        out.append(
+            f"\n[origins.{req.origin}]\n"
+            f"name = {_toml(req.name)}\n"
+            f"url = {_toml(req.repository)}\n"
+            f"commit = {_toml(req.commit)}\n"
+            f"license = {_toml(req.license)}\n"
+            f"changes = {_toml(CHANGES)}\n"
+            f"lean = {_toml(req.lean)}\n"
+            f"mathlib = {_toml(req.mathlib)}\n"
+        )
+    elif (o.url, o.commit, o.license, o.lean, o.mathlib) != (
+        req.repository, req.commit, req.license, req.lean, req.mathlib
+    ):  # fmt: skip
+        issues.append(
+            f"origin {req.origin} already exists with another repository, commit, licence or "
+            "versions: pick a new origin key"
+        )
+    by = _toml_list(req.by)
+    date = f"date = {_toml(req.date)}\n" if req.date is not None else ""
+    for p in placed:
+        if not (layout.HASH_RE.match(p.statement) and layout.HASH_RE.match(p.attempt)):
+            raise ImportPlanError("a placed statement has a malformed statement or attempt hash")
+        if p.line is not None and p.line < 1:
+            raise ImportPlanError("a placed statement has a non-positive line")
+        link = _permalink(req, p)
+        c = existing.citations.get(p.statement)
+        if c is None:
+            line = f"line = {p.line}\n" if p.line is not None else ""
+            solved = (
+                f"solved = {{ note = {_toml(solved_note(req, p.decl))}, by = {by}, "
+                + (f"date = {_toml(req.date)}, " if req.date is not None else "")
+                + f"references = {_toml_list([link])} }}\n"
+            )
+            out.append(
+                f'\n[statements."{p.statement}"]\n'
+                f"title = {_toml(p.title or p.decl)}\n"
+                f"origin = {_toml(req.origin)}\n"
+                f"decl = {_toml(p.decl)}\n"
+                f"file = {_toml(_file(p.module))}\n"
+                f"{line}"
+                f"copyright = {_toml(req.copyright)}\n"
+                f"references = {_toml_list([link])}\n"
+                f"{solved}"
+            )
+        elif c.solved is None:
+            issues.append(
+                f"statement {p.statement} has an entry without solved: add a solved note "
+                f"naming {p.decl} and Lean {req.lean} with Mathlib {req.mathlib}"
+            )
+        if p.attempt in existing.externals:
+            issues.append(f"attempt {p.attempt} is already an external proof")
+            continue
+        out.append(
+            f'\n[externals."{p.attempt}"]\n'
+            f"statement = {_toml(p.statement)}\n"
+            f"by = {by}\n"
+            f"{date}"
+            f"license = {_toml(req.license)}\n"
+            f"copyright = {_toml(req.copyright)}\n"
+            f"references = {_toml_list([link])}\n"
+            f"changes = {_toml(CHANGES)}\n"
+        )
+    return "".join(out), issues
 
 
 @dataclass(frozen=True, slots=True)

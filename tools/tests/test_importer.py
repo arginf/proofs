@@ -293,3 +293,123 @@ class PortTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SourcesTests(unittest.TestCase):
+    """The sources.toml entries an import adds: origin, cited statements, external proofs."""
+
+    def setUp(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        from tools import arginf
+        from tools.tests.test_sources import prove
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.target = arginf.new_theorem(self.root, "∀ n : Nat, n + 0 = n", ("Init",))
+        self.lemma = arginf.new_theorem(self.root, "∀ n : Nat, 0 + n = n", ("Init",))
+        self.a_target = prove(self.root, self.target)
+        self.a_lemma = prove(self.root, self.lemma, "intro n\n  simp")
+        req, _ = importer.parse_request(request(statement=self.target))
+        assert req is not None
+        self.req = req
+        self.placed = (
+            importer.Placed("Lin.lemma_one", "Lin.Basic", self.lemma, self.a_lemma, line=12),
+            importer.Placed(req.target, "Lin.Main", self.target, self.a_target),
+        )
+        self.existing = (
+            '[statements."' + self.target + '"]\n'
+            'title = "Gerstenhaber problem"\n'
+            'references = ["https://en.wikipedia.org/wiki/Gerstenhaber%27s_theorem"]\n'
+            'solved = { note = "Yes.", references = ["https://doi.org/10.5281/zenodo.24346423"] }\n'
+        )
+
+    def render(self, existing: str) -> tuple[str, list[str], Any]:
+        from tools import sources
+
+        (self.root / sources.SOURCES_FILE).write_text(existing, encoding="utf-8")
+        srcs, errors = sources.load(self.root)
+        self.assertEqual(errors, [])
+        text, issues = importer.render_sources(self.req, self.placed, srcs)
+        (self.root / sources.SOURCES_FILE).write_text(existing + text, encoding="utf-8")
+        return text, issues, sources.load(self.root)
+
+    def test_the_rendered_entries_pass_the_sources_checks(self) -> None:
+        _text, issues, (got, errors) = self.render(self.existing)
+        self.assertEqual(issues, [])
+        self.assertEqual(errors, [])
+        o = got.origins["lin-gerstenhaber"]
+        self.assertEqual((o.commit, o.lean, o.mathlib), (COMMIT, self.req.lean, MATHLIB))
+        self.assertEqual(set(got.externals), {self.a_target, self.a_lemma})
+        x = got.externals[self.a_lemma]
+        self.assertEqual((x.statement, x.by, x.license), (self.lemma, ("Yan-cheng Lin",), "MIT"))
+        self.assertEqual(
+            x.references,
+            (f"{self.req.repository}/blob/{COMMIT}/Lin/Basic.lean#L12",),
+        )
+
+    def test_every_new_statement_is_cited_and_marked_solved_with_upstream_versions(self) -> None:
+        _text, _issues, (got, _errors) = self.render(self.existing)
+        c = got.citations[self.lemma]
+        assert c.origin is not None and c.solved is not None
+        self.assertEqual((c.decl, c.file, c.line), ("Lin.lemma_one", "Lin/Basic.lean", 12))
+        self.assertIn("Lin.lemma_one", c.solved.note)
+        self.assertIn("v4.36.0-rc2", c.solved.note)
+        self.assertIn(MATHLIB[:12], c.solved.note)
+        self.assertEqual(c.solved.by, ("Yan-cheng Lin",))
+        self.assertEqual(c.solved.date, "2026-11")
+
+    def test_existing_entries_are_left_alone(self) -> None:
+        text, _issues, (got, _errors) = self.render(self.existing)
+        self.assertNotIn(f'[statements."{self.target}"]', text)
+        self.assertEqual(got.citations[self.target].title, "Gerstenhaber problem")
+
+    def test_an_existing_entry_without_solved_is_reported_for_a_person(self) -> None:
+        bare = self.existing.split("solved =")[0]
+        from tools import sources
+
+        (self.root / sources.SOURCES_FILE).write_text(bare, encoding="utf-8")
+        srcs, _ = sources.load(self.root)
+        _text, issues = importer.render_sources(self.req, self.placed, srcs)
+        self.assertTrue(any(self.target in i and "solved" in i for i in issues), issues)
+
+    def test_a_clashing_origin_is_reported_and_not_rewritten(self) -> None:
+        clash = (
+            "[origins.lin-gerstenhaber]\n"
+            'name = "Other"\n'
+            'url = "https://github.com/someone/else"\n'
+            f'commit = "{COMMIT}"\n'
+            'license = "MIT"\n'
+            'changes = "x"\n'
+        )
+        text, issues, _ = self.render(clash + self.existing)
+        self.assertNotIn("[origins.", text)
+        self.assertTrue(any("origin lin-gerstenhaber" in i for i in issues), issues)
+
+    def test_text_is_escaped_so_names_cannot_inject_toml(self) -> None:
+        req, errors = importer.parse_request(
+            request(statement=self.target, name='Lin "x"\\ = 1', copyright='© "Lin"')
+        )
+        self.assertEqual(errors, [])
+        assert req is not None
+        self.req = req
+        _text, _issues, (got, errors) = self.render(self.existing)
+        self.assertEqual(errors, [])
+        self.assertEqual(got.origins["lin-gerstenhaber"].name, 'Lin "x"\\ = 1')
+
+    def test_malformed_hashes_are_refused(self) -> None:
+        from tools import sources
+
+        bad = (importer.Placed("X.y", "X", '"]\n[x', self.a_lemma),)
+        with self.assertRaises(importer.ImportPlanError):
+            importer.render_sources(self.req, bad, sources.Sources())
+
+    def test_a_long_name_falls_back_to_a_short_note(self) -> None:
+        req, errors = importer.parse_request(request(name="N" * 200))
+        self.assertEqual(errors, [])
+        assert req is not None
+        note = importer.solved_note(req, "D" * 300)
+        self.assertLessEqual(len(note), 500)
+        self.assertIn("v4.36.0-rc2", note)
