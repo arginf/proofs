@@ -14,8 +14,8 @@ prints one JSON line per constant in the target's closure over upstream constant
 `tools/importer.py`, `Decl`). Theorems get `as`: `direct` (the type mentions only Lean, Mathlib
 and the other base libraries), `unfolded` (it does after delta-expanding upstream definitions,
 below `UNFOLD_CAP` nodes) or `inside`; the first two also get `class` and, when it reprints,
-`statement`: the type pretty-printed with full names, binder types, numeral types and proofs,
-on one line. Universe parameters are specialised to 0, as seeded statements are.
+`statement`: the type pretty-printed with full names, binder types, numeral types and proofs
+on one line, kept only if it elaborates back to a definitionally equal term here. Universe parameters are specialised to 0, as seeded statements are.
 
 This runs in the import workflow's untrusted job: everything it prints is checked again by
 `tools/importer.py` (`parse_extract`, `statement_ok`) and by CI on the draft PR.
@@ -62,7 +62,7 @@ def classOf (ty : Expr) : MetaM String := do
     return c
   catch _ => return "error"
 
-/-- Printing options for statement text (set once, on the context `main` builds). -/
+/-- Printing options for statement text. -/
 def ppOptions : Options :=
   ({} : Options)
     |>.setBool `pp.fullNames true
@@ -72,16 +72,41 @@ def ppOptions : Options :=
     |>.setBool `pp.proofs true
     |>.setBool `pp.deepTerms true
 
-/-- The type as statement text, or none when the printout could not be read back as the same
-term (elided parts, inaccessible names, metavariables). -/
+/-- Run `x` with these options and a heartbeat budget, on the current environment. -/
+def withOpts {α : Type} (o : Options) (x : MetaM α) : MetaM α := do
+  let env ← getEnv
+  let ctx : Core.Context :=
+    { fileName := "<extract>", fileMap := default, maxHeartbeats := 200000000, options := o }
+  let (a, _) ← (x.run' {} {}).toIO ctx { env }
+  return a
+
+/-- Whether `s` elaborates, on its own with nothing opened (as a Statement.lean body), to a term
+definitionally equal to `ty`. -/
+def roundTrips (s : String) (ty : Expr) : MetaM Bool := do
+  match Parser.runParserCategory (← getEnv) `term s with
+  | .error _ => return false
+  | .ok stx =>
+    try
+      let e ← Elab.Term.TermElabM.run' do
+        let e ← Elab.Term.elabTerm stx (some (mkSort Level.zero))
+        Elab.Term.synthesizeSyntheticMVarsNoPostponing
+        instantiateMVars e
+      if e.hasMVar || e.hasSorry || e.hasFVar then return false
+      isDefEq e ty
+    catch _ => return false
+
+/-- The type as statement text: the first printing (plain, then with the round-trip analyzer,
+then fully explicit) that is one clean line and elaborates back to the same term. -/
 def statementText (ty : Expr) : MetaM (Option String) := do
   if ty.hasLevelParam || ty.hasMVar || ty.hasFVar then return none
-  let fmt ← try some <$> ppExpr ty catch _ => pure none
-  let some fmt := fmt | return none
-  let s := (fmt.pretty 1000000).replace "\n" " "
   let bad := ["✝", "⋯", "?", "sorry", "_hyg", "\"", "`", "--", "/-"]
-  if bad.any (fun b => (s.splitOn b).length > 1) then return none
-  return some s
+  for o in [ppOptions, ppOptions.setBool `pp.analyze true, ppOptions.setBool `pp.explicit true] do
+    let fmt ← try some <$> withOpts o (ppExpr ty) catch _ => pure none
+    let some fmt := fmt | continue
+    let s := (fmt.pretty 1000000).replace "\n" " "
+    if s.length > 20000 || bad.any (fun b => (s.splitOn b).length > 1) then continue
+    if ← withOpts {} (roundTrips s ty) then return some s
+  return none
 
 def kindOf : ConstantInfo → String
   | .thmInfo _ => "theorem" | .defnInfo _ => "def" | .axiomInfo _ => "axiom"
@@ -164,9 +189,7 @@ def main (args : List String) : IO UInt32 := do
   IO.FS.writeFile modsOut (String.intercalate "\n" (mods.toList.map toString) ++ "\n")
   let imports := mods.map fun m => ({ module := m, importAll := true } : Import)
   let env ← importModules imports {} (trustLevel := 1024)
-  let ctx : Core.Context :=
-    { fileName := "<extract>", fileMap := default, maxHeartbeats := 0,
-      options := ArginfImport.ppOptions }
+  let ctx : Core.Context := { fileName := "<extract>", fileMap := default, maxHeartbeats := 0 }
   let st : Core.State := { env }
   try
     let ((), _) ← ((ArginfImport.run target.toName).run' {} {}).toIO ctx st

@@ -606,7 +606,10 @@ class MaterializeTests(unittest.TestCase):
 
         carrier = layout.attempt_module(a.statement, a.attempt)
         self.assertIn(f"import {carrier}", self.attempt(b))
-        self.assertIn(f"open {layout.attempt_namespace(a.statement, a.attempt)}", self.attempt(b))
+        ns = layout.attempt_namespace(a.statement, a.attempt)
+        self.assertIn(f"end {ns}\n\nsection", self.attempt(a))  # upstream code keeps its names
+        self.assertIn(f"namespace {ns}\n\ntheorem proof", self.attempt(a))
+        self.assertNotIn("open ", self.attempt(b))
         stmt = (layout.statement_dir(self.root, a.statement) / "Statement.lean").read_text()
         self.assertIn("∀ n : Nat, 0 + n = n", stmt)
 
@@ -631,7 +634,9 @@ class MaterializeTests(unittest.TestCase):
         text = self.attempt(thin)
         self.assertIn("theorem proof", text)
         self.assertNotIn("theorem lemB2", text)  # its code lives in B's carrier
-        self.assertIn(f"Attempt_{b.attempt}", text)
+        from tools import layout
+
+        self.assertIn(layout.attempt_module(b.statement, b.attempt), text)
         self.assertEqual(target.statement, self.target)  # the existing statement
         self.assertIn("theorem target", self.attempt(target))
         self.assertIn("theorem inner", self.attempt(target))  # C rides in the target's chunk

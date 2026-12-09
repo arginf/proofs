@@ -611,21 +611,24 @@ def _layout_files(
             if text is None:  # pragma: no cover - plan() only chooses decls with text
                 raise ImportPlanError("a planned statement has no statement text")
             h, stext = arginf.statement_file(text)
+        proof = f"theorem proof : {layout.statement_namespace(h)}.statement := @{s.decl}"
         if s.carries_chunk is not None:
             c = chunks[s.carries_chunk]
             deps = [carrier[o] for o in c.imports]
             missing = [m for m in c.modules if m not in ported]
             if missing:
                 raise ImportPlanError("a chunk module has no ported text")
+            # Upstream code keeps its own names: it steps out of the attempt's namespace, so its
+            # namespace-relative references resolve across chunks exactly as they did upstream.
+            # The name after `end`/`namespace` is a placeholder: attempt_text writes the real one.
+            ns = layout.attempt_namespace(h, "0")
             body = "\n\n".join(ported[m].code.strip() for m in c.modules)
+            parts = [f"end {ns}", body, f"namespace {ns}", proof]
         else:
             deps = [carrier[s.chunk]]
-            body = ""
+            parts = [proof]
         imports = [f"import {layout.attempt_module(*x)}" for x in deps]
-        opens = [f"open {layout.attempt_namespace(*x)}" for x in deps]
-        proof = f"theorem proof : {layout.statement_namespace(h)}.statement := @{s.decl}"
-        parts = ["\n".join(opens), body, proof]
-        code = "\n".join(imports + ["", "\n\n".join(p for p in parts if p)]).strip()
+        code = "\n".join(imports + ["", "\n\n".join(parts)]).strip()
         a = arginf.attempt_hash(code, None)
         if s.carries_chunk is not None:
             carrier[s.carries_chunk] = (h, a)
