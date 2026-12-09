@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["ebf14122c3025e817ec9","open","∀ m ≥ 2, ∀ n ≥ 2, ∃ i j : ℕ, (ArithmeticFunction.sigma 1)^[i] m = (ArithmeticFunction.sigma 1)^[j] n",0,0,[],[],0,0,"800c0a0327"]]}
