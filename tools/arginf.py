@@ -31,12 +31,13 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import layout, limits, proof_lint, safety
+    from tools import layout, limits, proof_lint, safety, sources
 except ImportError:  # pragma: no cover
     import layout  # type: ignore[no-redef, import-not-found]
     import limits  # type: ignore[no-redef, import-not-found]
     import proof_lint  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
+    import sources  # type: ignore[no-redef, import-not-found]
 
 ROOT_DIR = layout.ROOT_DIR
 HASH_LEN = layout.HASH_LEN
@@ -589,12 +590,17 @@ def _attempt_tree(folder: Path) -> list[dict[str, Any]]:
 
 
 def statement_record(
-    root: Path, h: str, curation: dict[str, list[str]] | None = None
+    root: Path,
+    h: str,
+    curation: dict[str, list[str]] | None = None,
+    srcs: sources.Sources | None = None,
 ) -> dict[str, Any]:
     """One statement as the index and the published data show it (dependents left empty)."""
     folder = layout.statement_dir(root, h)
     if curation is None:
         curation, _ = load_curation(root)
+    if srcs is None:
+        srcs, _ = sources.load(root)
     errors = check_folder(folder)
     stmt_text = (folder / "Statement.lean").read_text(encoding="utf-8")
     tree = _attempt_tree(folder)
@@ -612,14 +618,16 @@ def statement_record(
         "valid": not errors,
         "featured": h in curation["featured"],
         "example": h in curation["examples"],
+        "source": sources.record(srcs, h),
         "attempts": tree,
     }
 
 
 def build_index(root: Path) -> dict[str, Any]:
     curation, _ = load_curation(root)
+    srcs, _ = sources.load(root)
     entries = {
-        p.name: statement_record(root, p.name, curation)
+        p.name: statement_record(root, p.name, curation, srcs)
         for p in layout.statement_dirs(root)
         if HASH_RE.match(p.name)
     }
@@ -639,7 +647,7 @@ def _limits_errors(root: Path) -> list[str]:
 
 def check_all(root: Path) -> list[str]:
     """Every folder and attempt, as CI checks a PR. main runs this before building."""
-    errors: list[str] = _limits_errors(root)
+    errors: list[str] = _limits_errors(root) + sources.load(root)[1]
     shape = layout.shape_errors(root)
     if shape:
         return errors + shape  # contents are only checked once every folder is in its shard
@@ -713,6 +721,8 @@ def branch_errors(root: Path, changed: list[str], branch: str) -> list[str]:
         errors += load_curation(root)[1]
     if any(c == limits.LIMITS_FILE for c in changed):
         errors += _limits_errors(root)
+    if any(c == sources.SOURCES_FILE for c in changed):
+        errors += sources.load(root)[1]
     return list(dict.fromkeys(errors))
 
 

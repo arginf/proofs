@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeAlias
 
-from tools import areas, arginf, data, incremental, layout, ledger, provenance, readings
+from tools import areas, arginf, data, incremental, layout, ledger, provenance, readings, sources
 
 MIN_GAP_SECONDS = 360  # Pages builds from the branch: at most 10 builds an hour
 RETIRED = "meta/retired.json"
@@ -40,6 +40,8 @@ HISTORY_KEEP_SECONDS = 120 * 24 * 3600
 
 Runner: TypeAlias = Callable[[list[str], Path], str]
 RecordFn: TypeAlias = Callable[..., dict[str, Any]]
+# A change to one of these can change every statement's record.
+FULL_REBUILD_FILES = frozenset({arginf.CURATION_FILE, sources.SOURCES_FILE})
 ProvenanceFn: TypeAlias = Callable[[str, list[str]], dict[str, dict[str, Any]]]
 
 
@@ -227,10 +229,16 @@ def build(
     full = (
         prev.manifest is None
         or changed is None
-        or "curation.toml" in changed
+        or any(f in FULL_REBUILD_FILES for f in changed)
         or bool(incremental.plan(changed).full)
     )
     curation, _ = arginf.load_curation(root)
+    if record_fn is arginf.statement_record:  # parse sources.toml once, not once per statement
+        srcs, _ = sources.load(root)
+
+        def record_fn(r: Path, h: str, c: Any) -> dict[str, Any]:
+            return arginf.statement_record(r, h, c, srcs)
+
     prov_fn = provenance_fn or default_provenance(root)
 
     # Which statements to rebuild, and their records.

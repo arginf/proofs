@@ -1,0 +1,284 @@
+"""Where seeded statements come from: citations and licences (Python 3.11+, stdlib only).
+
+sources.toml lives outside Theorems/, so only a maintainer can change it, and it never touches a
+statement's hash (theorem files can't hold comments, so attribution can't live in them).
+
+    [origins.<key>]                 # a repository whose Lean text a statement was adapted from
+    name = "Formal Conjectures"
+    url = "https://github.com/<owner>/<repo>"
+    commit = "<40 hex>"             # the pinned revision the text was taken from
+    license = "Apache-2.0"          # SPDX id; must be in IMPORTABLE_LICENSES
+    changes = "..."                 # what was changed (Apache-2.0 section 4(b))
+
+    [statements."<hash>"]
+    title = "Twin prime conjecture"
+    references = ["https://..."]    # the mathematical sources: cited, never copied
+    origin = "<key>"                # optional; with it, decl, file and copyright are required
+    decl = "TwinPrimes.twin_primes"
+    file = "FormalConjectures/Wikipedia/TwinPrimes.lean"
+    line = 31                       # optional
+    copyright = "Copyright 2025 The Formal Conjectures Authors"
+
+A statement without `origin` is our own formalization of the cited references. Prose from
+sources under share-alike or all-rights-reserved terms is never copied here: only links.
+"""
+
+from __future__ import annotations
+
+import re
+import tomllib
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
+    from tools import layout
+except ImportError:  # pragma: no cover
+    import layout  # type: ignore[no-redef, import-not-found]
+
+SOURCES_FILE = "sources.toml"
+
+# Licences whose text can be copied into this Apache-2.0 repository with attribution.
+# Share-alike (CC-BY-SA, GPL) and unlicensed text is refused: cite it in `references` instead.
+IMPORTABLE_LICENSES = frozenset(
+    {"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "CC-BY-4.0"}
+)
+
+MAX_TEXT = 200
+MAX_CHANGES = 1000
+MAX_REFERENCES = 20
+_ORIGIN_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_REPO_URL_RE = re.compile(r"^https://github\.com/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]+$")
+_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+_DECL_RE = re.compile(r"^[^\s\"`]{1,300}$")
+_PATH_PART_RE = re.compile(r"^[A-Za-z0-9_.«»-]+$")
+_URL_RE = re.compile(r"^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[/?#][^\s<>\"`]*)?$")
+
+_ORIGIN_KEYS = frozenset({"name", "url", "commit", "license", "changes"})
+_ENTRY_REQUIRED = frozenset({"title", "references"})
+_ORIGIN_ONLY = frozenset({"origin", "decl", "file", "line", "copyright"})
+_ENTRY_KEYS = _ENTRY_REQUIRED | _ORIGIN_ONLY
+
+
+@dataclass(frozen=True, slots=True)
+class Origin:
+    key: str
+    name: str
+    url: str
+    commit: str
+    license: str
+    changes: str
+
+
+@dataclass(frozen=True, slots=True)
+class Citation:
+    hash: str
+    title: str
+    references: tuple[str, ...]
+    origin: Origin | None = None
+    decl: str | None = None
+    file: str | None = None
+    line: int | None = None
+    copyright: str | None = None
+
+    def permalink(self) -> str | None:
+        if self.origin is None or self.file is None:
+            return None
+        anchor = f"#L{self.line}" if self.line is not None else ""
+        return f"{self.origin.url}/blob/{self.origin.commit}/{self.file}{anchor}"
+
+    def record(self) -> dict[str, Any]:
+        """The citation as index.json and the published detail files show it."""
+        origin: dict[str, Any] | None = None
+        if self.origin is not None:
+            origin = {
+                "name": self.origin.name,
+                "url": self.origin.url,
+                "commit": self.origin.commit,
+                "license": self.origin.license,
+                "copyright": self.copyright,
+                "changes": self.origin.changes,
+                "file": self.file,
+                "decl": self.decl,
+                "line": self.line,
+                "permalink": self.permalink(),
+            }
+        return {"title": self.title, "references": list(self.references), "origin": origin}
+
+
+@dataclass(frozen=True, slots=True)
+class Sources:
+    origins: dict[str, Origin] = field(default_factory=dict)
+    citations: dict[str, Citation] = field(default_factory=dict)
+
+
+def _text_error(value: object, limit: int = MAX_TEXT) -> str | None:
+    """Plain one-line text: no control, format (bidi, zero-width) or surrogate characters."""
+    if not isinstance(value, str):
+        return "must be a string"
+    if not value.strip():
+        return "must not be empty"
+    if len(value) > limit:
+        return f"must be at most {limit} characters"
+    if any(unicodedata.category(ch) in {"Cc", "Cf", "Cs", "Co", "Cn"} for ch in value):
+        return "must not contain control or invisible characters"
+    return None
+
+
+def _path_error(value: object) -> str | None:
+    if not isinstance(value, str) or not value.endswith(".lean") or len(value) > 300:
+        return "must be a relative path to a .lean file"
+    parts = value.split("/")
+    if any(p in {"", ".", ".."} or not _PATH_PART_RE.match(p) for p in parts):
+        return "must be a relative path to a .lean file"
+    return None
+
+
+def _url_error(value: object) -> str | None:
+    if not isinstance(value, str) or len(value) > 500 or not _URL_RE.match(value):
+        return "must be an https:// URL"
+    return None
+
+
+def _parse_origin(key: str, raw: object) -> tuple[Origin | None, list[str]]:
+    where = f"{SOURCES_FILE}: origins.{key}"
+    if not _ORIGIN_KEY_RE.match(key):
+        return None, [f"{where}: origin keys are lowercase letters, digits and dashes"]
+    if not isinstance(raw, dict):
+        return None, [f"{where}: must be a table"]
+    errors = [f"{where}: unknown key {k!r}" for k in raw if k not in _ORIGIN_KEYS]
+    errors += [f"{where}: missing key {k!r}" for k in sorted(_ORIGIN_KEYS - raw.keys())]
+    if errors:
+        return None, errors
+    if err := _text_error(raw["name"]):
+        errors.append(f"{where}: name {err}")
+    if err := _text_error(raw["changes"], MAX_CHANGES):
+        errors.append(f"{where}: changes {err}")
+    url = raw["url"]
+    if not isinstance(url, str) or not _REPO_URL_RE.match(url) or ".." in url:
+        errors.append(f"{where}: url must be https://github.com/<owner>/<repo>")
+    if not isinstance(raw["commit"], str) or not _COMMIT_RE.match(raw["commit"]):
+        errors.append(f"{where}: commit must be a full 40-digit commit hash")
+    if raw["license"] not in IMPORTABLE_LICENSES:
+        errors.append(
+            f"{where}: license {raw['license']!r} does not allow importing its text; "
+            f"use one of {sorted(IMPORTABLE_LICENSES)} or cite it in references instead"
+        )
+    if errors:
+        return None, errors
+    return Origin(key, raw["name"], url, raw["commit"], raw["license"], raw["changes"]), []
+
+
+def _parse_entry(
+    root: Path, h: str, raw: object, origins: dict[str, Origin]
+) -> tuple[Citation | None, list[str]]:
+    where = f"{SOURCES_FILE}: statements.{h}"
+    if not layout.HASH_RE.match(h):
+        return None, [f"{where}: not a statement hash"]
+    if not layout.statement_dir(root, h).is_dir():
+        return None, [f"{where}: no statement folder for this hash"]
+    if not isinstance(raw, dict):
+        return None, [f"{where}: must be a table"]
+    errors = [f"{where}: unknown key {k!r}" for k in raw if k not in _ENTRY_KEYS]
+    errors += [f"{where}: missing key {k!r}" for k in sorted(_ENTRY_REQUIRED - raw.keys())]
+    has_origin = "origin" in raw
+    if has_origin:
+        need = sorted(_ORIGIN_ONLY - {"line"} - raw.keys())
+        errors += [f"{where}: missing key {k!r}" for k in need]
+    else:
+        extra = sorted(_ORIGIN_ONLY & raw.keys())
+        errors += [f"{where}: {k!r} is allowed only with origin" for k in extra]
+    if errors:
+        return None, errors
+
+    if err := _text_error(raw["title"]):
+        errors.append(f"{where}: title {err}")
+    refs = raw["references"]
+    if not isinstance(refs, list):
+        errors.append(f"{where}: references must be a list of https:// URLs")
+        refs = []
+    elif not refs:
+        errors.append(f"{where}: needs at least one reference")
+    elif len(refs) > MAX_REFERENCES:
+        errors.append(f"{where}: at most {MAX_REFERENCES} references")
+    for r in refs:
+        if err := _url_error(r):
+            errors.append(f"{where}: reference {r!r} {err}")
+
+    origin: Origin | None = None
+    line: int | None = None
+    if has_origin:
+        origin = origins.get(raw["origin"]) if isinstance(raw["origin"], str) else None
+        if origin is None:
+            errors.append(f"{where}: unknown origin {raw['origin']!r}")
+        if not isinstance(raw["decl"], str) or not _DECL_RE.match(raw["decl"]):
+            errors.append(f"{where}: decl must be a Lean declaration name")
+        if err := _path_error(raw["file"]):
+            errors.append(f"{where}: file {err}")
+        if err := _text_error(raw["copyright"]):
+            errors.append(f"{where}: copyright {err}")
+        if "line" in raw:
+            v = raw["line"]
+            if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+                errors.append(f"{where}: line must be a positive integer")
+            else:
+                line = v
+    if errors:
+        return None, errors
+    return (
+        Citation(
+            hash=h,
+            title=raw["title"],
+            references=tuple(refs),
+            origin=origin,
+            decl=raw.get("decl"),
+            file=raw.get("file"),
+            line=line,
+            copyright=raw.get("copyright"),
+        ),
+        [],
+    )
+
+
+def parse(root: Path, text: str) -> tuple[Sources, list[str]]:
+    """Valid citations keyed by statement hash, and every problem found."""
+    try:
+        raw: dict[str, Any] = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as err:
+        return Sources(), [f"{SOURCES_FILE}: {err}"]
+    tables = {"origins", "statements"}
+    errors = [f"{SOURCES_FILE}: unknown table {k!r}" for k in raw if k not in tables]
+    origins: dict[str, Origin] = {}
+    raw_origins = raw.get("origins", {})
+    if not isinstance(raw_origins, dict):
+        errors.append(f"{SOURCES_FILE}: origins must be a table")
+        raw_origins = {}
+    for key, value in raw_origins.items():
+        o, errs = _parse_origin(key, value)
+        errors += errs
+        if o is not None:
+            origins[key] = o
+    citations: dict[str, Citation] = {}
+    raw_statements = raw.get("statements", {})
+    if not isinstance(raw_statements, dict):
+        errors.append(f"{SOURCES_FILE}: statements must be a table")
+        raw_statements = {}
+    for h, value in raw_statements.items():
+        c, errs = _parse_entry(root, h, value, origins)
+        errors += errs
+        if c is not None:
+            citations[h] = c
+    return Sources(origins, citations), errors
+
+
+def load(root: Path) -> tuple[Sources, list[str]]:
+    path = root / SOURCES_FILE
+    if not path.is_file():
+        return Sources(), []
+    return parse(root, path.read_text(encoding="utf-8"))
+
+
+def record(srcs: Sources, h: str) -> dict[str, Any] | None:
+    c = srcs.citations.get(h)
+    return c.record() if c is not None else None

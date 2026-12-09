@@ -1,0 +1,218 @@
+# Where seeded statements come from (maintainer-only; schema and checks in tools/sources.py).
+# Theorem files can't hold comments, so attribution lives here and on each statement's page.
+# Only Lean text under a licence in sources.IMPORTABLE_LICENSES is ever copied; the
+# mathematical sources in `references` are cited by link, never quoted.
+
+[origins.formal-conjectures]
+name = "Formal Conjectures"
+url = "https://github.com/google-deepmind/formal-conjectures"
+commit = "9097e2f90e66d2f6244209cb1c07f7120d17ec53"
+license = "Apache-2.0"
+changes = "Adapted by the arginf contributors: restated as `def statement : Prop` in arginf's statement format; attributes, docstrings and comments removed; `open` and local notation replaced by fully qualified names; theorem hypotheses written as `∀`/`→`; small local definitions inlined; universe-polymorphic `Type*` specialised to `Type`."
+
+[statements."85d332a959d201dbb925"]
+title = "Andrica's conjecture"
+origin = "formal-conjectures"
+decl = "Andrica.andrica_conjecture"
+file = "FormalConjectures/Wikipedia/Andrica.lean"
+line = 38
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Andrica%27s_conjecture"]
+
+[statements."8b7b1038c2d50e2cba7b"]
+title = "Antihydra (Beaver Math Olympiad problem 2)"
+origin = "formal-conjectures"
+decl = "BeaverMathOlympiad.beaver_math_olympiad_problem_2_antihydra"
+file = "FormalConjectures/Other/BeaverMathOlympiad.lean"
+line = 98
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://bbchallenge.org/antihydra", "https://wiki.bbchallenge.org/wiki/Antihydra"]
+
+[statements."d17ecc2123bfdc6c5bd8"]
+title = "Collatz conjecture"
+origin = "formal-conjectures"
+decl = "CollatzConjecture.collatz_conjecture"
+file = "FormalConjectures/Wikipedia/CollatzConjecture.lean"
+line = 53
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Collatz_conjecture", "https://www.erdosproblems.com/1135"]
+
+[statements."a58b98da6ac01b9db0e5"]
+title = "Erdős Problem 203"
+origin = "formal-conjectures"
+decl = "Erdos203.erdos_203"
+file = "FormalConjectures/ErdosProblems/203.lean"
+line = 35
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/203"]
+
+[statements."ba44bb268b77e85244cf"]
+title = "Erdős Problem 251"
+origin = "formal-conjectures"
+decl = "Erdos251.erdos_251"
+file = "FormalConjectures/ErdosProblems/251.lean"
+line = 34
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/251"]
+
+[statements."2910266cd3128a5ff8c7"]
+title = "Erdős Problem 349 (even floors of (3/2)^n)"
+origin = "formal-conjectures"
+decl = "Erdos349.erdos_349.variants.floor_3_halves_even"
+file = "FormalConjectures/ErdosProblems/349.lean"
+line = 90
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/349"]
+
+[statements."34551793ab5302951a51"]
+title = "Erdős Problem 376"
+origin = "formal-conjectures"
+decl = "Erdos376.erdos_376"
+file = "FormalConjectures/ErdosProblems/376.lean"
+line = 34
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/376"]
+
+[statements."f058167ebfc273ce0d71"]
+title = "Erdős Problem 396"
+origin = "formal-conjectures"
+decl = "Erdos396.erdos_396"
+file = "FormalConjectures/ErdosProblems/396.lean"
+line = 37
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/396"]
+
+[statements."ebf14122c3025e817ec9"]
+title = "Erdős Problem 412"
+origin = "formal-conjectures"
+decl = "Erdos412.erdos_412"
+file = "FormalConjectures/ErdosProblems/412.lean"
+line = 39
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/412"]
+
+[statements."2dd256eb94b5e4d1c4be"]
+title = "Erdős Problem 68"
+origin = "formal-conjectures"
+decl = "Erdos68.erdos_68"
+file = "FormalConjectures/ErdosProblems/68.lean"
+line = 36
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/68"]
+
+[statements."2e63aa114c09bcd7b395"]
+title = "Erdős Problem 828"
+origin = "formal-conjectures"
+decl = "Erdos828.erdos_828"
+file = "FormalConjectures/ErdosProblems/828.lean"
+line = 37
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://www.erdosproblems.com/828"]
+
+[statements."13e0458e0e6e321565c9"]
+title = "Gerstenhaber problem for three commuting matrices"
+origin = "formal-conjectures"
+decl = "Gerstenhaber.finrank_adjoin_triple_le"
+file = "FormalConjectures/Other/GerstenhaberThreeMatrices.lean"
+line = 61
+copyright = "Copyright 2026 The Formal Conjectures Authors"
+references = ["https://doi.org/10.2307/1970336", "https://arxiv.org/abs/2402.16334"]
+
+[statements."cf26b7c29694d273d253"]
+title = "Goldbach's conjecture"
+origin = "formal-conjectures"
+decl = "GoldbachConjecture.goldbach"
+file = "FormalConjectures/Wikipedia/GoldbachConjecture.lean"
+line = 36
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Goldbach%27s_conjecture", "https://en.wikipedia.org/wiki/Landau%27s_problems"]
+
+[statements."4581b66ec4b99cabfbda"]
+title = "Green's Open Problem 64"
+origin = "formal-conjectures"
+decl = "Green64.green_64"
+file = "FormalConjectures/GreensOpenProblems/64.lean"
+line = 42
+copyright = "Copyright 2026 The Formal Conjectures Authors"
+references = ["https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.64"]
+
+[statements."8d688630d329d6f57df5"]
+title = "Irrationality of e + π"
+origin = "formal-conjectures"
+decl = "Irrational.irrational_e_plus_pi"
+file = "FormalConjectures/Wikipedia/Irrational.lean"
+line = 50
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Irrational_number#Open_questions"]
+
+[statements."d6074a57f39d734fddef"]
+title = "Kourovka Notebook 20.51"
+origin = "formal-conjectures"
+decl = "Kourovka.«20.51».kourovka_20_51"
+file = "FormalConjectures/Kourovka/20_51.lean"
+line = 37
+copyright = "Copyright 2026 The Formal Conjectures Authors"
+references = ["https://arxiv.org/abs/1401.0300"]
+
+[statements."476e9f9683aea5bfc15b"]
+title = "Kourovka Notebook 8.8(b)"
+origin = "formal-conjectures"
+decl = "Kourovka.«8.8».kourovka_8_8b"
+file = "FormalConjectures/Kourovka/8_8.lean"
+line = 56
+copyright = "Copyright 2026 The Formal Conjectures Authors"
+references = ["https://arxiv.org/abs/1401.0300"]
+
+[statements."cfc49530c15f94bc8703"]
+title = "Legendre's conjecture"
+origin = "formal-conjectures"
+decl = "LegendreConjecture.legendre_conjecture"
+file = "FormalConjectures/Wikipedia/LegendreConjecture.lean"
+line = 38
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Legendre%27s_conjecture", "https://en.wikipedia.org/wiki/Landau%27s_problems"]
+
+[statements."20749dd8edd46aacd3af"]
+title = "Lemoine's conjecture"
+origin = "formal-conjectures"
+decl = "Lemoine.lemoine_conjecture"
+file = "FormalConjectures/Wikipedia/Lemoine.lean"
+line = 39
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Lemoine%27s_conjecture"]
+
+[statements."96b5f1a09263e452f6cf"]
+title = "MathOverflow 17560: if 2^x and 3^x are integers, is x?"
+origin = "formal-conjectures"
+decl = "Mathoverflow17560.mathoverflow_17560"
+file = "FormalConjectures/Mathoverflow/17560.lean"
+line = 35
+copyright = "Copyright 2026 The Formal Conjectures Authors"
+references = ["https://mathoverflow.net/questions/17560"]
+
+[statements."475509322f6e1f7edfec"]
+title = "Odd perfect number conjecture"
+origin = "formal-conjectures"
+decl = "PerfectNumbers.odd_perfect_number_conjecture"
+file = "FormalConjectures/Wikipedia/PerfectNumbers.lean"
+line = 83
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Perfect_number#Odd_perfect_numbers"]
+
+[statements."25b76b37b428c82b0243"]
+title = "Oppermann's conjecture"
+origin = "formal-conjectures"
+decl = "Oppermann.oppermann_conjecture"
+file = "FormalConjectures/Wikipedia/Oppermann.lean"
+line = 38
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Oppermann%27s_conjecture"]
+
+[statements."7cf927267af4f4bbc032"]
+title = "Twin prime conjecture"
+origin = "formal-conjectures"
+decl = "TwinPrimes.twin_primes"
+file = "FormalConjectures/Wikipedia/TwinPrimes.lean"
+line = 37
+copyright = "Copyright 2025 The Formal Conjectures Authors"
+references = ["https://en.wikipedia.org/wiki/Twin_prime#Twin_prime_conjecture", "https://en.wikipedia.org/wiki/Landau%27s_problems"]
