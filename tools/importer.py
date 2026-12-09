@@ -32,11 +32,13 @@ from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
     from tools import arginf, layout, safety, sources
+    from tools.guard import IMPORT_BOT, IMPORT_BRANCH
 except ImportError:  # pragma: no cover
     import arginf  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
     import sources  # type: ignore[no-redef, import-not-found]
+    from guard import IMPORT_BOT, IMPORT_BRANCH  # type: ignore[no-redef, import-not-found]
 
 MAX_STATEMENTS_PER_PR = 50
 MAX_NAME = 300
@@ -936,6 +938,81 @@ def _request(args: Any) -> int:
     return 0
 
 
+@dataclass(frozen=True)
+class NextBatch:
+    """What a merged batch PR starts: batch `batch` (0-based) of the import in issue `issue`."""
+
+    issue: int
+    origin: str
+    batch: int
+    total: int
+
+    @property
+    def done(self) -> bool:
+        return self.batch >= self.total
+
+
+_BATCH_BRANCH_RE = re.compile(
+    r"^" + re.escape(IMPORT_BRANCH) + r"([a-z0-9][a-z0-9-]{0,63})-([1-9]\d{0,3})$"
+)
+_REQUESTED_RE = re.compile(r"\ARequested in #([1-9]\d{0,9})\.")
+
+
+def next_batch(event: Mapping[str, Any]) -> NextBatch | None:
+    """The batch to build after a `pull_request_target` closed event, or None.
+
+    Only a merged PR opened by the import bot from its own infra/import-<origin>-<k> branch in
+    this repository into main counts, and its title and body must be the ones the workflow
+    wrote. The body is editable only by people with write access, who could run the workflow
+    by hand anyway; the batch still has to plan the same way from the approved issue.
+    """
+    pr = event.get("pull_request")
+    if (
+        event.get("action") != "closed"
+        or not isinstance(pr, Mapping)
+        or pr.get("merged") is not True
+    ):
+        return None
+    user, head, base = pr.get("user"), pr.get("head"), pr.get("base")
+    if not (isinstance(user, Mapping) and isinstance(head, Mapping) and isinstance(base, Mapping)):
+        return None
+    if user.get("login") != IMPORT_BOT or user.get("type") != "Bot" or base.get("ref") != "main":
+        return None
+    head_repo, base_repo = head.get("repo"), base.get("repo")
+    if not (isinstance(head_repo, Mapping) and isinstance(base_repo, Mapping)):
+        return None
+    if head_repo.get("full_name") is None or head_repo.get("full_name") != base_repo.get(
+        "full_name"
+    ):
+        return None
+    ref, title, body = head.get("ref"), pr.get("title"), pr.get("body")
+    if not (isinstance(ref, str) and isinstance(title, str) and isinstance(body, str)):
+        return None
+    m = _BATCH_BRANCH_RE.match(ref)
+    if m is None:
+        return None
+    origin, k = m.group(1), int(m.group(2))
+    if title != f"Import {origin}, batch {k}":
+        return None
+    issue = _REQUESTED_RE.match(body)
+    total = re.search(rf"\bbatch {k} of ([1-9]\d{{0,3}})\.", body)
+    if issue is None or total is None or int(total.group(1)) < k:
+        return None
+    return NextBatch(int(issue.group(1)), origin, k, int(total.group(1)))
+
+
+def _next(args: Any) -> int:
+    event = json.loads(Path(args.event).read_text(encoding="utf-8"))
+    nxt = next_batch(event) if isinstance(event, Mapping) else None
+    if nxt is not None:
+        print(f"issue={nxt.issue}")
+        print(f"origin={nxt.origin}")
+        print(f"batch={nxt.batch}")
+        print(f"total={nxt.total}")
+        print(f"done={'true' if nxt.done else 'false'}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     import argparse
     import sys
@@ -952,10 +1029,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         b.add_argument(flag, required=True)
     b.add_argument("--batch", type=int, default=0)
     b.add_argument("--max-statements", type=int, default=MAX_STATEMENTS_PER_PR)
+    n = sub.add_parser("next", help="merged batch PR event -> the next batch's outputs, or none")
+    n.add_argument("event")
     args = ap.parse_args(argv)
     try:
         if args.cmd == "request":
             return _request(args)
+        if args.cmd == "next":
+            return _next(args)
         if args.cmd == "extractor":
             lean = Path(__file__).resolve().parent / "lean"
             src = extractor_source(

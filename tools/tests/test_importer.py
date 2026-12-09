@@ -4,7 +4,7 @@ import json
 import unittest
 from typing import Any
 
-from tools import importer, safety
+from tools import guard, importer, safety
 
 COMMIT = "54c3e27589c55fa18f8679ef01b1e30feb2a9915"
 MATHLIB = "07977d2921637684e9ecdf70fc1927570233637d"
@@ -872,3 +872,107 @@ class IssueTemplateTests(unittest.TestCase):
         self.assertIn("import:approved", text)
         workflow = (root / ".github" / "workflows" / "import.yml").read_text(encoding="utf-8")
         self.assertIn("github.event.label.name == 'import:approved'", workflow)
+
+    def test_the_workflow_writes_batch_prs_the_way_next_batch_reads_them(self) -> None:
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github" / "workflows" / "import.yml").read_text(encoding="utf-8")
+        self.assertIn('branch="infra/import-$ORIGIN-$((BATCH + 1))"', workflow)
+        self.assertIn('-f title="Import $ORIGIN, batch $((BATCH + 1))"', workflow)
+        self.assertIn('{ echo "Requested in #$ISSUE. Draft:', workflow)
+        self.assertIn(f"github.event.pull_request.user.login == '{guard.IMPORT_BOT}'", workflow)
+        self.assertIn("python3 -m tools.importer next", workflow)
+        src = (root / "tools" / "importer.py").read_text(encoding="utf-8")
+        self.assertIn('f"batch {batch + 1} of {len(p.batches)}."', src)
+
+
+def merged_pr(**over: Any) -> dict[str, Any]:
+    pr: dict[str, Any] = {
+        "merged": True,
+        "title": "Import lin-gerstenhaber, batch 1",
+        "body": "Requested in #47. Draft: a maintainer reviews.\n\nImport from x (Lean v4): "
+        "batch 1 of 3.\n",
+        "user": {"login": "arginf-bot[bot]", "type": "Bot"},
+        "head": {"ref": "infra/import-lin-gerstenhaber-1", "repo": {"full_name": "arginf/proofs"}},
+        "base": {"ref": "main", "repo": {"full_name": "arginf/proofs"}},
+    }
+    pr.update(over)
+    return {"action": "closed", "pull_request": pr}
+
+
+class NextBatchTests(unittest.TestCase):
+    def test_a_merged_batch_pr_names_the_next_batch(self) -> None:
+        nxt = importer.next_batch(merged_pr())
+        self.assertEqual(
+            nxt, importer.NextBatch(issue=47, origin="lin-gerstenhaber", batch=1, total=3)
+        )
+        assert nxt is not None
+        self.assertFalse(nxt.done)
+
+    def test_the_last_batch_is_done(self) -> None:
+        body = "Requested in #47. Draft.\n\nImport from x: batch 3 of 3.\n"
+        nxt = importer.next_batch(
+            merged_pr(
+                title="Import lin-gerstenhaber, batch 3",
+                body=body,
+                head={
+                    "ref": "infra/import-lin-gerstenhaber-3",
+                    "repo": {"full_name": "arginf/proofs"},
+                },
+            )
+        )
+        assert nxt is not None
+        self.assertEqual((nxt.batch, nxt.total), (3, 3))
+        self.assertTrue(nxt.done)
+
+    def test_anything_else_starts_nothing(self) -> None:
+        cases: list[dict[str, Any]] = [
+            {"merged": False},
+            {"user": {"login": "someone", "type": "User"}},
+            {"user": {"login": "arginf-bot[bot]", "type": "User"}},
+            {"head": {"ref": "infra/import-lin-gerstenhaber-1", "repo": {"full_name": "x/proofs"}}},
+            {"head": {"ref": "infra/other", "repo": {"full_name": "arginf/proofs"}}},
+            {"head": {"ref": "infra/import-Bad_Origin-1", "repo": {"full_name": "arginf/proofs"}}},
+            {
+                "head": {
+                    "ref": "infra/import-lin-gerstenhaber-0",
+                    "repo": {"full_name": "arginf/proofs"},
+                }
+            },
+            {"base": {"ref": "dev", "repo": {"full_name": "arginf/proofs"}}},
+            {"title": "Import lin-gerstenhaber, batch 2"},
+            {"title": "Import other, batch 1"},
+            {"body": "no issue here: batch 1 of 3."},
+            {"body": "Requested in #47. no total"},
+            {"body": "Requested in #47. batch 2 of 3."},
+            {"body": "Requested in #47. batch 1 of 0."},
+            {"body": None},
+        ]
+        for over in cases:
+            with self.subTest(over=over):
+                self.assertIsNone(importer.next_batch(merged_pr(**over)))
+        self.assertIsNone(importer.next_batch({**merged_pr(), "action": "opened"}))
+        self.assertIsNone(importer.next_batch({}))
+
+    def test_the_cli_prints_outputs_or_nothing(self) -> None:
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as d:
+            ev = Path(d, "event.json")
+            ev.write_text(json.dumps(merged_pr()), encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(importer.main(["next", str(ev)]), 0)
+            self.assertEqual(
+                out.getvalue().splitlines(),
+                ["issue=47", "origin=lin-gerstenhaber", "batch=1", "total=3", "done=false"],
+            )
+            ev.write_text(json.dumps(merged_pr(merged=False)), encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(importer.main(["next", str(ev)]), 0)
+            self.assertEqual(out.getvalue(), "")
