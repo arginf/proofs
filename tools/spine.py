@@ -45,8 +45,10 @@ LEAN_SCRIPT = "tools/lean/Spine.lean"
 BATCH = 500
 TIMEOUT_SECONDS = 1800
 MAX_TEXT = 400  # characters of a pretty-printed piece (Spine.lean cuts at 300)
-# Mixed statements merged before the rule. The canary allows exactly these; the migration that
-# splits them into atoms and composed statements empties this set.
+# Mixed statements merged before the rule. The canary allows exactly these. They stay as history,
+# each replaced by a composed statement over new atoms: ccea3a5e… by
+# 47314a4f507afae4142a, 23a9ca53… by dbc1388b267b1e9d3bab and c72a0c09… by
+# 53fc6d1a1781e111add5.
 LEGACY_MIXED = frozenset({"23a9ca539bfc53b51900", "c72a0c096b0abaae6598", "ccea3a5ebd7dad462c47"})
 
 Kind: TypeAlias = Literal["atomic", "composed", "mixed"]
