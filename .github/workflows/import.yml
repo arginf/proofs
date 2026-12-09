@@ -5,9 +5,9 @@
 # with write access or more adds the `import:approved` label (or dispatches it for a later
 # batch). Three jobs, so upstream code never runs where a write token exists:
 #   request  reads the issue, checks every field strictly, and checks who approved it.
-#   extract  builds upstream at its own pins and runs tools/lean/Extract.lean. Untrusted: no
-#            token permissions, no secrets, no cache writes. Its output is data the next job
-#            checks again.
+#   extract  builds upstream at its own pins and runs tools/lean/Extract.lean, inside a container.
+#            Untrusted: no token permissions, no secrets, no cache access. Its output is data
+#            the next job checks again.
 #   build    plans, ports and writes one batch with Python only (never runs upstream code), runs
 #            check-all, then pushes an infra/import-* branch and opens a draft PR with the app
 #            token. The PR's own CI builds everything against our pins.
@@ -98,24 +98,31 @@ jobs:
       - name: Write the extractor before any upstream code runs
         working-directory: ours
         run: python3 -m tools.importer extractor "$RUNNER_TEMP/Run.lean"
-      - name: Install Lean (upstream's pinned release, which must be the requested one)
+      # Upstream's build and the extractor run in a container: a step on the runner itself could
+      # read the runner's cache token from its process memory and poison this repository's
+      # Actions caches (which main and merge groups restore). The container sees only the
+      # upstream checkout and the work folder.
+      - name: Build upstream and extract, in a container (untrusted)
         run: |
           [ "$(tr -d '[:space:]' < up/lean-toolchain)" = "$LEAN" ] || { echo "upstream's lean-toolchain differs from the request"; exit 1; }
-          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tgz"
-          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tgz" | sha256sum -c -
-          tar xzf "$RUNNER_TEMP/elan.tgz" -C "$RUNNER_TEMP" && "$RUNNER_TEMP/elan-init" -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$LEAN"
-      - name: Build upstream (untrusted)
-        working-directory: up
-        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cat > "$RUNNER_TEMP/extract.sh" <<'SH'
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq curl git ca-certificates > /dev/null
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o /tmp/elan.tgz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  /tmp/elan.tgz" | sha256sum -c -
+          tar xzf /tmp/elan.tgz -C /tmp && /tmp/elan-init -y --default-toolchain none > /dev/null
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install "$LEAN"
+          cd /up
           lake exe cache get || true
           lake build "$MODULE"
-      - name: Extract (untrusted output, checked again by the build job)
-        working-directory: up
-        run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          lake env lean --run "$RUNNER_TEMP/Run.lean" "$MODULE" "$TARGET" "$RUNNER_TEMP/out/modules.txt" > "$RUNNER_TEMP/out/extract.jsonl" || { grep -v '^{' "$RUNNER_TEMP/out/extract.jsonl" | head -40 | cut -c1-300 | sed 's/^/| /'; exit 1; }
+          lake env lean --run /work/Run.lean "$MODULE" "$TARGET" /work/out/modules.txt > /work/out/extract.jsonl || { grep -v '^{' /work/out/extract.jsonl | head -40 | cut -c1-300 | sed 's/^/| /'; exit 1; }
+          SH
+          docker run --rm -e LEAN -e MODULE -e TARGET \
+            -v "$PWD/up:/up" -v "$RUNNER_TEMP:/work" \
+            ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
+            bash /work/extract.sh
           wc -l "$RUNNER_TEMP/out/extract.jsonl" "$RUNNER_TEMP/out/modules.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
