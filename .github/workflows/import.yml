@@ -89,45 +89,42 @@ jobs:
           ref: main
           path: ours
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ needs.request.outputs.repository }}
-          ref: ${{ needs.request.outputs.commit }}
-          path: up
-          persist-credentials: false
       - name: Write the extractor before any upstream code runs
         working-directory: ours
-        run: python3 -m tools.importer extractor "$RUNNER_TEMP/Run.lean"
-      # Upstream's build and the extractor run in a container: a step on the runner itself could
-      # read the runner's cache token from its process memory and poison this repository's
-      # Actions caches (which main and merge groups restore). The container sees only the
-      # upstream checkout and the work folder.
-      - name: Build upstream and extract, in a container (untrusted)
         run: |
-          [ "$(tr -d '[:space:]' < up/lean-toolchain)" = "$LEAN" ] || { echo "upstream's lean-toolchain differs from the request"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/out"
-          cat > "$RUNNER_TEMP/extract.sh" <<'SH'
+          mkdir -p "$RUNNER_TEMP/import/out"
+          python3 -m tools.importer extractor "$RUNNER_TEMP/import/Run.lean"
+      # Upstream is fetched, built and extracted only inside a container: on the runner itself a
+      # step could read the runner's cache token from its process memory and poison this
+      # repository's Actions caches (which main and merge groups restore). The container sees
+      # only its own work folder (never all of RUNNER_TEMP, which holds the step command files).
+      - name: Fetch, build and extract upstream, in a container (untrusted)
+        run: |
+          cat > "$RUNNER_TEMP/import/extract.sh" <<'SH'
           set -euo pipefail
           apt-get update -qq && apt-get install -y -qq curl git ca-certificates > /dev/null
+          git init -q /up && cd /up
+          git fetch -q --depth=1 "https://github.com/$UPSTREAM.git" "$COMMIT" && git checkout -q FETCH_HEAD
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "fetched the wrong commit"; exit 1; }
+          [ "$(tr -d '[:space:]' < lean-toolchain)" = "$LEAN" ] || { echo "upstream's lean-toolchain differs from the request"; exit 1; }
           curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o /tmp/elan.tgz
           echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  /tmp/elan.tgz" | sha256sum -c -
           tar xzf /tmp/elan.tgz -C /tmp && /tmp/elan-init -y --default-toolchain none > /dev/null
           export PATH="$HOME/.elan/bin:$PATH"
           elan toolchain install "$LEAN"
-          cd /up
           lake exe cache get || true
           lake build "$MODULE"
           lake env lean --run /work/Run.lean "$MODULE" "$TARGET" /work/out/modules.txt > /work/out/extract.jsonl || { grep -v '^{' /work/out/extract.jsonl | head -40 | cut -c1-300 | sed 's/^/| /'; exit 1; }
           SH
-          docker run --rm -e LEAN -e MODULE -e TARGET \
-            -v "$PWD/up:/up" -v "$RUNNER_TEMP:/work" \
+          docker run --rm -e UPSTREAM -e COMMIT -e LEAN -e MODULE -e TARGET \
+            -v "$RUNNER_TEMP/import:/work" \
             ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
             bash /work/extract.sh
-          wc -l "$RUNNER_TEMP/out/extract.jsonl" "$RUNNER_TEMP/out/modules.txt"
+          wc -l "$RUNNER_TEMP/import/out/extract.jsonl" "$RUNNER_TEMP/import/out/modules.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: extract
-          path: ${{ runner.temp }}/out
+          path: ${{ runner.temp }}/import/out
           retention-days: 7
 
   build:
