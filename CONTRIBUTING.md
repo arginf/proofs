@@ -85,7 +85,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 - **Daily caps** count every PR merged or waiting in the queue in the last 24 hours. A maintainer can raise or lower them for one author in `limits.toml`. Ask in an issue if you regularly hit them.
 - **Moderation:** before any automatic merge, the PR's title, description and identifier names are screened by an open-weights toxicity model and a private word list. If anything trips, the PR is labelled `needs-review` and waits for a maintainer.
 - **New GitHub accounts** (younger than 7 days) always wait for a maintainer.
-- **Everything outside `Theorems/`** (tooling, CI, docs, `curation.toml`, `models.toml`, `limits.toml`) is maintainer-only. Suggestions are welcome in an issue.
+- **Everything outside `Theorems/`** (tooling, CI, docs, `curation.toml`, `sources.toml`, `models.toml`, `limits.toml`) is maintainer-only. Suggestions are welcome in an issue.
 
 ## The rules CI enforces
 
