@@ -24,6 +24,7 @@ def request(**over: Any) -> dict[str, Any]:
         "lean": "leanprover/lean4:v4.36.0-rc2",
         "mathlib": MATHLIB,
         "target": "Gerstenhaber.finrank_adjoin_triple_le",
+        "module": "Solution",
         "statement": H,
     }
     raw.update(over)
@@ -60,6 +61,7 @@ class RequestTests(unittest.TestCase):
             "target": "foo bar",
             "statement": "../x",
             "name": "",
+            "module": "../Solution",
         }
         for key, value in bad.items():
             with self.subTest(key=key):
@@ -89,13 +91,20 @@ def row(name: str, module: str, **over: Any) -> str:
     return json.dumps(r)
 
 
+def ok(text: str, **over: Any) -> dict[str, Any]:
+    """Fields of an importable theorem: placed outside attempts, atomic, with statement text."""
+    return {"as": "direct", "class": "atomic", "statement": text, **over}
+
+
 EXTRACT = "\n".join(
     [
-        row("T.target", "Solution", **{"as": "direct", "class": "atomic"}),
-        row("A.lemA", "A", **{"as": "direct", "class": "atomic", "crossModuleUsers": 2}),
+        row("T.target", "Solution", line=40, **ok("∀ n : Nat, n + 0 = n")),
+        row("A.lemA", "A", crossModuleUsers=2, line=3, **ok("∀ n : Nat, 0 + n = n")),
         row("A.helper", "A"),
-        row("B.lemB", "B", **{"as": "unfolded", "class": "atomic", "unfoldedSize": 900}),
-        row("B.lemB2", "B", **{"as": "direct", "class": "atomic"}),
+        row("B.lemB", "B", unfoldedSize=900, **ok("∀ n : Nat, n * 1 = n", **{"as": "unfolded"})),
+        row("B.lemB2", "B", **ok("∀ n : Nat, 1 * n = n")),
+        row("B.notext", "B", **{"as": "direct", "class": "atomic"}),
+        row("B.unsafe", "B", **ok("True := by exact trivial\ntheorem x : True")),
         row("C.inner", "C"),
         row("C.mixed", "C", **{"as": "direct", "class": "mixed"}),
         row("C.def", "C", kind="def", **{"as": None}),
@@ -109,18 +118,27 @@ class ExtractTests(unittest.TestCase):
     def test_rows_parse_into_dataclasses(self) -> None:
         decls, errors = importer.parse_extract(EXTRACT)
         self.assertEqual(errors, [])
-        self.assertEqual(len(decls), 10)
+        self.assertEqual(len(decls), 12)
         d = decls[3]
         self.assertIsInstance(d, importer.Decl)
         self.assertEqual(
             (d.name, d.module, d.placement, d.cls), ("B.lemB", "B", "unfolded", "atomic")
         )
+        self.assertEqual(d.statement, "∀ n : Nat, n * 1 = n")
+        self.assertEqual((decls[0].line, decls[2].line, decls[2].statement), (40, None, None))
 
     def test_malformed_rows_are_reported_and_dropped(self) -> None:
-        text = EXTRACT + "\nnot json\n" + row("x y", "A") + "\n" + row("X.ok", "../A")
-        decls, errors = importer.parse_extract(text)
-        self.assertEqual(len(decls), 10)
-        self.assertEqual(len(errors), 3)
+        bad = [
+            "not json",
+            row("x y", "A"),
+            row("X.ok", "../A"),
+            row("X.line", "A", line=0),
+            row("X.text", "A", statement=7),
+            row("X.long", "A", statement="x" * 20001),
+        ]
+        decls, errors = importer.parse_extract(EXTRACT + "\n" + "\n".join(bad))
+        self.assertEqual(len(decls), 12)
+        self.assertEqual(len(errors), 6)
 
 
 SOURCES = {
@@ -168,6 +186,8 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(p.statements[-1].hash, H)  # the target keeps its existing statement
         self.assertTrue(all(s.hash is None for s in p.statements[:-1]))
         self.assertIn("C.mixed", p.skipped)  # mixed: split later by decompose, never imported raw
+        self.assertIn("B.notext", p.skipped)  # no statement text: stays inside its attempt
+        self.assertIn("B.unsafe", p.skipped)  # text our statement rules refuse: stays inside
         self.assertNotIn("C._proof_1", p.skipped)  # internal details are never candidates
         self.assertFalse(any(n.startswith("_private") for n in p.skipped))
 
@@ -413,3 +433,421 @@ class SourcesTests(unittest.TestCase):
         note = importer.solved_note(req, "D" * 300)
         self.assertLessEqual(len(note), 500)
         self.assertIn("v4.36.0-rc2", note)
+
+
+FORM = """### Origin key
+
+lin-gerstenhaber
+
+### Name
+
+Gerstenhaber dimension bound (Y.-c. Lin)
+
+### Repository
+
+https://github.com/lin522026298/three-commuting-matrices
+
+### Commit
+
+{commit}
+
+### Licence (SPDX)
+
+MIT
+
+### Copyright line
+
+Copyright (c) 2026 Yan-cheng Lin
+
+### Authors (one per line, as the source names them)
+
+Yan-cheng Lin
+Second Author
+
+### Date of the proof
+
+_No response_
+
+### Lean toolchain
+
+leanprover/lean4:v4.36.0-rc2
+
+### Mathlib commit
+
+{mathlib}
+
+### Root module
+
+Solution
+
+### Target declaration
+
+Gerstenhaber.finrank_adjoin_triple_le
+
+### Statement hash
+
+{h}
+"""
+
+
+class IssueFormTests(unittest.TestCase):
+    def body(self) -> str:
+        return FORM.format(commit=COMMIT, mathlib=MATHLIB, h=H)
+
+    def test_a_filled_form_becomes_a_valid_request(self) -> None:
+        raw = importer.parse_issue_form(self.body())
+        req, errors = importer.parse_request(raw)
+        self.assertEqual(errors, [])
+        assert req is not None
+        self.assertEqual(req.by, ("Yan-cheng Lin", "Second Author"))
+        self.assertIsNone(req.date)
+        self.assertEqual(req.module, "Solution")
+
+    def test_unknown_or_repeated_headings_are_refused(self) -> None:
+        for body in (self.body() + "\n### Extra\n\nx\n", self.body() + "\n### Name\n\nx\n"):
+            with self.subTest(body=body[-20:]):
+                with self.assertRaises(importer.ImportPlanError):
+                    importer.parse_issue_form(body)
+
+    def test_text_before_the_first_heading_is_refused(self) -> None:
+        with self.assertRaises(importer.ImportPlanError):
+            importer.parse_issue_form("hello\n" + self.body())
+
+    def test_values_still_go_through_the_strict_request_checks(self) -> None:
+        body = self.body().replace(COMMIT, "main; curl evil")
+        req, errors = importer.parse_request(importer.parse_issue_form(body))
+        self.assertIsNone(req)
+        self.assertTrue(any("commit" in e for e in errors))
+
+
+class ModuleFileTests(unittest.TestCase):
+    def setUp(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.up = Path(self._tmp.name)
+        (self.up / "src" / "G3").mkdir(parents=True)
+        (self.up / "src" / "G3" / "Basic.lean").write_text("x", encoding="utf-8")
+        (self.up / "Solution.lean").write_text("y", encoding="utf-8")
+
+    def test_modules_are_found_at_the_root_or_one_source_folder_down(self) -> None:
+        files, errors = importer.module_files(self.up, ["Solution", "G3.Basic"])
+        self.assertEqual(errors, [])
+        self.assertEqual(files["G3.Basic"], self.up / "src" / "G3" / "Basic.lean")
+        self.assertEqual(files["Solution"], self.up / "Solution.lean")
+
+    def test_missing_ambiguous_and_linked_files_are_errors(self) -> None:
+        (self.up / "lib" / "G3").mkdir(parents=True)
+        (self.up / "lib" / "G3" / "Basic.lean").write_text("z", encoding="utf-8")
+        (self.up / "Link.lean").symlink_to("/etc/hostname")
+        files, errors = importer.module_files(self.up, ["G3.Basic", "Missing", "Link"])
+        self.assertEqual(files, {})
+        self.assertEqual(len(errors), 3)
+
+
+UP = {
+    "A": "namespace A\ntheorem lemA : ∀ n : Nat, 0 + n = n := Nat.zero_add\nend A\n",
+    "B": (
+        "import A\nnamespace B\ntheorem lemB : ∀ n : Nat, n * 1 = n := Nat.mul_one\n"
+        "theorem lemB2 : ∀ n : Nat, 1 * n = n := Nat.one_mul\nend B\n"
+    ),
+    "C": "import A\nnamespace C\ntheorem inner : True := trivial\nend C\n",
+    "Solution": (
+        "import B\nimport C\nnamespace T\ntheorem target : ∀ n : Nat, n + 0 = n := "
+        "fun _ => rfl\nend T\n"
+    ),
+}
+
+
+class MaterializeTests(unittest.TestCase):
+    """Writing a planned batch: statement folders, carrier attempts and thin attempts."""
+
+    def setUp(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        from tools import arginf
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.arginf = arginf
+        self.target = arginf.new_theorem(self.root, "∀ n : Nat, n + 0 = n")
+        req, _ = importer.parse_request(request(target="T.target", statement=self.target))
+        assert req is not None
+        self.req = req
+        rows = [r for r in EXTRACT.splitlines() if '"C.mixed"' not in r]
+        self.decls, _ = importer.parse_extract("\n".join(rows))
+        graph = {m: importer.module_imports(t, set(UP)) for m, t in UP.items()}
+        self.plan = importer.plan(self.req, self.decls, graph, max_statements=2)
+        self.ported = {m: importer.port_module(m, t) for m, t in UP.items()}
+
+    def build(self, batch: int) -> importer.Built:
+        return importer.materialize(self.root, self.req, self.plan, self.decls, self.ported, batch)
+
+    def attempt(self, p: importer.Placed) -> str:
+        from tools import layout
+
+        f = layout.attempt_dir(self.root, p.statement, p.attempt) / "Attempt.lean"
+        return f.read_text(encoding="utf-8")
+
+    def test_the_first_batch_writes_statements_and_carrier_attempts(self) -> None:
+        built = self.build(0)
+        self.assertEqual(built.issues, ())
+        self.assertEqual([p.decl for p in built.placed], ["A.lemA", "B.lemB"])
+        a, b = built.placed
+        self.assertEqual(a.line, 3)
+        text = self.attempt(a)
+        self.assertIn("theorem lemA", text)
+        self.assertIn(f"theorem proof : Theorems.«{a.statement}».statement := @A.lemA", text)
+        from tools import layout
+
+        carrier = layout.attempt_module(a.statement, a.attempt)
+        self.assertIn(f"import {carrier}", self.attempt(b))
+        self.assertIn(f"open {layout.attempt_namespace(a.statement, a.attempt)}", self.attempt(b))
+        stmt = (layout.statement_dir(self.root, a.statement) / "Statement.lean").read_text()
+        self.assertIn("∀ n : Nat, 0 + n = n", stmt)
+
+    def test_every_written_folder_passes_our_checks(self) -> None:
+        for i in range(len(self.plan.batches)):
+            self.build(i)
+        from tools import layout
+
+        for d in layout.statement_dirs(self.root):
+            self.assertEqual(self.arginf.check_folder(d), [], d)
+            for a in layout.attempt_dirs(d):
+                self.assertEqual(self.arginf.check_attempt(a), [], a)
+
+    def test_later_batches_need_earlier_ones_and_reuse_their_carriers(self) -> None:
+        with self.assertRaises(importer.ImportPlanError):
+            self.build(1)
+        first = self.build(0)
+        built = self.build(1)
+        self.assertEqual([p.decl for p in built.placed], ["B.lemB2", "T.target"])
+        thin, target = built.placed
+        b = first.placed[1]
+        text = self.attempt(thin)
+        self.assertIn("theorem proof", text)
+        self.assertNotIn("theorem lemB2", text)  # its code lives in B's carrier
+        self.assertIn(f"Attempt_{b.attempt}", text)
+        self.assertEqual(target.statement, self.target)  # the existing statement
+        self.assertIn("theorem target", self.attempt(target))
+        self.assertIn("theorem inner", self.attempt(target))  # C rides in the target's chunk
+
+    def test_materializing_is_deterministic(self) -> None:
+        first = self.build(0)
+        again = self.build(0)
+        self.assertEqual(first.placed, again.placed)
+
+    def test_porter_issues_and_private_collisions_are_reported(self) -> None:
+        self.ported["C"] = importer.port_module(
+            "C", "private theorem dup : True := trivial\nattribute [simp] Nat.add_zero\n"
+        )
+        self.ported["Solution"] = importer.port_module(
+            "Solution", "private theorem dup : True := trivial\n" + UP["Solution"]
+        )
+        self.build(0)
+        issues = " ".join(self.build(1).issues)
+        self.assertIn("attribute", issues)
+        self.assertIn("dup", issues)
+
+    def test_the_built_entries_render_to_valid_sources(self) -> None:
+        from tools import sources
+
+        placed = self.build(0).placed + self.build(1).placed
+        existing = (
+            f'[statements."{self.target}"]\ntitle = "x"\n'
+            'references = ["https://example.org/x"]\n'
+            'solved = { note = "Yes.", references = ["https://doi.org/10.1/x"] }\n'
+        )
+        (self.root / sources.SOURCES_FILE).write_text(existing, encoding="utf-8")
+        srcs, _ = sources.load(self.root)
+        text, issues = importer.render_sources(self.req, placed, srcs)
+        self.assertEqual(issues, [])
+        (self.root / sources.SOURCES_FILE).write_text(existing + text, encoding="utf-8")
+        self.assertEqual(sources.load(self.root)[1], [])
+
+
+class ExtractorSourceTests(unittest.TestCase):
+    def test_the_extractor_reuses_the_spine_walker_and_has_one_main(self) -> None:
+        from pathlib import Path
+
+        lean = Path(__file__).resolve().parents[1] / "lean"
+        src = importer.extractor_source(
+            (lean / "Spine.lean").read_text(encoding="utf-8"),
+            (lean / "Extract.lean").read_text(encoding="utf-8"),
+        )
+        self.assertTrue(src.startswith("import Lean"))
+        self.assertIn("partial def walk", src)
+        self.assertIn("namespace ArginfImport", src)
+        self.assertEqual(src.count("\ndef main"), 1)
+        self.assertLess(src.index("end ArginfSpine"), src.index("namespace ArginfImport"))
+
+    def test_a_spine_without_main_is_refused(self) -> None:
+        with self.assertRaises(importer.ImportPlanError):
+            importer.extractor_source("import Lean\n", "x")
+
+
+def manifest(rev: str = MATHLIB) -> str:
+    return json.dumps({"packages": [{"name": "batteries", "rev": "0" * 40},
+                                    {"name": "mathlib", "rev": rev}]})  # fmt: skip
+
+
+class UpstreamPinTests(unittest.TestCase):
+    def setUp(self) -> None:
+        req, _ = importer.parse_request(request())
+        assert req is not None
+        self.req = req
+
+    def test_matching_pins_pass(self) -> None:
+        self.assertEqual(importer.pin_errors(self.req, self.req.lean + "\n", manifest()), [])
+
+    def test_a_different_toolchain_or_mathlib_is_an_error(self) -> None:
+        self.assertTrue(importer.pin_errors(self.req, "leanprover/lean4:v4.9.0\n", manifest()))
+        self.assertTrue(importer.pin_errors(self.req, self.req.lean, manifest("1" * 40)))
+        self.assertTrue(importer.pin_errors(self.req, self.req.lean, "{not json"))
+        self.assertTrue(importer.pin_errors(self.req, self.req.lean, '{"packages": []}'))
+
+
+NOTICE = """arginf proofs
+
+Third-party material
+--------------------
+Some statements were adapted from the following projects.
+
+- Formal Conjectures
+  https://github.com/google-deepmind/formal-conjectures
+  Licensed under the Apache License, Version 2.0 (Apache-2.0).
+
+Some proofs under Theorems/ were ported from elsewhere by a maintainer. The `externals` table in
+sources.toml lists them. Their copyright lines are repeated here:
+
+(none yet)
+
+The mathematical problems themselves are cited by link.
+"""
+
+
+class NoticeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        req, _ = importer.parse_request(request())
+        assert req is not None
+        self.req = req
+
+    def test_a_new_origin_and_its_copyright_line_are_added_once(self) -> None:
+        once = importer.update_notice(NOTICE, self.req)
+        self.assertIn(self.req.name, once)
+        self.assertIn(self.req.repository, once)
+        self.assertIn("(MIT)", once)
+        self.assertIn(self.req.copyright, once)
+        self.assertNotIn("(none yet)", once)
+        self.assertLess(once.index(self.req.repository), once.index("Some proofs under"))
+        self.assertEqual(importer.update_notice(once, self.req), once)
+
+    def test_every_importable_licence_has_a_name(self) -> None:
+        from tools import sources
+
+        self.assertEqual(set(importer.LICENSE_NAMES), set(sources.IMPORTABLE_LICENSES))
+
+    def test_an_unexpected_notice_is_refused(self) -> None:
+        with self.assertRaises(importer.ImportPlanError):
+            importer.update_notice("arginf proofs\n", self.req)
+
+
+class CommandLineTests(unittest.TestCase):
+    """`python3 -m tools.importer build`, as the workflow's last job runs it."""
+
+    def setUp(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        from tools import arginf, sources
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        base = Path(self._tmp.name)
+        self.root, self.up = base / "repo", base / "up"
+        self.root.mkdir()
+        self.target = arginf.new_theorem(self.root, "∀ n : Nat, n + 0 = n")
+        (self.root / sources.SOURCES_FILE).write_text(
+            f'[statements."{self.target}"]\ntitle = "x"\n'
+            'references = ["https://example.org/x"]\n'
+            'solved = { note = "Yes.", references = ["https://doi.org/10.1/x"] }\n',
+            encoding="utf-8",
+        )
+        (self.root / "NOTICE").write_text(NOTICE, encoding="utf-8")
+        (self.up / "src").mkdir(parents=True)
+        for m, t in UP.items():
+            (self.up / ("src" if m != "Solution" else "") / f"{m}.lean").write_text(t)
+        (self.up / "lean-toolchain").write_text("leanprover/lean4:v4.36.0-rc2\n")
+        (self.up / "lake-manifest.json").write_text(manifest())
+        self.req = base / "request.json"
+        self.req.write_text(json.dumps(request(target="T.target", statement=self.target)))
+        self.extract = base / "extract.jsonl"
+        self.extract.write_text(EXTRACT)
+        self.mods = base / "modules.txt"
+        self.mods.write_text("\n".join(UP) + "\n")
+        self.summary = base / "summary.md"
+
+    def run_build(self, batch: int, cap: str = "2") -> int:
+        argv = ["build", "--request", str(self.req), "--upstream", str(self.up),
+                "--extract", str(self.extract), "--modules", str(self.mods),
+                "--root", str(self.root), "--batch", str(batch), "--summary", str(self.summary),
+                "--max-statements", cap]  # fmt: skip
+        return importer.main(argv)
+
+    def test_build_writes_folders_sources_notice_and_a_summary(self) -> None:
+        from tools import arginf, sources
+
+        self.assertEqual(self.run_build(0), 0)
+        self.assertEqual(self.run_build(1), 0)
+        got, errors = sources.load(self.root)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(got.externals), 4)
+        self.assertEqual(arginf.external_errors(self.root, got), [])
+        notice = (self.root / "NOTICE").read_text(encoding="utf-8")
+        self.assertIn("three-commuting-matrices", notice)
+        summary = self.summary.read_text(encoding="utf-8")
+        self.assertIn("batch 2 of 2", summary)
+        self.assertIn("`T.target`", summary)
+        self.assertIn("C.mixed", summary)  # skipped theorems are listed for decompose
+
+    def test_mismatched_pins_stop_the_build(self) -> None:
+        (self.up / "lake-manifest.json").write_text(manifest("1" * 40))
+        self.assertEqual(self.run_build(0), 1)
+        from tools import layout
+
+        self.assertEqual(len(layout.statement_dirs(self.root)), 1)
+
+    def test_request_turns_an_issue_body_into_checked_json_and_outputs(self) -> None:
+        import contextlib
+        import io
+
+        body = self.summary.with_name("body.md")
+        body.write_text(FORM.format(commit=COMMIT, mathlib=MATHLIB, h=H))
+        out = self.summary.with_name("req.json")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(importer.main(["request", str(body), str(out)]), 0)
+        self.assertEqual(json.loads(out.read_text())["commit"], COMMIT)
+        self.assertIn("repository=lin522026298/three-commuting-matrices", buf.getvalue())
+        self.assertIn("module=Solution", buf.getvalue())
+        body.write_text("junk")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(importer.main(["request", str(body), str(out)]), 1)
+
+
+class IssueTemplateTests(unittest.TestCase):
+    def test_the_issue_form_has_exactly_the_headings_the_parser_reads(self) -> None:
+        import re
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2]
+        text = (root / ".github" / "ISSUE_TEMPLATE" / "import.yml").read_text(encoding="utf-8")
+        labels = re.findall(r"(?m)^      label: (.+)$", text)
+        self.assertEqual(labels, list(importer.FORM_FIELDS))
+        self.assertIn("import:approved", text)
+        workflow = (root / ".github" / "workflows" / "import.yml").read_text(encoding="utf-8")
+        self.assertIn("github.event.label.name == 'import:approved'", workflow)

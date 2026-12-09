@@ -1,0 +1,103 @@
+name: Import a proof
+description: Ask for a licensed Lean proof from another repository to be imported as statements plus external proofs.
+title: "Import: <declaration>"
+labels: ["import"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A maintainer checks the licence and the request, then adds the `import:approved` label. The import
+        workflow builds the upstream repository at the commit you give, splits the proof into atomic
+        statements, and opens a draft PR that credits the upstream authors (CONTRIBUTING.md, "External
+        proofs"). Only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, CC0-1.0 and CC-BY-4.0 code can be imported.
+  - type: input
+    id: origin
+    attributes:
+      label: Origin key
+      description: A short key for sources.toml, lowercase letters, digits and dashes.
+      placeholder: lin-gerstenhaber
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: How the project should be named in credits.
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      placeholder: https://github.com/<owner>/<repo>
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The full 40-digit commit to import.
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: Licence (SPDX)
+      placeholder: MIT
+    validations:
+      required: true
+  - type: input
+    id: copyright
+    attributes:
+      label: Copyright line
+      description: Exactly as the repository's licence file gives it.
+    validations:
+      required: true
+  - type: textarea
+    id: by
+    attributes:
+      label: Authors (one per line, as the source names them)
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Date of the proof
+      description: YYYY, YYYY-MM or YYYY-MM-DD.
+  - type: input
+    id: lean
+    attributes:
+      label: Lean toolchain
+      description: The repository's lean-toolchain file.
+      placeholder: leanprover/lean4:v4.36.0-rc2
+    validations:
+      required: true
+  - type: input
+    id: mathlib
+    attributes:
+      label: Mathlib commit
+      description: The 40-digit Mathlib commit in the repository's lake-manifest.json.
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Root module
+      description: The module whose build builds the proof.
+      placeholder: Solution
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Target declaration
+      description: The theorem that proves the arginf statement.
+    validations:
+      required: true
+  - type: input
+    id: statement
+    attributes:
+      label: Statement hash
+      description: The 20-digit hash of the arginf statement it proves.
+    validations:
+      required: true

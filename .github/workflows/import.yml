@@ -1,0 +1,189 @@
+# Imports a licensed Lean library's proof as arginf statements plus external proofs, and opens a
+# draft PR for a maintainer (tools/importer.py; design: the project's external-imports/design.md).
+#
+# Anyone can request an import with the "Import a proof" issue form; it runs only when someone
+# with write access or more adds the `import:approved` label (or dispatches it for a later
+# batch). Three jobs, so upstream code never runs where a write token exists:
+#   request  reads the issue, checks every field strictly, and checks who approved it.
+#   extract  builds upstream at its own pins and runs tools/lean/Extract.lean. Untrusted: no
+#            token permissions, no secrets, no cache writes. Its output is data the next job
+#            checks again.
+#   build    plans, ports and writes one batch with Python only (never runs upstream code), runs
+#            check-all, then pushes an infra/import-* branch and opens a draft PR with the app
+#            token. The PR's own CI builds everything against our pins.
+name: import
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The import request issue number
+        required: true
+      batch:
+        description: Which batch to build (0 first; later batches need earlier ones merged)
+        required: true
+        default: "0"
+permissions: {}
+concurrency:
+  group: import-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+jobs:
+  request:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'import:approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      repository: ${{ steps.req.outputs.repository }}
+      commit: ${{ steps.req.outputs.commit }}
+      lean: ${{ steps.req.outputs.lean }}
+      module: ${{ steps.req.outputs.module }}
+      target: ${{ steps.req.outputs.target }}
+      origin: ${{ steps.req.outputs.origin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Only a maintainer can approve an import
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          perm=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .permission)
+          case "$perm" in admin|maintain|write) ;; *) echo "approver lacks write access"; exit 1;; esac
+      - name: Read and check the request
+        id: req
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        run: |
+          case "$ISSUE" in ''|*[!0-9]*) echo "issue must be a number"; exit 1;; esac
+          gh api "repos/$REPO/issues/$ISSUE" --jq .body > "$RUNNER_TEMP/body.md"
+          python3 -m tools.importer request "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/request.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: request
+          path: ${{ runner.temp }}/request.json
+          retention-days: 7
+
+  extract:
+    needs: request
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: {}
+    env:
+      UPSTREAM: ${{ needs.request.outputs.repository }}
+      COMMIT: ${{ needs.request.outputs.commit }}
+      LEAN: ${{ needs.request.outputs.lean }}
+      MODULE: ${{ needs.request.outputs.module }}
+      TARGET: ${{ needs.request.outputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: ours
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.request.outputs.repository }}
+          ref: ${{ needs.request.outputs.commit }}
+          path: up
+          persist-credentials: false
+      - name: Write the extractor before any upstream code runs
+        working-directory: ours
+        run: python3 -m tools.importer extractor "$RUNNER_TEMP/Run.lean"
+      - name: Install Lean (upstream's pinned release, which must be the requested one)
+        run: |
+          [ "$(tr -d '[:space:]' < up/lean-toolchain)" = "$LEAN" ] || { echo "upstream's lean-toolchain differs from the request"; exit 1; }
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tgz"
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tgz" -C "$RUNNER_TEMP" && "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$LEAN"
+      - name: Build upstream (untrusted)
+        working-directory: up
+        run: |
+          lake exe cache get || true
+          lake build "$MODULE"
+      - name: Extract (untrusted output, checked again by the build job)
+        working-directory: up
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          lake env lean --run "$RUNNER_TEMP/Run.lean" "$MODULE" "$TARGET" "$RUNNER_TEMP/out/modules.txt" > "$RUNNER_TEMP/out/extract.jsonl"
+          wc -l "$RUNNER_TEMP/out/extract.jsonl" "$RUNNER_TEMP/out/modules.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extract
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  build:
+    needs: [request, extract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      ORIGIN: ${{ needs.request.outputs.origin }}
+      BATCH: ${{ inputs.batch || '0' }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.request.outputs.repository }}
+          ref: ${{ needs.request.outputs.commit }}
+          path: .upstream
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/in
+      - name: Plan, port and write the batch (Python only; upstream code never runs here)
+        run: |
+          case "$BATCH" in ''|*[!0-9]*) echo "batch must be a number"; exit 1;; esac
+          python3 -m tools.importer build --request "$RUNNER_TEMP/in/request/request.json" \
+            --upstream .upstream --extract "$RUNNER_TEMP/in/extract/extract.jsonl" \
+            --modules "$RUNNER_TEMP/in/extract/modules.txt" --root . --batch "$BATCH" \
+            --summary "$RUNNER_TEMP/summary.md"
+          rm -rf .upstream
+          python3 tools/arginf.py check-all
+          cat "$RUNNER_TEMP/summary.md"
+      # Pushing with the arginf GitHub App's token, so the draft PR's own CI runs (events caused
+      # by GITHUB_TOKEN start no workflows).
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ARGINF_APP_ID }}
+          private-key: ${{ secrets.ARGINF_APP_KEY }}
+          repositories: proofs
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - name: Push the branch and open a draft PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          branch="infra/import-$ORIGIN-$((BATCH + 1))"
+          git config user.name "arginf importer"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A Theorems sources.toml NOTICE
+          git commit -q -m "Import $ORIGIN, batch $((BATCH + 1))" -m "Requested in #$ISSUE."
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -q "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
+          { echo "Requested in #$ISSUE. Draft: a maintainer reviews the items below and the build before marking it ready."; echo; cat "$RUNNER_TEMP/summary.md"; } > "$RUNNER_TEMP/body.md"
+          url=$(gh api "repos/$REPO/pulls" -f title="Import $ORIGIN, batch $((BATCH + 1))" -f head="$branch" -f base=main -F draft=true -F body=@"$RUNNER_TEMP/body.md" --jq .html_url)
+          gh api "repos/$REPO/issues/$ISSUE/comments" -f body="Draft PR for batch $((BATCH + 1)): $url" > /dev/null

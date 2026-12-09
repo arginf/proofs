@@ -1,0 +1,172 @@
+/-!
+The importer's extractor: every constant an upstream target depends on, and which of its
+theorems can become arginf statements.
+
+Not run by itself: `python3 -m tools.importer extractor` prints Spine.lean's walker (everything
+before its `main`) followed by this file, so the atomic/composed rule has one source. Run the
+result inside the upstream project, after `lake build <root>`:
+
+    lake env lean --run Run.lean <root module> <target decl> <modules out>
+
+It imports the root module once to list upstream's modules, then imports each of them with
+`importAll`, so private proof bodies are visible. It writes the module list (one per line) and
+prints one JSON line per constant in the target's closure over upstream constants (fields in
+`tools/importer.py`, `Decl`). Theorems get `as`: `direct` (the type mentions only Lean, Mathlib
+and the other base libraries), `unfolded` (it does after delta-expanding upstream definitions,
+below `UNFOLD_CAP` nodes) or `inside`; the first two also get `class` and, when it reprints,
+`statement`: the type pretty-printed with full names, binder types, numeral types and proofs,
+on one line. Universe parameters are specialised to 0, as seeded statements are.
+
+This runs in the import workflow's untrusted job: everything it prints is checked again by
+`tools/importer.py` (`parse_extract`, `statement_ok`) and by CI on the draft PR.
+-/
+
+namespace ArginfImport
+
+/-- Modules that count as ours to rely on: Lean core, Mathlib and its dependencies, CSLib. -/
+def basePrefixes : List String :=
+  ["Init", "Std", "Lean", "Lake", "Mathlib", "Batteries", "Aesop", "Qq", "Plausible",
+   "ProofWidgets", "ImportGraph", "LeanSearchClient", "Cslib", "Cli"]
+
+def isBaseModule (m : Name) : Bool :=
+  basePrefixes.any fun p => m.getRoot.toString == p
+
+def moduleOf (env : Environment) (n : Name) : Option Name :=
+  env.getModuleIdxFor? n |>.map fun i => env.header.moduleNames[i.toNat]!
+
+def isLib (env : Environment) (n : Name) : Bool :=
+  match moduleOf env n with
+  | some m => !isBaseModule m
+  | none => false
+
+def exprSize (e : Expr) (cap : Nat) : Nat :=
+  let rec go (e : Expr) (acc : Nat) : Nat :=
+    if acc ≥ cap then acc else
+    match e with
+    | .app f a => go a (go f (acc + 1))
+    | .lam _ t b _ | .forallE _ t b _ => go b (go t (acc + 1))
+    | .letE _ t v b _ => go b (go v (go t (acc + 1)))
+    | .mdata _ b | .proj _ _ b => go b (acc + 1)
+    | _ => acc + 1
+  go e 0
+
+def libConsts (env : Environment) (e : Expr) : Array Name :=
+  e.getUsedConstants.filter (isLib env)
+
+def UNFOLD_CAP : Nat := 20000
+
+def classOf (ty : Expr) : MetaM String := do
+  try
+    let root ← ArginfSpine.walk ty "" 0
+    let (c, _, _) := ArginfSpine.classify root
+    return c
+  catch _ => return "error"
+
+/-- The type as statement text, or none when the printout could not be read back as the same
+term (elided parts, inaccessible names, metavariables). -/
+def statementText (ty : Expr) : MetaM (Option String) := do
+  if ty.hasLevelParam || ty.hasMVar || ty.hasFVar then return none
+  let setOpts (o : Options) : Options :=
+    o |>.setBool `pp.fullNames true
+      |>.setBool `pp.funBinderTypes true
+      |>.setBool `pp.piBinderTypes true
+      |>.setBool `pp.numericTypes true
+      |>.setBool `pp.proofs true
+      |>.setBool `pp.deepTerms true
+      |>.setNat `pp.maxSteps 1000000
+  let fmt ← try some <$> withTheReader Core.Context (fun c => { c with options := setOpts c.options }) (ppExpr ty) catch _ => pure none
+  let some fmt := fmt | return none
+  let s := (fmt.pretty 1000000).replace "\n" " "
+  let bad := ["✝", "⋯", "?", "sorry", "_hyg", "\"", "`", "--", "/-"]
+  if bad.any (s.contains ·) then return none
+  return some s
+
+def kindOf : ConstantInfo → String
+  | .thmInfo _ => "theorem" | .defnInfo _ => "def" | .axiomInfo _ => "axiom"
+  | .inductInfo _ => "inductive" | .ctorInfo _ => "ctor" | .recInfo _ => "rec"
+  | .opaqueInfo _ => "opaque" | .quotInfo _ => "quot"
+
+def theoremFields (env : Environment) (n : Name) (ci : ConstantInfo) :
+    MetaM (List (String × Json)) := do
+  let ty := ci.type.instantiateLevelParams ci.levelParams (ci.levelParams.map fun _ => levelZero)
+  let lc := libConsts env ty
+  let line ← try
+      pure ((← findDeclarationRanges? n).map fun r => toJson r.range.pos.line)
+    catch _ => pure none
+  let lineField := match line with | some l => [("line", l)] | none => []
+  let place (as : String) (e : Expr) : MetaM (List (String × Json)) := do
+    let c ← classOf e
+    let txt ← statementText e
+    let t := match txt with | some s => [("statement", Json.str s)] | none => []
+    return [("as", Json.str as), ("class", Json.str c)] ++ t
+  let fields := [("typeLibConsts", toJson lc.size)] ++ lineField
+  if lc.isEmpty then
+    return fields ++ (← place "direct" ty)
+  let unfolded ← try some <$> Meta.deltaExpand ty (isLib env) catch _ => pure none
+  match unfolded with
+  | some u =>
+    let left := libConsts env u
+    let sz := exprSize u UNFOLD_CAP
+    let fields := fields ++ [("unfoldedSize", toJson sz), ("unfoldedLibConsts", toJson left.size)]
+    if left.isEmpty && sz < UNFOLD_CAP then
+      return fields ++ (← place "unfolded" u)
+    return fields ++ [("as", Json.str "inside")]
+  | none => return fields ++ [("as", Json.str "inside")]
+
+def run (target : Name) : MetaM Unit := do
+  let env ← getEnv
+  unless env.contains target do throwError "the target {target} is not in the environment"
+  let mut seen : NameSet := {}
+  let mut order : Array Name := #[]
+  let mut todo : Array Name := #[target]
+  while todo.size > 0 do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.insert n
+    order := order.push n
+    let some ci := env.find? n | continue
+    let deps := ci.type.getUsedConstants ++
+      (ci.value? (allowOpaque := true) |>.map Expr.getUsedConstants |>.getD #[])
+    for d in deps do
+      if isLib env d && !seen.contains d then todo := todo.push d
+  let mut users : Std.HashMap Name (Array Name) := {}
+  for n in order do
+    let some ci := env.find? n | continue
+    for d in (ci.value? (allowOpaque := true) |>.map Expr.getUsedConstants |>.getD #[]) do
+      if seen.contains d then users := users.insert d ((users.getD d #[]).push n)
+  for n in order do
+    let some ci := env.find? n | continue
+    let kind := kindOf ci
+    let internal := n.isInternalDetail
+    let us := users.getD n #[]
+    let crossUsers := us.filter fun u => moduleOf env u != moduleOf env n
+    let mut fields : List (String × Json) := [
+      ("name", Json.str n.toString), ("kind", Json.str kind),
+      ("module", Json.str ((moduleOf env n).map toString |>.getD "?")),
+      ("internal", Json.bool internal), ("users", toJson us.size),
+      ("crossModuleUsers", toJson crossUsers.size),
+      ("typeSize", toJson (exprSize ci.type UNFOLD_CAP))]
+    if kind == "theorem" && !internal then
+      fields := fields ++ (← theoremFields env n ci)
+    IO.println (Json.mkObj fields).compress
+
+end ArginfImport
+
+def main (args : List String) : IO UInt32 := do
+  let [root, target, modsOut] := args
+    | IO.eprintln "usage: Run.lean <root module> <target decl> <modules out>"; return 2
+  initSearchPath (← findSysroot)
+  let first ← importModules #[{ module := root.toName }] {} (trustLevel := 1024)
+  let mods := first.header.moduleNames.filter fun m => !ArginfImport.isBaseModule m
+  IO.FS.writeFile modsOut (String.intercalate "\n" (mods.toList.map toString) ++ "\n")
+  let imports := mods.map fun m => ({ module := m, importAll := true } : Import)
+  let env ← importModules imports {} (trustLevel := 1024)
+  let ctx : Core.Context := { fileName := "<extract>", fileMap := default, maxHeartbeats := 0 }
+  let st : Core.State := { env }
+  try
+    let ((), _) ← ((ArginfImport.run target.toName).run' {} {}).toIO ctx st
+  catch e =>
+    IO.eprintln s!"error: {e}"
+    return 1
+  return 0

@@ -27,17 +27,20 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import layout, safety, sources
+    from tools import arginf, layout, safety, sources
 except ImportError:  # pragma: no cover
+    import arginf  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
     import sources  # type: ignore[no-redef, import-not-found]
 
 MAX_STATEMENTS_PER_PR = 50
 MAX_NAME = 300
+MAX_STATEMENT = 20_000  # characters of pretty-printed statement text from the extractor
 # Lean names: dotted components; numeric components appear in private names (`_private.M.0.x`).
 _DECL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*(?:\.(?:[A-Za-z_][A-Za-z0-9_'!?]*|\d+))*$")
 _MODULE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*$")
@@ -49,7 +52,7 @@ _STATEMENT_CLASSES = frozenset({"atomic", "composed"})
 
 _REQUIRED = frozenset(
     {"origin", "name", "repository", "commit", "license", "copyright", "by", "lean", "mathlib",
-     "target", "statement"}
+     "target", "module", "statement"}
 )  # fmt: skip
 _KEYS = _REQUIRED | {"date"}
 
@@ -70,6 +73,7 @@ class ImportRequest:
     lean: str  # upstream's toolchain, leanprover/lean4:vX.Y.Z[-rcN]
     mathlib: str  # upstream's Mathlib commit, 40 hex
     target: str  # the declaration that proves the statement
+    module: str  # upstream's root module: building it builds the target
     statement: str  # the existing statement hash it proves
     date: str | None = None
 
@@ -99,6 +103,9 @@ def _bad_key(key: str, raw: Mapping[str, Any]) -> str | None:
         return None if ok else "must be a declaration name"
     if key == "statement":
         return None if isinstance(v, str) and layout.HASH_RE.match(v) else "not a hash"
+    if key == "module":
+        ok = isinstance(v, str) and len(v) <= MAX_NAME and bool(_MODULE_RE.match(v))
+        return None if ok else "must be a module name"
     return "unknown key"  # pragma: no cover
 
 
@@ -124,11 +131,95 @@ def parse_request(raw: Mapping[str, Any]) -> tuple[ImportRequest | None, list[st
             lean=raw["lean"],
             mathlib=raw["mathlib"],
             target=raw["target"],
+            module=raw["module"],
             statement=raw["statement"],
             date=raw.get("date"),
         ),
         [],
     )
+
+
+# The import issue form's headings (.github/ISSUE_TEMPLATE/import.yml) and the keys they fill.
+FORM_FIELDS = {
+    "Origin key": "origin",
+    "Name": "name",
+    "Repository": "repository",
+    "Commit": "commit",
+    "Licence (SPDX)": "license",
+    "Copyright line": "copyright",
+    "Authors (one per line, as the source names them)": "by",
+    "Date of the proof": "date",
+    "Lean toolchain": "lean",
+    "Mathlib commit": "mathlib",
+    "Root module": "module",
+    "Target declaration": "target",
+    "Statement hash": "statement",
+}
+_NO_RESPONSE = "_No response_"
+MAX_FORM = 20_000
+
+
+def parse_issue_form(body: str) -> dict[str, Any]:
+    """An issue-form body as raw request fields; `parse_request` still checks every value.
+
+    Only the form's own headings, each once, with nothing before the first one."""
+    if len(body) > MAX_FORM:
+        raise ImportPlanError("the issue body is too long")
+    raw: dict[str, Any] = {}
+    key: str | None = None
+    lines: list[str] = []
+
+    def flush() -> None:
+        if key is None:
+            return
+        value = "\n".join(lines).strip()
+        if value and value != _NO_RESPONSE:
+            parts = [v.strip() for v in value.splitlines() if v.strip()]
+            raw[key] = parts if key == "by" else value
+        lines.clear()
+
+    for line in body.replace("\r\n", "\n").split("\n"):
+        if line.startswith("### "):
+            flush()
+            k = FORM_FIELDS.get(line[4:].strip())
+            if k is None:
+                raise ImportPlanError("the issue body has a heading the form doesn't")
+            if k in raw or k == key:
+                raise ImportPlanError("the issue body repeats a heading")
+            key = k
+        elif key is None:
+            if line.strip():
+                raise ImportPlanError("the issue body has text before the first heading")
+        else:
+            lines.append(line)
+    flush()
+    return raw
+
+
+def module_files(up: Path, modules: Sequence[str]) -> tuple[dict[str, Path], list[str]]:
+    """Each upstream module's source file: at the repository root or one folder down (`src/`).
+
+    Exactly one candidate must exist, as a regular file inside `up` (no links)."""
+    roots = [up] + sorted(d for d in up.iterdir() if d.is_dir() and not d.is_symlink()
+                          and not d.name.startswith("."))  # fmt: skip
+    files: dict[str, Path] = {}
+    errors: list[str] = []
+    for m in modules:
+        if not _MODULE_RE.match(m):
+            errors.append("a module name is malformed")
+            continue
+        rel = Path(*m.split(".")).with_suffix(".lean")
+        found = [r / rel for r in roots if (r / rel).is_file() or (r / rel).is_symlink()]
+        if len(found) != 1:
+            errors.append(f"module {m}: {len(found)} source files found, need exactly one")
+            continue
+        f = found[0]
+        steps = [up.joinpath(*f.relative_to(up).parts[: i + 1]) for i in range(len(rel.parts) + 1)]
+        if any(x.is_symlink() for x in steps if x != up):
+            errors.append(f"module {m}: its source file is a link")
+            continue
+        files[m] = f
+    return files, errors
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +235,8 @@ class Decl:
     type_size: int
     placement: str | None  # direct | unfolded | inside (theorems only)
     cls: str | None  # atomic | composed | mixed | error (statement candidates only)
+    statement: str | None = None  # the type as Mathlib-only text, if the extractor printed it
+    line: int | None = None  # where upstream declares it
 
 
 def _count(v: object) -> int:
@@ -169,6 +262,11 @@ def _decl(r: object) -> Decl:
         raise ValueError("bad class")
     if not isinstance(r.get("internal"), bool):
         raise ValueError("bad internal")
+    text, line = r.get("statement"), r.get("line")
+    if text is not None and (not isinstance(text, str) or len(text) > MAX_STATEMENT):
+        raise ValueError("bad statement text")
+    if line is not None and (_count(line) < 1):
+        raise ValueError("bad line")
     return Decl(
         name=name,
         kind=str(kind),
@@ -179,6 +277,8 @@ def _decl(r: object) -> Decl:
         type_size=_count(r.get("typeSize")),
         placement=placement,
         cls=cls,
+        statement=text,
+        line=line,
     )
 
 
@@ -258,6 +358,17 @@ class Plan:
     batches: tuple[tuple[PlannedStatement, ...], ...]  # one PR each, in merge order
 
 
+def statement_ok(text: str | None) -> bool:
+    """Whether extracted text makes a Statement.lean our rules accept (else it stays inside)."""
+    if text is None or "\n" in text.strip():
+        return False
+    try:
+        h, file = arginf.statement_file(text)
+    except arginf.ToolError:
+        return False
+    return not safety.statement_errors("Statement.lean", file, h)
+
+
 def _closure(graph: Mapping[str, Sequence[str]], m: str) -> set[str]:
     seen: set[str] = set()
     todo = [m]
@@ -291,6 +402,7 @@ def plan(
             and not d.internal
             and d.placement in _IMPORTABLE
             and d.cls in _STATEMENT_CLASSES
+            and statement_ok(d.statement)
         )
     ]
     for d in chosen:
@@ -470,6 +582,115 @@ def render_sources(
 
 
 @dataclass(frozen=True, slots=True)
+class Built:
+    placed: tuple[Placed, ...]  # this batch's statements, in order
+    issues: tuple[str, ...]  # what a person must fix before the draft PR can merge
+
+
+@dataclass(frozen=True, slots=True)
+class _Files:
+    planned: PlannedStatement
+    hash: str
+    statement: str | None  # Statement.lean text for a new statement
+    attempt: str
+    code: str
+
+
+def _layout_files(
+    plan: Plan, named: Mapping[str, Decl], ported: Mapping[str, Ported]
+) -> list[_Files]:
+    """Every statement's files, computed in plan order (carriers before what imports them)."""
+    chunks = {c.owner: c for c in plan.chunks}
+    carrier: dict[str, tuple[str, str]] = {}
+    out: list[_Files] = []
+    for s in plan.statements:
+        if s.hash is not None:
+            h, stext = s.hash, None
+        else:
+            text = named[s.decl].statement
+            if text is None:  # pragma: no cover - plan() only chooses decls with text
+                raise ImportPlanError("a planned statement has no statement text")
+            h, stext = arginf.statement_file(text)
+        if s.carries_chunk is not None:
+            c = chunks[s.carries_chunk]
+            deps = [carrier[o] for o in c.imports]
+            missing = [m for m in c.modules if m not in ported]
+            if missing:
+                raise ImportPlanError("a chunk module has no ported text")
+            body = "\n\n".join(ported[m].code.strip() for m in c.modules)
+        else:
+            deps = [carrier[s.chunk]]
+            body = ""
+        imports = [f"import {layout.attempt_module(*x)}" for x in deps]
+        opens = [f"open {layout.attempt_namespace(*x)}" for x in deps]
+        proof = f"theorem proof : {layout.statement_namespace(h)}.statement := @{s.decl}"
+        parts = ["\n".join(opens), body, proof]
+        code = "\n".join(imports + ["", "\n\n".join(p for p in parts if p)]).strip()
+        a = arginf.attempt_hash(code, None)
+        if s.carries_chunk is not None:
+            carrier[s.carries_chunk] = (h, a)
+        out.append(_Files(s, h, stext, a, code))
+    return out
+
+
+def _chunk_issues(chunk: Chunk, ported: Mapping[str, Ported]) -> list[str]:
+    issues = [i for m in chunk.modules for i in ported[m].issues]
+    seen: dict[str, str] = {}
+    for m in chunk.modules:
+        for name in ported[m].privates:
+            if name in seen:
+                issues.append(
+                    f"private name {name} is declared in both {seen[name]} and {m}, which share "
+                    f"the attempt file of {chunk.owner}: rename one"
+                )
+            seen.setdefault(name, m)
+    return issues
+
+
+def materialize(
+    root: Path,
+    req: ImportRequest,
+    plan: Plan,
+    decls: Sequence[Decl],
+    ported: Mapping[str, Ported],
+    batch: int,
+) -> Built:
+    """Write batch `batch`'s statement and attempt folders under `root`.
+
+    Deterministic: every batch recomputes the same hashes, and earlier batches must already be
+    merged (their attempts are imported). Existing statements are reused, never rewritten."""
+    if not 0 <= batch < len(plan.batches):
+        raise ImportPlanError("no such batch")
+    del req  # the request's fields live in sources.toml (render_sources), not in Lean files
+    named = {d.name: d for d in decls}
+    files = _layout_files(plan, named, ported)
+    first = sum(len(b) for b in plan.batches[:batch])
+    mine = files[first : first + len(plan.batches[batch])]
+    for f in files[:first]:
+        if not (layout.attempt_dir(root, f.hash, f.attempt) / "Attempt.lean").is_file():
+            raise ImportPlanError(f"batch {batch} needs the earlier batches merged first")
+    chunks = {c.owner: c for c in plan.chunks}
+    issues: list[str] = []
+    placed: list[Placed] = []
+    for f in mine:
+        sdir = layout.statement_dir(root, f.hash)
+        if f.statement is not None and not sdir.exists():
+            sdir.mkdir(parents=True)
+            (sdir / "Statement.lean").write_text(f.statement, encoding="utf-8")
+        adir = layout.attempt_dir(root, f.hash, f.attempt)
+        if not adir.exists():
+            adir.mkdir(parents=True)
+            text = arginf.attempt_text(f.hash, f.attempt, f.code)
+            (adir / "Attempt.lean").write_text(text, encoding="utf-8")
+            (adir / "attempt.toml").write_text('parent = ""\n', encoding="utf-8")
+        if f.planned.carries_chunk is not None:
+            issues += _chunk_issues(chunks[f.planned.carries_chunk], ported)
+        d = named[f.planned.decl]
+        placed.append(Placed(d.name, d.module, f.hash, f.attempt, line=d.line))
+    return Built(tuple(placed), tuple(issues))
+
+
+@dataclass(frozen=True, slots=True)
 class Ported:
     code: str
     issues: tuple[str, ...]  # what a person must fix, by module and ported line
@@ -534,3 +755,199 @@ def port_module(module: str, text: str) -> Ported:
 
 
 _REPORTED_BY_LINE = ("attribute", "string literal", "quotation")
+
+
+# Workflow glue (.github/workflows/import.yml) -------------------------------------------------
+
+
+def extractor_source(spine: str, extract: str) -> str:
+    """lean/Spine.lean's walker (everything before its `main`) followed by lean/Extract.lean."""
+    head, sep, _ = spine.partition("\ndef main")
+    if not sep:
+        raise ImportPlanError("Spine.lean has no main to cut at")
+    return head.rstrip() + "\n\n" + extract
+
+
+def pin_errors(req: ImportRequest, toolchain: str, manifest: str) -> list[str]:
+    """Upstream's own pins must be the ones the request (and the solved note) names."""
+    errors: list[str] = []
+    if toolchain.strip() != req.lean:
+        errors.append("upstream's lean-toolchain is not the requested Lean release")
+    try:
+        packages = json.loads(manifest).get("packages")
+    except (ValueError, AttributeError):
+        packages = None
+    if not isinstance(packages, list):
+        return errors + ["upstream's lake-manifest.json has no package list"]
+    revs = [p.get("rev") for p in packages if isinstance(p, dict) and p.get("name") == "mathlib"]
+    if revs != [req.mathlib]:
+        errors.append("upstream's lake-manifest.json does not pin the requested Mathlib commit")
+    return errors
+
+
+_NOTICE_PROOFS = "\nSome proofs under Theorems/ were ported"
+_NOTICE_NONE = "(none yet)\n"
+_NOTICE_PROBLEMS = "\nThe mathematical problems"
+LICENSE_NAMES = {
+    "Apache-2.0": "the Apache License, Version 2.0",
+    "MIT": "the MIT License",
+    "BSD-2-Clause": "the BSD 2-Clause License",
+    "BSD-3-Clause": "the BSD 3-Clause License",
+    "CC0-1.0": "CC0 1.0 Universal",
+    "CC-BY-4.0": "the Creative Commons Attribution 4.0 International License",
+}
+
+
+def update_notice(notice: str, req: ImportRequest) -> str:
+    """NOTICE with the origin and its copyright line added (each once)."""
+    if _NOTICE_PROOFS not in notice or _NOTICE_PROBLEMS not in notice:
+        raise ImportPlanError("NOTICE does not have the expected sections")
+    if req.repository not in notice:
+        block = (
+            f"- {req.name}\n  {req.repository}\n  {req.copyright}\n"
+            f"  Licensed under {LICENSE_NAMES[req.license]} ({req.license}).\n"
+        )
+        head, tail = notice.split(_NOTICE_PROOFS, 1)
+        notice = head.rstrip("\n") + "\n\n" + block + _NOTICE_PROOFS + tail
+    head, tail = notice.split(_NOTICE_PROBLEMS, 1)
+    if req.copyright not in head.split(_NOTICE_PROOFS, 1)[1]:
+        head = head.replace(_NOTICE_NONE, "")
+        head = head.rstrip("\n")
+        head += ("\n\n" if head.endswith(":") else "\n") + req.copyright + "\n"
+    return head + _NOTICE_PROBLEMS + tail
+
+
+def _request_from_json(path: Path) -> ImportRequest:
+    req, errors = parse_request(json.loads(path.read_text(encoding="utf-8")))
+    if req is None:
+        raise ImportPlanError("; ".join(errors))
+    return req
+
+
+def _markdown_safe(text: str) -> str:
+    return text.replace("`", "'").replace("<", "‹").replace(">", "›")
+
+
+def summary(req: ImportRequest, p: Plan, batch: int, built: Built, extract_errors: int) -> str:
+    """The draft PR's body: what this batch adds and what a person must do."""
+    lines = [
+        f"Import from {req.repository} at {req.commit[:12]} (Lean "
+        f"{req.lean.removeprefix('leanprover/lean4:')}, Mathlib {req.mathlib[:12]}): "
+        f"batch {batch + 1} of {len(p.batches)}.",
+        "",
+        f"Statements in this batch ({len(built.placed)}):",
+        *(f"- `{x.decl}` → `{x.statement}` (attempt `{x.attempt}`)" for x in built.placed),
+        "",
+    ]
+    if built.issues:
+        lines += ["Needs a person before this can merge:", "```"]
+        lines += [_markdown_safe(i) for i in built.issues]
+        lines += ["```", ""]
+    if p.skipped:
+        lines += [
+            f"Theorems that stay inside attempts ({len(p.skipped)}), for decompose later:",
+            "```",
+            *(_markdown_safe(s) for s in p.skipped[:200]),
+            "```",
+            "",
+        ]
+    if extract_errors:
+        lines.append(f"{extract_errors} extractor lines were malformed and ignored.")
+    return "\n".join(lines) + "\n"
+
+
+def _build(args: Any) -> int:
+    root, up = Path(args.root), Path(args.upstream)
+    req = _request_from_json(Path(args.request))
+    toolchain = (up / "lean-toolchain").read_text(encoding="utf-8")
+    manifest = (up / "lake-manifest.json").read_text(encoding="utf-8")
+    if errors := pin_errors(req, toolchain, manifest):
+        raise ImportPlanError("; ".join(errors))
+    modules = [m.strip() for m in Path(args.modules).read_text(encoding="utf-8").splitlines()]
+    files, errors = module_files(up, [m for m in modules if m])
+    if errors:
+        raise ImportPlanError("; ".join(errors[:20]))
+    texts: dict[str, str] = {}
+    for m, f in files.items():
+        if f.stat().st_size > safety.MAX_BYTES:
+            raise ImportPlanError(f"module {m} is larger than {safety.MAX_BYTES} bytes")
+        texts[m] = f.read_text(encoding="utf-8")
+    graph = {m: module_imports(t, set(texts)) for m, t in texts.items()}
+    decls, extract_errors = parse_extract(Path(args.extract).read_text(encoding="utf-8"))
+    p = plan(req, decls, graph, max_statements=args.max_statements)
+    ported = {m: port_module(m, texts[m]) for c in p.chunks for m in c.modules}
+    built = materialize(root, req, p, decls, ported, args.batch)
+    existing, errors = sources.load(root)
+    if errors:
+        raise ImportPlanError("sources.toml has errors already: " + "; ".join(errors[:5]))
+    text, issues = render_sources(req, built.placed, existing)
+    built = Built(built.placed, built.issues + tuple(issues))
+    src = root / sources.SOURCES_FILE
+    old = src.read_text(encoding="utf-8") if src.is_file() else ""
+    src.write_text(old.rstrip("\n") + "\n" + text, encoding="utf-8")
+    notice = root / "NOTICE"
+    notice.write_text(update_notice(notice.read_text(encoding="utf-8"), req), encoding="utf-8")
+    Path(args.summary).write_text(
+        summary(req, p, args.batch, built, len(extract_errors)), encoding="utf-8"
+    )
+    return 0
+
+
+def _request(args: Any) -> int:
+    raw = parse_issue_form(Path(args.body).read_text(encoding="utf-8"))
+    req, errors = parse_request(raw)
+    if req is None:
+        raise ImportPlanError("; ".join(errors))
+    record = {k: getattr(req, k) for k in ImportRequest.__dataclass_fields__}
+    record["by"] = list(req.by)
+    Path(args.out).write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+    slug = req.repository.removeprefix("https://github.com/")
+    outputs = {
+        "repository": slug,
+        "commit": req.commit,
+        "lean": req.lean,
+        "module": req.module,
+        "target": req.target,
+        "origin": req.origin,
+    }
+    for k, v in outputs.items():
+        print(f"{k}={v}")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(prog="importer")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("request", help="issue body -> checked request JSON; prints outputs")
+    r.add_argument("body")
+    r.add_argument("out")
+    e = sub.add_parser("extractor", help="print the Lean extractor (Spine walker + Extract)")
+    e.add_argument("out")
+    b = sub.add_parser("build", help="write one batch's folders, sources.toml and NOTICE")
+    for flag in ("--request", "--upstream", "--extract", "--modules", "--root", "--summary"):
+        b.add_argument(flag, required=True)
+    b.add_argument("--batch", type=int, default=0)
+    b.add_argument("--max-statements", type=int, default=MAX_STATEMENTS_PER_PR)
+    args = ap.parse_args(argv)
+    try:
+        if args.cmd == "request":
+            return _request(args)
+        if args.cmd == "extractor":
+            lean = Path(__file__).resolve().parent / "lean"
+            src = extractor_source(
+                (lean / "Spine.lean").read_text(encoding="utf-8"),
+                (lean / "Extract.lean").read_text(encoding="utf-8"),
+            )
+            Path(args.out).write_text(src, encoding="utf-8")
+            return 0
+        return _build(args)
+    except (ImportPlanError, OSError, ValueError, arginf.ToolError) as err:
+        print(f"importer: {err}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
