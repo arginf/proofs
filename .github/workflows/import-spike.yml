@@ -55,6 +55,7 @@ jobs:
             extract.jsonl
             summary.txt
   ours:
+    if: false  # measured: 142/142 modules compile on our pins (run 48237075434)
     # Copy upstream's library into this repo and build it against our pins (no cache save).
     runs-on: ubuntu-latest
     timeout-minutes: 90

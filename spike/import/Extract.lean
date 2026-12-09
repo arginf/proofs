@@ -175,6 +175,14 @@ def classOf (ty : Expr) : MetaM (String × Nat) := do
 
 def run (target : Name) : MetaM Unit := do
   let env ← getEnv
+  -- diagnostics for the target
+  match env.find? target with
+  | some ci =>
+    let vs := ci.value? (allowOpaque := true) |>.map Expr.getUsedConstants |>.getD #[]
+    IO.eprintln s!"target kind ok; value present: {(ci.value? (allowOpaque := true)).isSome}; value consts: {vs.size}"
+    for d in vs.toList.take 25 do
+      IO.eprintln s!"  dep {d} module={(moduleOf env d).map toString |>.getD "none"} lib={isLib env d}"
+  | none => IO.eprintln "target not found"
   -- closure over library constants, through types and values
   let mut seen : NameSet := {}
   let mut order : Array Name := #[]
@@ -186,7 +194,7 @@ def run (target : Name) : MetaM Unit := do
     seen := seen.insert n
     order := order.push n
     let some ci := env.find? n | continue
-    let deps := ci.type.getUsedConstants ++ (ci.value?.map Expr.getUsedConstants |>.getD #[])
+    let deps := ci.type.getUsedConstants ++ (ci.value? (allowOpaque := true) |>.map Expr.getUsedConstants |>.getD #[])
     for d in deps do
       if isLib env d && !seen.contains d then todo := todo.push d
   -- who uses whom (among library theorems), for cross-module counts
@@ -194,7 +202,7 @@ def run (target : Name) : MetaM Unit := do
   let mut users : Std.HashMap Name (Array Name) := {}
   for n in names do
     let some ci := env.find? n | continue
-    for d in (ci.value?.map Expr.getUsedConstants |>.getD #[]) do
+    for d in (ci.value? (allowOpaque := true) |>.map Expr.getUsedConstants |>.getD #[]) do
       if seen.contains d then users := users.insert d ((users.getD d #[]).push n)
   let mut nThm := 0
   let mut nDef := 0
