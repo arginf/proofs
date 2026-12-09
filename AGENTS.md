@@ -12,7 +12,13 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 
 ## What a theorem file may contain
 
-- Imports first: Lean core, Mathlib, CSLib, cslib-frontier, or other `Theorems.…Statement` / `…Attempt` modules.
+- Imports first: Lean core, Mathlib, CSLib, cslib-frontier, or other `Theorems.…Statement` / `…Attempt` modules. A statement imports only other statements' `Statement` modules.
+
+## Statements: atomic or composed
+
+- Atomic: one claim, whose `∧ ∨ ¬ → ↔` only talk about variables bound inside it (Goldbach is atomic).
+- Composed: logic over other statements only. Add each whole claim as its own statement, then `python3 tools/arginf.py compose "~<hash> -> <hash>"` writes the canonical file.
+- CI refuses a statement that joins whole claims in raw Lean, and lists the claims to pull out.
 - Plain declarations only: `theorem`, `lemma`, `def`, `abbrev`, `instance`, `structure`, `inductive`, namespaces and sections.
 - No comments of any kind (`--` or `/- -/`), no string literals, no `` ` `` quotations.
 - No `#` commands (`#eval`, `#check`, `#print`, `#exit`). Write `# s` with a space for `Finset.card`.

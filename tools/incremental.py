@@ -33,17 +33,26 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeAlias
 
-from tools import arginf, layout
+from tools import arginf, compose, layout
 
 # A change to any of these can change whether Lean accepts existing files: rebuild everything.
 FULL_TRIGGERS = frozenset({"lean-toolchain", "lake-manifest.json", "lakefile.toml"})
 # A change to the lexical rules re-runs the (cheap, Python-only) checks over every folder.
-LEXICAL_TRIGGERS = frozenset({"tools/safety.py", "tools/arginf.py", "tools/layout.py"})
+LEXICAL_TRIGGERS = frozenset(
+    {"tools/safety.py", "tools/arginf.py", "tools/layout.py", "tools/compose.py"}
+)
 # The proof linter's names must match the pinned Lean and Mathlib, and the term fingerprint must
-# work on real Mathlib terms: build the sample so the lean job's canaries (tools/proof_lint.py,
-# tools/fingerprint.py) run against real Mathlib.
+# work on real Mathlib terms, and so must the atomic-or-composed classifier: build the sample so
+# the lean job's canaries (tools/proof_lint.py, tools/fingerprint.py, tools/spine.py) run
+# against real Mathlib.
 CANARY_TRIGGERS = frozenset(
-    {"tools/proof_lint.py", "tools/fingerprint.py", "tools/lean/Fingerprint.lean"}
+    {
+        "tools/proof_lint.py",
+        "tools/fingerprint.py",
+        "tools/lean/Fingerprint.lean",
+        "tools/spine.py",
+        "tools/lean/Spine.lean",
+    }
 )
 CACHE_VERSION = 1
 _TERM_RE = re.compile(r"^[0-9a-f]{20}$")  # fingerprint.TERM_LEN digits
@@ -82,7 +91,8 @@ def plan(changed: Iterable[str]) -> Plan:
         elif raw in CANARY_TRIGGERS:
             full = True
             reasons.append(
-                f"{raw} changed: build the sample, run the lint canary and the fingerprint canary"
+                f"{raw} changed: build the sample, run the lint canary and the fingerprint "
+                "and spine canaries"
             )
         elif raw in LEXICAL_TRIGGERS:
             lexical = True
@@ -308,6 +318,7 @@ def matrix(
 def lexical(root: Path, statements: Iterable[str]) -> list[str]:
     """The PR checks' folder, attempt and safety checks for these statements only."""
     errors: list[str] = []
+    statements = list(statements)
     for h in statements:
         folder = layout.statement_dir(root, h)
         if not folder.is_dir():
@@ -316,7 +327,9 @@ def lexical(root: Path, statements: Iterable[str]) -> list[str]:
         errors += arginf.check_folder(folder)
         for att in layout.attempt_dirs(folder):
             errors += [e for e in arginf.check_attempt(att) if "no progress" not in e]
-    return errors
+    # Composed statements: refusals, and the same formula as one in the tree (including another
+    # PR queued in the same group).
+    return errors + compose.catalog_errors(arginf.composed_formulas(root), only=statements)
 
 
 def _changed(base: str, head: str) -> list[str]:

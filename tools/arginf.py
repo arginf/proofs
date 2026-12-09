@@ -31,8 +31,9 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import layout, limits, proof_lint, safety, sources
+    from tools import compose, layout, limits, proof_lint, safety, sources
 except ImportError:  # pragma: no cover
+    import compose  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
     import limits  # type: ignore[no-redef, import-not-found]
     import proof_lint  # type: ignore[no-redef, import-not-found]
@@ -177,6 +178,7 @@ def check_folder(folder: Path) -> list[str]:
     except ToolError as err:
         errors.append(f"{stmt}: {err}")
     errors += safety.statement_errors(stmt, stmt.read_text(encoding="utf-8"), folder.name)
+    errors += composed_errors(folder.parent.parent.parent, stmt, stmt.read_text(encoding="utf-8"))
     for f in folder.iterdir():
         if f.name == ATTEMPT_DIR and f.is_dir():
             continue
@@ -185,6 +187,101 @@ def check_folder(folder: Path) -> list[str]:
         elif f.suffix == ".lean":
             errors += prose_errors(f, f.read_text(encoding="utf-8"))
     return errors
+
+
+# Atomic or composed (tools/compose.py; the elaborated check is tools/spine.py) -----------
+
+COMPOSED_HELP = (
+    "a statement that imports another statement must be composed: only ¬ ∧ ∨ → ↔ over "
+    "`Theorems.«<hash>».statement`, written by `python3 tools/arginf.py compose` "
+    '(CONTRIBUTING, "Atomic or composed")'
+)
+
+
+def _imports(text: str) -> list[str]:
+    return _IMPORT_LINE_RE.findall(strip_comments(text))
+
+
+def composed_formula(text: str) -> compose.Formula | None:
+    """The formula of a statement that imports other statements and is canonical composed
+    text; None for every other statement."""
+    try:
+        if not any(m.startswith(f"{ROOT_DIR}.") for m in _imports(text)):
+            return None
+        return compose.parse(extract_statement(text))
+    except ToolError:
+        return None
+
+
+def composed_errors(root: Path, stmt: Path, text: str) -> list[str]:
+    """Lexical rules for statements that import other statements (scope job, no Lean)."""
+    try:
+        imports = _imports(text)
+        body = extract_statement(text)
+    except ToolError:
+        return []  # reported by check_folder already
+    theorem = [m for m in imports if m.startswith(f"{ROOT_DIR}.")]
+    if not theorem:
+        return []
+    errors: list[str] = []
+    if any(not m.endswith(".Statement") for m in theorem):
+        errors.append(f"{stmt}: a statement may import only other statements' Statement modules")
+    f = compose.parse(body)
+    if f is None:
+        return [*errors, f"{stmt}: {COMPOSED_HELP}"]
+    parts = sorted(set(compose.leaves(f)))
+    want = [layout.statement_module(x) for x in parts]
+    want.sort()
+    if imports != want:
+        errors.append(
+            f"{stmt}: imports must be exactly the Statement modules of its parts, sorted: "
+            + ", ".join(want)
+        )
+    errors += [
+        f"{stmt}: part {x} is not in the catalog"
+        for x in parts
+        if not layout.statement_dir(root, x).is_dir()
+    ]
+    return errors
+
+
+def composed_formulas(root: Path) -> dict[str, compose.Formula]:
+    """Every composed statement in the tree, by hash."""
+    out: dict[str, compose.Formula] = {}
+    for folder in layout.statement_dirs(root):
+        path = folder / "Statement.lean"
+        if path.is_file():
+            f = composed_formula(path.read_text(encoding="utf-8"))
+            if f is not None:
+                out[folder.name] = f
+    return out
+
+
+def compose_statement(root: Path, formula: str) -> str:
+    """`arginf.py compose`: write the canonical composed statement for a typed formula."""
+    try:
+        f = compose.parse_input(formula)
+    except compose.FormulaError as err:
+        raise ToolError(str(err)) from err
+    parts = sorted(set(compose.leaves(f)))
+    missing = [x for x in parts if not layout.statement_dir(root, x).is_dir()]
+    if missing:
+        raise ToolError(f"not in the catalog: {', '.join(missing)}")
+    catalog = composed_formulas(root)
+    errors = compose.formula_errors(f, catalog)
+    if not errors:
+        k = compose.key(f, catalog)
+        same = sorted(x for x, g in catalog.items() if compose.key(g, catalog) == k)
+        if same:
+            errors.append(
+                f"same statement as {', '.join(same)} up to logic: work on "
+                f"{compose.STATEMENT_URL.format(same[0])} instead"
+            )
+    if errors:
+        raise ToolError("; ".join(errors))
+    return new_theorem(
+        root, compose.render(f), imports=tuple(sorted(layout.statement_module(x) for x in parts))
+    )
 
 
 def load_curation(root: Path) -> tuple[dict[str, list[str]], list[str]]:
@@ -657,7 +754,8 @@ def check_all(root: Path) -> list[str]:
             for e in check_attempt(att):
                 if "no progress" not in e:  # judged when the attempt was merged
                     errors.append(e)
-    return errors
+    # Composed statements: refusals and same-formula pairs (two queued PRs can add both).
+    return errors + compose.catalog_errors(composed_formulas(root))
 
 
 # Local pre-submit (a preview of CI; CI's result is the only one that counts) -----
@@ -713,6 +811,8 @@ def branch_errors(root: Path, changed: list[str], branch: str) -> list[str]:
             continue
         if layout.statement_dir(root, parsed.statement).is_dir():
             errors += check_folder(layout.statement_dir(root, parsed.statement))
+            if c == layout.statement_path(parsed.statement):
+                errors += compose.catalog_errors(composed_formulas(root), only={parsed.statement})
         if parsed.attempt is not None:
             att = layout.attempt_dir(root, parsed.statement, parsed.attempt)
             if att.is_dir():
@@ -814,10 +914,16 @@ def _presubmit_duplicates(root: Path, h: str, fast: bool) -> list[str]:
         from tools import fingerprint
     except ImportError:  # pragma: no cover
         import fingerprint  # type: ignore[no-redef, import-not-found]
+    try:
+        from tools import spine
+    except ImportError:  # pragma: no cover
+        import spine  # type: ignore[no-redef, import-not-found]
     errors, note = fingerprint.local_duplicates(root, h, fast)
     if note:
         print(f"note: {note}", file=sys.stderr)
-    return errors
+    # Atomic or composed, on the elaborated term (tools/spine.py), as pr.yml runs it.
+    lean_path = root / ".lake" / "fast" if fast else None
+    return errors + spine.check(root, [h], spine.lean_classifier(root, lean_path=lean_path))
 
 
 def default_base(remotes: list[str]) -> str:
@@ -837,6 +943,12 @@ def main(argv: list[str] | None = None) -> int:
     p_new = sub.add_parser("new", help="create Theorems/<hash>/ for a new statement")
     p_new.add_argument("prop", help="the Lean Prop, e.g. '∀ n : Nat, n + 0 = n'")
     p_new.add_argument("--import", dest="imports", action="append", default=None)
+    p_compose = sub.add_parser(
+        "compose", help="create a composed statement: logic over statements in the catalog"
+    )
+    p_compose.add_argument(
+        "formula", help="e.g. '~<hash> -> <hash>' or '<hash> & (<hash> | <hash>)'"
+    )
     p_check = sub.add_parser("check", help="run the PR scope and folder checks locally")
     p_check.add_argument("--base", default=None, help="default: upstream/main if present")
     p_check.add_argument("--branch", default=None)
@@ -877,6 +989,11 @@ def main(argv: list[str] | None = None) -> int:
             print(statement_hash(args.file.read_text(encoding="utf-8")))
         elif args.cmd == "new":
             h = new_theorem(root, args.prop, tuple(args.imports or ["Mathlib"]))
+            print(h)
+            folder = layout.statement_dir(Path("."), h).as_posix()
+            print(f"next: git switch -c {h}/statement && git add {folder}", file=sys.stderr)
+        elif args.cmd == "compose":
+            h = compose_statement(root, args.formula)
             print(h)
             folder = layout.statement_dir(Path("."), h).as_posix()
             print(f"next: git switch -c {h}/statement && git add {folder}", file=sys.stderr)
