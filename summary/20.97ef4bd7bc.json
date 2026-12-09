@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["20749dd8edd46aacd3af","open","∀ n : ℕ, 6 < n → Odd n → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + 2 * q = n",0,0,[],[],0,0,"79eb89b549"]]}
