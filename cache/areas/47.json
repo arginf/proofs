@@ -1,5 +1,19 @@
 [
 {
+"hash": "47314a4f507afae4142a",
+"areas": [
+"math.LO",
+"math.CT"
+],
+"raw": "math.LO,math.CT",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"promptSha256": "039f429d2c55c6eddc548ce481efeac41309d8e9d0cd15e285d0d7bad414be7f",
+"seconds": 37.8
+},
+{
 "hash": "475509322f6e1f7edfec",
 "areas": [
 "math.LO",

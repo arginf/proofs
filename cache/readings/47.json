@@ -1,5 +1,17 @@
 [
 {
+"hash": "47314a4f507afae4142a",
+"text": "If the statement from Theorem 27 is false, then the statement from Theorem 95 is true.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "efb965936c1b88523319f0660f66ef006c9e0aff5bbdb295828be0f91d66c44a",
+"seconds": 34.7
+},
+{
 "hash": "475509322f6e1f7edfec",
 "text": "For every $n \\in \\mathbb{N}$, if $n$ is a perfect number, then $n$ is even.",
 "model": "Qwen3-8B-Q4_K_M",

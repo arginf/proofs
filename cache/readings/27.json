@@ -1,0 +1,14 @@
+[
+{
+"hash": "27daeeafad1578298d33",
+"text": "The statement asserts that the set of satisfiable Boolean formulas, denoted by $\\mathsf{SAT}$, is contained in the class $\\mathsf{P}$ with respect to the encoding $\\mathsf{encCNF}$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "d98e73dc9b12477f1872319aa8eed78166d5d3da536f9a5c6f9ffff973743136",
+"seconds": 33.2
+}
+]

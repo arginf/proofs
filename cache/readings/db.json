@@ -1,0 +1,14 @@
+[
+{
+"hash": "dbc1388b267b1e9d3bab",
+"text": "If $ \\mathcal{S} $ holds, then $ \\mathcal{T} $ does not.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "23b9d3af1d82f1959374f7fd0831703abcb489d2083f5cce519c1e1d46e203a2",
+"seconds": 34.1
+}
+]

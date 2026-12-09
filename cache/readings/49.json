@@ -1,0 +1,14 @@
+[
+{
+"hash": "498ad50f39a149628a3d",
+"text": "There exists a function $ g : \\{0,1\\}^* \\to \\{0,1\\}^* $ such that $ g $ is a pseudorandom generator with seed length function $ n \\mapsto n + 1 $.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "bb2adc6c28a7971acfa6065ae3be66f1ac02dcf973830acfdca4c6e97e2d7215",
+"seconds": 34.3
+}
+]
