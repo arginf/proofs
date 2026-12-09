@@ -162,7 +162,10 @@ jobs:
             --modules "$RUNNER_TEMP/in/extract/modules.txt" --root . --batch "$BATCH" \
             --summary "$RUNNER_TEMP/summary.md"
           rm -rf .upstream
-          python3 tools/arginf.py check-all
+          # Allowlist refusals the porter reported are expected: the draft PR lists them for a person.
+          if ! python3 tools/arginf.py check-all > "$RUNNER_TEMP/check.txt" 2>&1; then
+            { echo "check-all reports (fix these before marking the PR ready):"; echo '```'; sed 's/`/'"'"'/g; s#^.*/proofs/proofs/##' "$RUNNER_TEMP/check.txt" | head -100; echo '```'; } >> "$RUNNER_TEMP/summary.md"
+          fi
           cat "$RUNNER_TEMP/summary.md"
       # Pushing with the arginf GitHub App's token, so the draft PR's own CI runs (events caused
       # by GITHUB_TOKEN start no workflows).
