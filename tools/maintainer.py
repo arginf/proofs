@@ -2,8 +2,11 @@
 
 `maintainer`: a branch named infra/* in this repository whose author has write access or more.
 `dependabot`: GitHub's dependabot[bot] (type Bot) on its own dependabot/* branch in this
-repository, changing nothing under Theorems/. `refuse`: Dependabot touching Theorems/, which it
-never should. `contributor`: everyone else, checked by `arginf.py check`.
+repository, changing nothing under Theorems/. `import`: the arginf app's bot on an
+infra/import-* branch here, changing only Theorems/, sources.toml and NOTICE (its multi-folder
+import is checked by the plan and check-all like a maintainer change). `refuse`: Dependabot
+touching Theorems/, or the import bot touching anything else. `contributor`: everyone else,
+checked by `arginf.py check`.
 
 This is convenience, not enforcement: pr.yml runs the PR's own copy of this file. The `guard`
 check (tools/guard.py, run from main) is what keeps non-maintainers out of everything but
@@ -15,7 +18,14 @@ from __future__ import annotations
 import argparse
 import sys
 
-from tools.guard import MAINTAINER_ROLES, PREFIX, TRUSTED_BOTS
+from tools.guard import (
+    IMPORT_BOT,
+    IMPORT_BRANCH,
+    IMPORT_FILES,
+    MAINTAINER_ROLES,
+    PREFIX,
+    TRUSTED_BOTS,
+)
 
 
 def classify(
@@ -37,6 +47,14 @@ def classify(
         if any(p == PREFIX.rstrip("/") or p.startswith(PREFIX) for p in changed):
             return "refuse"
         return "dependabot"
+    if (
+        author == IMPORT_BOT
+        and author_type == "Bot"
+        and same_repo
+        and head_ref.startswith(IMPORT_BRANCH)
+    ):
+        ok = all(p.startswith(PREFIX) or p in IMPORT_FILES for p in changed)
+        return "import" if ok else "refuse"
     return "contributor"
 
 

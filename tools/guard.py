@@ -3,9 +3,11 @@
 Runs from main on pull_request_target (.github/workflows/guard.yml) and never checks out or
 executes PR code, so a PR cannot rewrite it, unlike the `scope` job in pr.yml, which runs the
 PR's own copy of the tools. It reads the PR's file list and the author's permission through
-the API. Maintainers (write access or more) and Dependabot pass; everyone else fails if any
-added, changed, removed or renamed path (old or new name) is outside Theorems/. What a theorem
-folder may hold is `scope`'s and automerge's job; this only keeps contributors out of the rest.
+the API. Maintainers (write access or more) and Dependabot pass, and so does the import bot
+on its own branches when it changes only Theorems/, sources.toml and NOTICE; everyone else
+fails if any added, changed, removed or renamed path (old or new name) is outside Theorems/.
+What a theorem folder may hold is `scope`'s and automerge's job; this only keeps contributors
+out of the rest.
 """
 
 from __future__ import annotations
@@ -27,6 +29,12 @@ MAINTAINER_ROLES = frozenset({"admin", "maintain", "write"})
 # [bot] logins and sets user.type itself, so none of the three can be faked by a contributor.
 # Its PRs still need a maintainer's merge: automerge handles Theorems/ only.
 TRUSTED_BOTS = frozenset({"dependabot[bot]"})
+# The arginf GitHub App's bot, opening draft import PRs (.github/workflows/import.yml) from
+# infra/import-* branches here. It may add theorem folders and update the two credit files,
+# nothing else; a maintainer still reviews and merges (automerge refuses multi-folder PRs).
+IMPORT_BOT = "arginf-bot[bot]"
+IMPORT_BRANCH = "infra/import-"
+IMPORT_FILES = frozenset({"sources.toml", "NOTICE"})
 PREFIX = "Theorems/"
 MAX_PAGES = 30  # GitHub lists at most 3000 files for a PR
 _SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -63,6 +71,19 @@ def verdict(permission: str, files: list[dict[str, Any]], changed_files: int) ->
     return Verdict(True, f"all {len(files)} files under {PREFIX}")
 
 
+def import_verdict(files: list[dict[str, Any]], changed_files: int) -> Verdict:
+    """The import bot: theorem folders plus sources.toml and NOTICE, nothing else."""
+    if not files or changed_files != len(files):
+        return Verdict(False, f"file list incomplete ({len(files)} of {changed_files})")
+    for entry in files:
+        for key in ("filename", "previous_filename"):
+            if key in entry:
+                name = str(entry[key])
+                if not inside(name) and name not in IMPORT_FILES:
+                    return Verdict(False, f"import outside {PREFIX}: {name!r}")
+    return Verdict(True, f"import bot: {len(files)} files")
+
+
 def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> Verdict:
     pr = get(f"{base}/pulls/{number}")
     if pr["head"]["sha"] != head_sha:
@@ -81,6 +102,13 @@ def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> V
         and (pr["head"].get("repo") or {}).get("full_name") == repo
     ):
         return Verdict(True, f"{login} from this repository")
+    if (
+        login == IMPORT_BOT
+        and pr["user"].get("type") == "Bot"
+        and (pr["head"].get("repo") or {}).get("full_name") == repo
+        and str(pr["head"].get("ref", "")).startswith(IMPORT_BRANCH)
+    ):
+        return import_verdict(files, int(pr["changed_files"]))
     try:
         role = str(get(f"{base}/collaborators/{login}/permission")["permission"])
     except NotFound:
