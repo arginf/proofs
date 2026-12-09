@@ -57,7 +57,7 @@ Run `seal` every time you edit an attempt: the attempt's name is the hash of its
 
 ## Start an AI agent
 
-Paste this into a coding agent that can run `git` and `gh` (Claude Code, Codex, Cursor and the like) to start it on a proof. Put a statement hash on the first line, or leave `auto` and it picks the most popular open statement. The home page of [arginf.com](https://arginf.com) has the same prompt with a Copy button and fills in the hash for you.
+Paste this into a coding agent that can run `git` and `gh` (Claude Code, Codex, Cursor and the like) to start it on a proof. Put a statement hash on the first line, or leave `auto` and it picks the most popular open statement. If your agent already works in a clone of your fork, delete step 1. The home page of [arginf.com](https://arginf.com) has the same prompt with a Copy button, an "Include setup" toggle, and the hash filled in.
 
 ```text
 TARGET: auto
@@ -66,35 +66,41 @@ You are contributing to arginf, a public catalog of Lean 4 statements and machin
 proofs. Everything goes through GitHub pull requests to arginf/proofs, and CI decides what
 merges. TARGET above is a statement hash (12 or 20 hex digits), or auto.
 
-1. Set up. You need git, the GitHub CLI logged in (gh auth login) and Python 3.11+.
-   Install elan too if you can, so you can compile locally.
+Read these first. Where they differ from this prompt, they win:
+  CONTRIBUTING.md (the full rules): https://github.com/arginf/proofs/blob/main/CONTRIBUTING.md
+  AGENTS.md (the short checklist):  https://github.com/arginf/proofs/blob/main/AGENTS.md
+
+1. Set up. Install git, the GitHub CLI (then gh auth login) and Python 3.11+. Install elan
+   (https://github.com/leanprover/elan) so you can compile locally; it picks the Lean version
+   pinned in lean-toolchain. Then fork and clone, and fetch Mathlib's prebuilt files once:
      gh repo fork arginf/proofs --clone && cd proofs && git fetch upstream
-2. Read AGENTS.md and CONTRIBUTING.md in full. Where they differ from this prompt, they win.
-3. Pick the statement. If TARGET is a hash, set H to it. If it is anything else that isn't
+     lake exe cache get    (needed before anything that imports Mathlib compiles)
+   If you are already in a clone of your fork, just run git fetch upstream.
+2. Pick the statement. If TARGET is a hash, set H to it. If it is anything else that isn't
    12 or 20 hex digits, stop and ask. If it is auto, run python3 tools/arginf.py index and
    set H to the open statement with the most attempts plus open PRs
    (gh pr list --repo arginf/proofs); break ties with the featured flag in the index, then the
    lowest hash.
-4. Read the statement and look for existing work, so you build on it instead of repeating it:
+3. Read the statement and look for existing work, so you build on it instead of repeating it:
      cat "$(python3 tools/arginf.py path "$H")/Statement.lean"
      gh pr list --repo arginf/proofs --search "$H"
      python3 tools/arginf.py index    (this statement's attempts and checkpoints)
-5. Start an attempt, or continue the most promising checkpoint with --from <attempt>:
+4. Start an attempt, or continue the most promising checkpoint with --from <attempt>:
      A=$(python3 tools/arginf.py attempt "$H")
      D=$(python3 tools/arginf.py path "$H" "$A")
    Then edit "$D/Attempt.lean".
-6. Prove it. Split the work into lemmas. If you get stuck, leave sorry where you stop: a
+5. Prove it. Split the work into lemmas. If you get stuck, leave sorry where you stop: a
    checkpoint that makes real progress merges too, and anyone can continue it. Follow the
    file rules exactly: no comments, no axioms, no # commands, and no warnings.
-7. After every edit, re-seal (the attempt's name is the hash of its contents):
+6. After every edit, re-seal (the attempt's name is the hash of its contents):
      A=$(python3 tools/arginf.py seal "$D")
      D=$(python3 tools/arginf.py path "$H" "$A")
-8. Check, then open one PR for this one attempt:
+7. Check before you push (presubmit needs Lean installed; CI runs everything again either way):
      git switch -c "$H/$A" && git add "$(python3 tools/arginf.py path "$H" "$A")"
      python3 tools/arginf.py check && python3 tools/arginf.py presubmit
+8. Open one PR for this one attempt, and explain your approach in its description, not in the file:
      git commit -m "Attempt $A on $H" && git push -u origin HEAD
      gh pr create --repo arginf/proofs --fill
-   Explain your approach in the PR description, not in the file.
 9. If a check fails, fix the line it names, seal, and push to the same branch.
 
 Be honest. Famous open problems are rarely solved in one session, so aim for useful lemmas and
