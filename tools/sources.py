@@ -18,6 +18,10 @@ statement's hash (theorem files can't hold comments, so attribution can't live i
     file = "FormalConjectures/Wikipedia/TwinPrimes.lean"
     line = 31                       # optional
     copyright = "Copyright 2025 The Formal Conjectures Authors"
+    solved = { note = "...", references = ["https://..."] }   # optional: answered elsewhere
+
+`solved` marks a statement whose answer is known outside arginf (a paper, a formal proof
+elsewhere). It stays provable here; the site shows the note and links next to it.
 
 A statement without `origin` is our own formalization of the cited references. Prose from
 sources under share-alike or all-rights-reserved terms is never copied here: only links.
@@ -55,10 +59,22 @@ _DECL_RE = re.compile(r"^[^\s\"`]{1,300}$")
 _PATH_PART_RE = re.compile(r"^[A-Za-z0-9_.«»-]+$")
 _URL_RE = re.compile(r"^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[/?#][^\s<>\"`]*)?$")
 
+# Links that don't change under a "solved" claim: a DOI, an arXiv abstract, a GitHub file pinned to
+# a commit, or a dated Wayback Machine snapshot. Live pages need a snapshot. CI checks the shape
+# only (offline); a maintainer checks the snapshot exists before merging.
+_STABLE_RES = (
+    re.compile(r"^https://doi\.org/10\.[^\s]+$"),
+    re.compile(r"^https://arxiv\.org/abs/(?:\d{4}\.\d{4,5}|[a-z.-]+/\d{7})(?:v\d+)?$"),
+    re.compile(r"^https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/blob/[0-9a-f]{40}/[^\s]+$"),
+    re.compile(r"^https://web\.archive\.org/web/\d{14}/https?://[^\s]+$"),
+)
+
 _ORIGIN_KEYS = frozenset({"name", "url", "commit", "license", "changes"})
 _ENTRY_REQUIRED = frozenset({"title", "references"})
 _ORIGIN_ONLY = frozenset({"origin", "decl", "file", "line", "copyright"})
-_ENTRY_KEYS = _ENTRY_REQUIRED | _ORIGIN_ONLY
+_ENTRY_KEYS = _ENTRY_REQUIRED | _ORIGIN_ONLY | {"solved"}
+_SOLVED_KEYS = frozenset({"note", "references"})
+MAX_NOTE = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +88,14 @@ class Origin:
 
 
 @dataclass(frozen=True, slots=True)
+class Solved:
+    """The statement's answer is known elsewhere; it stays provable in arginf."""
+
+    note: str
+    references: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Citation:
     hash: str
     title: str
@@ -81,6 +105,7 @@ class Citation:
     file: str | None = None
     line: int | None = None
     copyright: str | None = None
+    solved: Solved | None = None
 
     def permalink(self) -> str | None:
         if self.origin is None or self.file is None:
@@ -104,7 +129,15 @@ class Citation:
                 "line": self.line,
                 "permalink": self.permalink(),
             }
-        return {"title": self.title, "references": list(self.references), "origin": origin}
+        solved: dict[str, Any] | None = None
+        if self.solved is not None:
+            solved = {"note": self.solved.note, "references": list(self.solved.references)}
+        return {
+            "title": self.title,
+            "references": list(self.references),
+            "origin": origin,
+            "solved": solved,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,6 +172,45 @@ def _url_error(value: object) -> str | None:
     if not isinstance(value, str) or len(value) > 500 or not _URL_RE.match(value):
         return "must be an https:// URL"
     return None
+
+
+def _reference_errors(where: str, refs: object, stable: bool = False) -> list[str]:
+    if not isinstance(refs, list):
+        return [f"{where}: references must be a list of https:// URLs"]
+    if not refs:
+        return [f"{where}: needs at least one reference"]
+    if len(refs) > MAX_REFERENCES:
+        return [f"{where}: at most {MAX_REFERENCES} references"]
+    errors = [f"{where}: reference {r!r} {err}" for r in refs if (err := _url_error(r))]
+    if errors:
+        return errors
+    seen: set[str] = set()
+    for r in refs:
+        if r in seen:
+            errors.append(f"{where}: duplicate reference {r!r}")
+        seen.add(r)
+        if stable and not any(p.match(r) for p in _STABLE_RES):
+            errors.append(
+                f"{where}: reference {r!r} must be a stable link (doi.org, arxiv.org/abs, a "
+                "GitHub file at a 40-digit commit, or a dated web.archive.org snapshot)"
+            )
+    return errors
+
+
+def _parse_solved(where: str, raw: object) -> tuple[Solved | None, list[str]]:
+    where = f"{where}.solved"
+    if not isinstance(raw, dict):
+        return None, [f"{where}: solved must be a table with note and references"]
+    errors = [f"{where}: unknown key {k!r}" for k in raw if k not in _SOLVED_KEYS]
+    errors += [f"{where}: missing key {k!r}" for k in sorted(_SOLVED_KEYS - raw.keys())]
+    if errors:
+        return None, errors
+    if err := _text_error(raw["note"], MAX_NOTE):
+        errors.append(f"{where}: note {err}")
+    errors += _reference_errors(where, raw["references"], stable=True)
+    if errors:
+        return None, errors
+    return Solved(raw["note"], tuple(raw["references"])), []
 
 
 def _parse_origin(key: str, raw: object) -> tuple[Origin | None, list[str]]:
@@ -195,16 +267,11 @@ def _parse_entry(
     if err := _text_error(raw["title"]):
         errors.append(f"{where}: title {err}")
     refs = raw["references"]
-    if not isinstance(refs, list):
-        errors.append(f"{where}: references must be a list of https:// URLs")
-        refs = []
-    elif not refs:
-        errors.append(f"{where}: needs at least one reference")
-    elif len(refs) > MAX_REFERENCES:
-        errors.append(f"{where}: at most {MAX_REFERENCES} references")
-    for r in refs:
-        if err := _url_error(r):
-            errors.append(f"{where}: reference {r!r} {err}")
+    errors += _reference_errors(where, refs)
+    solved: Solved | None = None
+    if "solved" in raw:
+        solved, errs = _parse_solved(where, raw["solved"])
+        errors += errs
 
     origin: Origin | None = None
     line: int | None = None
@@ -236,6 +303,7 @@ def _parse_entry(
             file=raw.get("file"),
             line=line,
             copyright=raw.get("copyright"),
+            solved=solved,
         ),
         [],
     )
