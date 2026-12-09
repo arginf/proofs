@@ -9,7 +9,8 @@ result inside the upstream project, after `lake build <root>`:
     lake env lean --run Run.lean <root module> <target decl> <modules out>
 
 It imports the root module once to list upstream's modules, then imports each of them with
-`importAll`, so private proof bodies are visible. It writes the module list (one per line) and
+`importAll` (private proof bodies visible) and with environment extensions loaded (classes,
+instances and notation, so statement text can be elaborated back). It writes the module list (one per line) and
 prints one JSON line per constant in the target's closure over upstream constants (fields in
 `tools/importer.py`, `Decl`). Theorems get `as`: `direct` (the type mentions only Lean, Mathlib
 and the other base libraries), `unfolded` (it does after delta-expanding upstream definitions,
@@ -204,7 +205,10 @@ def main (args : List String) : IO UInt32 := do
   let mods := first.header.moduleNames.filter fun m => !ArginfImport.isBaseModule m
   IO.FS.writeFile modsOut (String.intercalate "\n" (mods.toList.map toString) ++ "\n")
   let imports := mods.map fun m => ({ module := m, importAll := true } : Import)
-  let env ← importModules imports {} (trustLevel := 1024)
+  -- Elaborating statement text needs Mathlib's classes, instances and notation: load the
+  -- environment extensions and run initializers (this job already runs upstream's build).
+  enableInitializersExecution
+  let env ← importModules imports {} (trustLevel := 1024) (loadExts := true)
   let ctx : Core.Context := { fileName := "<extract>", fileMap := default, maxHeartbeats := 0 }
   let st : Core.State := { env }
   try
