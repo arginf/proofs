@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["bdb47f9dc7199f64b3dc","proved","∀ n : Nat, n + 0 = n",2,2,[0],[],0,2,"988b485760"]]}
