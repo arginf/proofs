@@ -162,7 +162,8 @@ MAX_FORM = 20_000
 def parse_issue_form(body: str) -> dict[str, Any]:
     """An issue-form body as raw request fields; `parse_request` still checks every value.
 
-    Only the form's own headings, each once, with nothing before the first one."""
+    Only the form's own headings, each once, with nothing before the first one; a `---` line
+    ends the form (tools that file issues may append a footer after one)."""
     if len(body) > MAX_FORM:
         raise ImportPlanError("the issue body is too long")
     raw: dict[str, Any] = {}
@@ -179,6 +180,8 @@ def parse_issue_form(body: str) -> dict[str, Any]:
         lines.clear()
 
     for line in body.replace("\r\n", "\n").split("\n"):
+        if line.strip() == "---":  # a footer some tools append after a rule ends the form
+            break
         if line.startswith("### "):
             flush()
             k = FORM_FIELDS.get(line[4:].strip())
