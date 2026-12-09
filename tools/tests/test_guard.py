@@ -80,13 +80,14 @@ class CheckTests(unittest.TestCase):
         login: str = "amy",
         user_type: str = "User",
         head_repo: str = "o/r",
+        head_ref: str = "ab12/x",
     ) -> Any:
         names = THEOREM if files is None else files
 
         def call(url: str) -> Any:
             if url == f"{self.base}/pulls/7":
                 return {
-                    "head": {"sha": head, "repo": {"full_name": head_repo}},
+                    "head": {"sha": head, "ref": head_ref, "repo": {"full_name": head_repo}},
                     "user": {"login": login, "type": user_type},
                     "changed_files": len(names),
                 }
@@ -119,6 +120,23 @@ class CheckTests(unittest.TestCase):
         bot = {"login": "dependabot[bot]", "user_type": "Bot", "role": None, "files": bump}
         self.assertTrue(guard.check(self.api(**bot), self.base, 7, SHA).ok)  # type: ignore[arg-type]
         for change in ({"user_type": "User"}, {"head_repo": "mallory/r"}, {"login": "other[bot]"}):
+            with self.subTest(change=change):
+                api = self.api(**{**bot, **change})  # type: ignore[arg-type]
+                self.assertFalse(guard.check(api, self.base, 7, SHA).ok)
+
+    def test_the_import_bot_may_add_theorems_sources_and_notice_on_its_branches(self) -> None:
+        files = [f("Theorems/x/a.lean"), f("sources.toml"), f("NOTICE")]
+        bot = {"login": "arginf-bot[bot]", "user_type": "Bot", "role": None,
+               "head_ref": "infra/import-lin-gerstenhaber-1", "files": files}  # fmt: skip
+        self.assertTrue(guard.check(self.api(**bot), self.base, 7, SHA).ok)  # type: ignore[arg-type]
+        for change in (
+            {"user_type": "User"},
+            {"head_repo": "mallory/r"},
+            {"login": "other[bot]"},
+            {"head_ref": "infra/x"},
+            {"files": [*files, f("tools/guard.py")]},
+            {"files": [f("Theorems/x/a.lean", previous="tools/x.py")]},
+        ):
             with self.subTest(change=change):
                 api = self.api(**{**bot, **change})  # type: ignore[arg-type]
                 self.assertFalse(guard.check(api, self.base, 7, SHA).ok)

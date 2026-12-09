@@ -76,8 +76,8 @@ jobs:
             --author "$AUTHOR" --author-type "$AUTHOR_TYPE" --head-ref "$HEAD_REF" \
             --same-repo "$SAME_REPO" --permission "$PERM")
           case "$KIND" in
-            maintainer|dependabot) echo "$KIND change: scope check skipped"; planned; exit 0 ;;
-            refuse) echo "::error::Dependabot changed files under Theorems/"; exit 1 ;;
+            maintainer|dependabot|import) echo "$KIND change: scope check skipped"; planned; exit 0 ;;
+            refuse) echo "::error::a bot changed files it may not change"; exit 1 ;;
           esac
           python3 tools/arginf.py check --base "$BASE_SHA" --branch "$HEAD_REF"
           echo "hash=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"

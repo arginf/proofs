@@ -67,6 +67,16 @@ class ClassifyTests(unittest.TestCase):
         for path in ("Theorems/ab/" + "ab" * 10 + "/Statement.lean", "Theorems/x"):
             self.assertEqual(kind(changed=[*BUMP, path]), "refuse", path)
 
+    def test_the_import_bot_on_its_branch_is_an_import(self) -> None:
+        imp = {"author": "arginf-bot[bot]", "head_ref": "infra/import-lin-1",
+               "changed": ["Theorems/ab/x", "sources.toml", "NOTICE"]}  # fmt: skip
+        self.assertEqual(kind(**imp), "import")
+        self.assertEqual(kind(**{**imp, "changed": ["tools/x.py"]}), "refuse")
+        for change in ({"author_type": "User"}, {"same_repo": False}, {"head_ref": "infra/x"},
+                       {"author": "arginf-bot"}):  # fmt: skip
+            with self.subTest(change=change):
+                self.assertEqual(kind(**{**imp, **change}), "contributor")
+
     def test_contributors_are_scoped(self) -> None:
         self.assertEqual(
             kind(author="amy", author_type="User", head_ref="ab12/x", permission="read"),
