@@ -1,0 +1,14 @@
+[
+{
+"hash": "25b76b37b428c82b0243",
+"text": "For every $x \\in \\mathbb{N}$ with $x \\ge 2$, there exist primes $p$ in the interval $(x(x - 1), x^2)$ and in the interval $(x^2, x(x + 1))$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "2073f9eb1267c542d22a96df8b98a8120bd0aa323228d06de31591dfa015e717",
+"seconds": 38.4
+}
+]

@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["cf26b7c29694d273d253","open","∀ n : ℕ, 2 < n → Even n → ∃ p q, Prime p ∧ Prime q ∧ n = p + q",0,0,[0,2],[],0,0,"81810d5b16"],["cfc49530c15f94bc8703","open","∀ n ≥ 1, ∃ p ∈ Set.Ioo (n ^ 2) ((n + 1) ^ 2), Nat.Prime p",0,0,[1,0],[],0,0,"8a6a183a51"]]}

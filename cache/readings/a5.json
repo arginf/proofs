@@ -1,0 +1,14 @@
+[
+{
+"hash": "a58b98da6ac01b9db0e5",
+"text": "There exists a natural number $ m $ such that $ m $ is coprime with $ 6 $, and for all natural numbers $ k $ and $ l $, the number $ 2^k \\cdot 3^l \\cdot m + 1 $ is not prime.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "da8084e8d0b4bec9b385906a9a11af6b4e2fc7cb5f977f27680f54c9fb6dc2d7",
+"seconds": 35.1
+}
+]

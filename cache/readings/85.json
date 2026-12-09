@@ -1,0 +1,14 @@
+[
+{
+"hash": "85d332a959d201dbb925",
+"text": "For every $n \\in \\mathbb{N}$, we have $\\sqrt{\\text{nth}(n + 1, \\mathbb{N}.\\text{Prime})} - \\sqrt{\\text{nth}(n, \\mathbb{N}.\\text{Prime})} < 1$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "e3f5c3dd8aa91b4f4ddae13ab4eae44761ba4a68346a914c439e6a7b01bf4dee",
+"seconds": 35.7
+}
+]

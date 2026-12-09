@@ -1,0 +1,26 @@
+[
+{
+"hash": "cf26b7c29694d273d253",
+"text": "For every $n \\in \\mathbb{N}$, if $2 < n$ and $n$ is even, then there exist primes $p$ and $q$ such that $n = p + q$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "f95d726f28b84d0bef31034fe88292bdf68ab5b4ec9dadda5118d6d5740d4652",
+"seconds": 32.2
+},
+{
+"hash": "cfc49530c15f94bc8703",
+"text": "For every $n \\in \\mathbb{N}$ with $n \\ge 1$, there exists a prime number $p$ in the interval $(n^2, (n + 1)^2)$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "7ba113cf8a2205ab92825dc9360506b423890a6044fbfd39cb9012856813f723",
+"seconds": 33.4
+}
+]

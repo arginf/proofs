@@ -1,0 +1,14 @@
+[
+{
+"hash": "2910266cd3128a5ff8c7",
+"text": "The set of natural numbers $ n $ for which the floor of $ (3/2)^n $ is even is infinite.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "425b90c717244b4e99ad441e4c066f7b23bfd0e40eac7b51d144f6c166eca20b",
+"seconds": 28.1
+}
+]

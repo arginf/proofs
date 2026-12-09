@@ -1,0 +1,14 @@
+[
+{
+"hash": "2dd256eb94b5e4d1c4be",
+"text": "The sum over $ n : \\mathbb{N} $ of $ 1 / ((n + 2).factorial - 1) $ is irrational.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "aab73582fa7614bb4543006ecdeff329182cb1a65287808105781faa968d85cd",
+"seconds": 31.1
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"hash": "f058167ebfc273ce0d71",
+"text": "For every $k \\in \\mathbb{N}$, there exists an $n \\in \\mathbb{N}$ such that $n!$ divides the central binomial coefficient $\\binom{2n}{n}$ when $n = k + 1$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "dec5b665cfa9de3fcd6c4d25f074e2893ce433369c3bf0d3e27a4f8ff3600fa6",
+"seconds": 33.4
+}
+]

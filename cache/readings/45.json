@@ -1,0 +1,14 @@
+[
+{
+"hash": "4581b66ec4b99cabfbda",
+"text": "The set of prime numbers $ p $ such that $ p - 2 $ has an odd number of prime factors is infinite.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "64b7d0050b04148cdf2162861c28fec342baad053724feb959b6327b878dc6fb",
+"seconds": 28.8
+}
+]
