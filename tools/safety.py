@@ -59,7 +59,6 @@ FORBIDDEN_KEYWORDS = frozenset(
         "prefix",
         "postfix",
         "binder_predicate",
-        "attribute",
         "native_decide",
         "simproc",
         "dsimproc",
@@ -162,6 +161,14 @@ _LONG_NUMERAL_RE = re.compile(
 _HASH_CMD_RE = re.compile(r"#[^\s\[(]")
 _SET_OPTION_RE = re.compile(r"\bset_option\s+([A-Za-z_][\w.]*)\s+(\S+)")
 _ATTR_RE = re.compile(r"@\[([^\[\]]*)\]")
+# An `attribute [...]` command at the start of a line, with the rest of its first line and any
+# indented continuation lines (the names). It ends at the next line that starts in column 0.
+_ATTR_CMD_RE = re.compile(
+    r"(?m)^[ \t]*attribute[ \t]*\[([^\[\]\n]*)\]((?:[^\n]*)(?:\n[ \t]+[^\n]*)*)"
+)
+# What an attribute command may apply. `local` and `in` keep it out of every importing file.
+COMMAND_ATTRIBUTES = frozenset({"simp", "reducible", "irreducible", "instance"})
+_NAME_RE = re.compile(r"^" + _IDENT_RE.pattern + r"$")
 
 
 class UnterminatedCommentError(ValueError):
@@ -243,9 +250,43 @@ def _import_errors(imports: list[str], allow_theorems: bool = True) -> list[str]
     return errors
 
 
-def _body_errors(code: str) -> list[str]:
+def _attribute_command_errors(code: str) -> list[str]:
+    """`attribute [local A, ...] names` or `attribute [A, ...] names in`: nothing global."""
+    errors: list[str] = []
+    found = list(_ATTR_CMD_RE.finditer(code))
+    if sum(1 for i in _identifiers(code) if i == "attribute") != len(found):
+        errors.append("`attribute` must start a line: `attribute [local simp] f` or `... in`")
+    for m in found:
+        words = m.group(2).split()
+        scoped = "in" in words
+        names = words[: words.index("in")] if scoped else words
+        entries = [e.split() for e in m.group(1).split(",")]
+        ok_entries = all(
+            (len(e) == 2 and e[0] == "local" and e[1] in COMMAND_ATTRIBUTES)
+            or (scoped and len(e) == 1 and e[0] in COMMAND_ATTRIBUTES)
+            for e in entries
+        )
+        ok_names = bool(names) and all(
+            _NAME_RE.match(n) and n not in _COMMAND_KEYWORDS and n not in FORBIDDEN_KEYWORDS
+            for n in names
+        )
+        if not (ok_entries and ok_names):
+            shown = " ".join(m.group(0).split())[:80]
+            errors.append(
+                f"{shown!r}: attribute commands must be local (`attribute [local instance] f`) "
+                f"or scoped to the next declaration (`attribute [instance] f in`), with only "
+                f"{', '.join(sorted(COMMAND_ATTRIBUTES))}"
+            )
+    return errors
+
+
+def _body_errors(code: str, attribute_commands: bool) -> list[str]:
     """Rules for everything after the imports, shared by statements and attempts."""
     errors: list[str] = []
+    if attribute_commands:
+        errors += _attribute_command_errors(code)
+    elif "attribute" in _identifiers(code):
+        errors.append("`attribute` is not allowed in statements")
     if '"' in code:
         errors.append("string literals are not allowed")
     if "`" in code:
@@ -311,7 +352,7 @@ def attempt_errors(path: Path | str, text: str) -> list[str]:
         return [f"{path}: {e}" for e in errors]
     imports, rest, errors = _split_imports(code)
     errors += _import_errors(imports)
-    errors += _body_errors(rest)
+    errors += _body_errors(rest, attribute_commands=True)
     return [f"{path}: {e}" for e in errors]
 
 
@@ -322,7 +363,7 @@ def statement_errors(path: Path | str, text: str, h: str) -> list[str]:
         return [f"{path}: {e}" for e in errors]
     imports, rest, errors = _split_imports(code)
     errors += _import_errors(imports)
-    errors += _body_errors(rest)
+    errors += _body_errors(rest, attribute_commands=False)
     ns = re.escape(f"{ROOT_DIR}.«{h}»")
     m = re.fullmatch(
         rf"namespace {ns} def statement : Prop := (.+) end {ns}", " ".join(rest.split())

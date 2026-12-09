@@ -16,7 +16,8 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 - Plain declarations only: `theorem`, `lemma`, `def`, `abbrev`, `instance`, `structure`, `inductive`, namespaces and sections.
 - No comments of any kind (`--` or `/- -/`), no string literals, no `` ` `` quotations.
 - No `#` commands (`#eval`, `#check`, `#print`, `#exit`). Write `# s` with a space for `Finset.card`.
-- No `axiom`, `opaque`, `unsafe`, `partial`, `native_decide`, `macro`, `syntax`, `notation`, `elab`, `run_cmd`, `initialize`, `attribute`, `IO` or `Lean.Elab`/`Lean.Meta` names.
+- No `axiom`, `opaque`, `unsafe`, `partial`, `native_decide`, `macro`, `syntax`, `notation`, `elab`, `run_cmd`, `initialize`, `IO` or `Lean.Elab`/`Lean.Meta` names.
+- `attribute` only local or scoped, and only in attempts: `attribute [local instance] f`, or `attribute [simp] f in` before one declaration. Attributes are `simp`, `reducible`, `irreducible` and `instance` (plus `local` inside `@[…]`).
 - `set_option` only for `maxHeartbeats` (at most 4000000, never 0), `synthInstance.maxHeartbeats` (at most 400000), `maxRecDepth` (at most 10000) and `synthInstance.maxSize` (at most 1000). Prefer `set_option … in` on the one declaration that needs it. Linter options can't be set.
 
 ## Statements: atomic or composed

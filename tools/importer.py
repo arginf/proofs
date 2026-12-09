@@ -459,7 +459,7 @@ _PRIVATE_RE = re.compile(
     r"^\s*private\s+(?:noncomputable\s+)?(?:theorem|lemma|def|abbrev|instance|structure)\s+"
     r"([^\s:({\[]+)"
 )
-_ATTRIBUTE_CMD_RE = re.compile(r"^\s*attribute\b")
+_ATTRIBUTE_CMD_RE = re.compile(r"^(\s*attribute\s*\[)([^\[\]]*)(\].*)$")
 
 
 CHANGES = (
@@ -588,6 +588,7 @@ def render_sources(
 class Built:
     placed: tuple[Placed, ...]  # this batch's statements, in order
     issues: tuple[str, ...]  # what a person must fix before the draft PR can merge
+    rewrites: tuple[str, ...] = ()  # what the porter changed; the PR's Lean build checks them
 
 
 @dataclass(frozen=True, slots=True)
@@ -677,6 +678,7 @@ def materialize(
             raise ImportPlanError(f"batch {batch} needs the earlier batches merged first")
     chunks = {c.owner: c for c in plan.chunks}
     issues: list[str] = []
+    rewrites: list[str] = []
     placed: list[Placed] = []
     for f in mine:
         sdir = layout.statement_dir(root, f.hash)
@@ -691,9 +693,12 @@ def materialize(
             (adir / "attempt.toml").write_text('parent = ""\n', encoding="utf-8")
         if f.planned.carries_chunk is not None:
             issues += _chunk_issues(chunks[f.planned.carries_chunk], ported)
+            rewrites += [
+                r for m in chunks[f.planned.carries_chunk].modules for r in ported[m].rewrites
+            ]
         d = named[f.planned.decl]
         placed.append(Placed(d.name, d.module, f.hash, f.attempt, line=d.line))
-    return Built(tuple(placed), tuple(issues))
+    return Built(tuple(placed), tuple(issues), tuple(rewrites))
 
 
 @dataclass(frozen=True, slots=True)
@@ -701,6 +706,7 @@ class Ported:
     code: str
     issues: tuple[str, ...]  # what a person must fix, by module and ported line
     privates: tuple[str, ...]  # private names, to check for collisions within a chunk
+    rewrites: tuple[str, ...] = ()  # safe changes the porter made, by module and ported line
 
 
 def _keep_option(name: str, value: str) -> bool:
@@ -722,12 +728,39 @@ def _port_line(line: str) -> str:
     return _OPTION_RE.sub(option, line).rstrip()
 
 
+def _rewrite_attributes(line: str) -> str:
+    """The safe attribute rewrites: `@[instance_reducible]` (not on our list) becomes the
+    stronger `@[reducible]`, and a global `attribute [a, b] names` whose attributes are all
+    allowed becomes `attribute [local a, local b] names`, so it can't reach importing files.
+    Anything else is left for the allowlist to report."""
+    line = safety._ATTR_RE.sub(
+        lambda m: "@["
+        + ", ".join("reducible" if a.strip() == "instance_reducible" else a.strip()
+                    for a in m.group(1).split(","))
+        + "]",
+        line,
+    )  # fmt: skip
+    m = _ATTRIBUTE_CMD_RE.match(line)
+    if m is None or "in" in m.group(3)[1:].split():
+        return line
+    entries = [e.split() for e in m.group(2).split(",")]
+    if not all(len(e) == 1 and e[0] in safety.COMMAND_ATTRIBUTES for e in entries):
+        return line
+    return m.group(1) + ", ".join(f"local {e[0]}" for e in entries) + m.group(3)
+
+
 def _issues(module: str, lines: list[str]) -> list[str]:
     out: list[str] = []
+    code = "\n".join(lines)
+    for m in safety._ATTR_CMD_RE.finditer(code):
+        if safety._attribute_command_errors(m.group(0)):
+            n = code.count("\n", 0, m.start()) + 1
+            out.append(
+                f"{module}: ported line {n}: `attribute` must be local or end in `in`, with "
+                f"only {', '.join(sorted(safety.COMMAND_ATTRIBUTES))}; rewrite it by hand"
+            )
     for n, line in enumerate(lines, 1):
         where = f"{module}: ported line {n}"
-        if _ATTRIBUTE_CMD_RE.match(line):
-            out.append(f"{where}: `attribute` is not allowed; rewrite it by hand")
         for attrs in safety._ATTR_RE.findall(line):
             for a in (x.strip() for x in attrs.split(",")):
                 if a and a.split()[0] not in safety.ALLOWED_ATTRIBUTES:
@@ -754,7 +787,14 @@ def port_module(module: str, text: str) -> Ported:
             stack.pop()
     closers = [f"end {name}" if name else "end" for name in reversed(stack)]
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-    out = "\n".join(["section", "", body, "", *closers, "end"]) + "\n"
+    out_lines = ["section", "", *body.split("\n"), "", *closers, "end"]
+    rewrites: list[str] = []
+    for n, ln in enumerate(out_lines):
+        new = _rewrite_attributes(ln)
+        if new != ln:
+            out_lines[n] = new
+            rewrites.append(f"{module}: ported line {n + 1}: {new.strip()[:120]}")
+    out = "\n".join(out_lines) + "\n"
     privates = tuple(m.group(1) for ln in lines if (m := _PRIVATE_RE.match(ln)))
     issues = _issues(module, out.splitlines())
     dropped = sorted(
@@ -772,7 +812,7 @@ def port_module(module: str, text: str) -> Ported:
     for e in safety.attempt_errors(module, "import Mathlib\n\n" + out):
         if not any(k in e for k in _REPORTED_BY_LINE):
             issues.append(e)
-    return Ported(out, tuple(issues), privates)
+    return Ported(out, tuple(issues), privates, tuple(rewrites))
 
 
 _REPORTED_BY_LINE = ("attribute", "string literal", "quotation")
@@ -864,6 +904,13 @@ def summary(req: ImportRequest, p: Plan, batch: int, built: Built, extract_error
         lines += ["Needs a person before this can merge:", "```"]
         lines += [_markdown_safe(i) for i in built.issues]
         lines += ["```", ""]
+    if built.rewrites:
+        lines += [
+            "Rewritten automatically (the Lean build checks these; no action unless it fails):",
+            "```",
+        ]
+        lines += [_markdown_safe(r) for r in built.rewrites]
+        lines += ["```", ""]
     if p.skipped:
         lines += [
             f"Theorems that stay inside attempts ({len(p.skipped)}), for decompose later:",
@@ -902,7 +949,7 @@ def _build(args: Any) -> int:
     if errors:
         raise ImportPlanError("sources.toml has errors already: " + "; ".join(errors[:5]))
     text, issues = render_sources(req, built.placed, existing)
-    built = Built(built.placed, built.issues + tuple(issues))
+    built = Built(built.placed, built.issues + tuple(issues), built.rewrites)
     src = root / sources.SOURCES_FILE
     old = src.read_text(encoding="utf-8") if src.is_file() else ""
     src.write_text(old.rstrip("\n") + "\n" + text, encoding="utf-8")

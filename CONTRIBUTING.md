@@ -165,9 +165,9 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 4. **Lean only.** No comments, no string literals, no other files. `attempt.toml` holds only `parent`.
 5. **Standard axioms only.** Complete proofs use only `propext`, `Classical.choice` and `Quot.sound`, and pass a kernel re-check (`leanchecker`).
 6. **Plain Lean only** (`tools/safety.py`). Nothing that runs code while Lean compiles or imports a file:
-   - no `#` commands (`#eval`, `#print`, …; write `# s` with a space for `Finset.card`), `run_cmd`/`run_tac`, `initialize`, `macro`/`elab`/`syntax`/`notation`, `simproc`, `axiom`, `opaque`, `unsafe`, `partial`, `attribute`, `native_decide` or `` ` `` quotations
+   - no `#` commands (`#eval`, `#print`, …; write `# s` with a space for `Finset.card`), `run_cmd`/`run_tac`, `initialize`, `macro`/`elab`/`syntax`/`notation`, `simproc`, `axiom`, `opaque`, `unsafe`, `partial`, `native_decide` or `` ` `` quotations
    - no names under `IO`, `Lean.Elab`, `Lean.Meta` and similar
-   - attributes: only `simp`, `local`, `reducible`, `irreducible` and `instance`
+   - attributes: only `simp`, `local`, `reducible`, `irreducible` and `instance`. In an attempt, an `attribute` command must be local (`attribute [local instance] f`) or scoped to the next declaration (`attribute [instance] f in`), so it never reaches files that import yours. Statements can't use `attribute`
    - options: only `maxHeartbeats` (up to 4,000,000 per declaration, 20 times Lean's default; never `0`), `maxRecDepth` (10,000), `synthInstance.maxHeartbeats` (400,000) and `synthInstance.maxSize` (1,000). Linter options can't be switched off. The whole `lean` check has a 60-minute timeout
    - imports: Lean core, Mathlib, CSLib, cslib-frontier, or other statements and attempts (a statement imports only other statements' Statement modules, see rule 10)
    - files up to 512 KiB, numerals up to 20 digits, and no invisible or bidirectional Unicode characters
