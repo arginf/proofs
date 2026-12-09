@@ -75,8 +75,10 @@ def ppOptions : Options :=
 /-- Run `x` with these options and a heartbeat budget, on the current environment. -/
 def withOpts {α : Type} (o : Options) (x : MetaM α) : MetaM α := do
   let env ← getEnv
+  -- Heartbeats count from process start: the budget starts now.
   let ctx : Core.Context :=
-    { fileName := "<extract>", fileMap := default, maxHeartbeats := 200000000, options := o }
+    { fileName := "<extract>", fileMap := default, options := o,
+      maxHeartbeats := 200000000, initHeartbeats := ← IO.getNumHeartbeats }
   let (a, _) ← (x.run' {} {}).toIO ctx { env }
   return a
 
