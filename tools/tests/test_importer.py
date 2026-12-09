@@ -304,10 +304,26 @@ class PortTests(unittest.TestCase):
             "theorem t : True := trivial\n"
         )
         out = importer.port_module("M", src)
-        self.assertIn("attribute [local instance, local simp] S.f\n  S.mk", out.code)
+        self.assertIn("attribute [local simp] S.f S.mk\n", out.code)
         self.assertIn("attribute [reducible] S.f in", out.code)  # already scoped
+        self.assertNotIn("\n  S.mk", out.code)  # the continuation line went with it
         self.assertEqual(out.issues, ())
         self.assertEqual(len(out.rewrites), 1)
+        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + out.code), [])
+
+    def test_global_instance_attributes_stay_global_as_instance_declarations(self) -> None:
+        src = (
+            "structure T (K : Type) where\n  C : Type\n"
+            "  [g : AddCommGroup C]\n  [m : Inhabited C]\n\n"
+            "attribute [instance] T.g T.m\n  «T».«m»\n\ndef after : Nat := 1\n"
+        )
+        out = importer.port_module("M", src)
+        self.assertIn("@[instance] abbrev instImport_T_g := @T.g\n", out.code)
+        self.assertIn("@[instance] abbrev instImport_T_m := @T.m\n", out.code)
+        self.assertIn("@[instance] abbrev instImport_T_m_2 := @«T».«m»\n", out.code)
+        self.assertNotIn("attribute", out.code)
+        self.assertIn("def after", out.code)
+        self.assertEqual(out.issues, ())
         self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + out.code), [])
 
     def test_attribute_commands_it_cannot_make_safe_stay_issues(self) -> None:
