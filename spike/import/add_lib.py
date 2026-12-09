@@ -14,5 +14,8 @@ def roots(lakefile: Path) -> list[str]:
 
 if __name__ == "__main__":
     names = roots(Path(sys.argv[1]))
+    if "--list" in sys.argv:
+        print("\n".join(names))
+        sys.exit(0)
     print('\n[[lean_lib]]\nname = "Imported"\nsrcDir = "Imported"')
     print("roots = [" + ", ".join(f'"{n}"' for n in names) + "]")

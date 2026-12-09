@@ -239,11 +239,14 @@ def run (target : Name) : MetaM Unit := do
 
 end ArginfImport
 
-/-- `lake env lean --run Extract.lean <RootModule> <target decl>` inside the upstream project. -/
+/-- `lake env lean --run Extract.lean <modules file> <target decl>` inside the upstream project.
+Every library module is imported with `importAll`, so private proof bodies are visible. -/
 def main (args : List String) : IO UInt32 := do
-  let [root, target] := args | IO.eprintln "usage: Extract <module> <decl>"; return 2
+  let [modsFile, target] := args | IO.eprintln "usage: Extract <modules file> <decl>"; return 2
   initSearchPath (← findSysroot)
-  let env ← importModules #[{ module := root.toName : Import }] {} (trustLevel := 1024)
+  let mods := (← IO.FS.lines modsFile).filter (· ≠ "")
+  let imports := mods.map fun m => ({ module := m.toName, importAll := true } : Import)
+  let env ← importModules imports {} (trustLevel := 1024)
   let ctx : Core.Context := { fileName := "<extract>", fileMap := default, maxHeartbeats := 0 }
   let st : Core.State := { env }
   try
