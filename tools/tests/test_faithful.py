@@ -112,6 +112,13 @@ class PlanTests(unittest.TestCase):
         self.assertIsNotNone(faithful.target_error('A.«b"»', "FormalConjectures/A.lean"))
 
 
+class LakeTargetTests(unittest.TestCase):
+    def test_parts_that_are_not_identifiers_are_quoted(self) -> None:
+        self.assertEqual(faithful.lake_target("A.B.68"), "A.B.«68»")
+        self.assertEqual(faithful.lake_target("A.Kourovka.20_51"), "A.Kourovka.«20_51»")
+        self.assertEqual(faithful.lake_target("A.Wikipedia.Andrica"), "A.Wikipedia.Andrica")
+
+
 class ResultTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = Repo()
@@ -189,6 +196,8 @@ class ResultTests(unittest.TestCase):
         self.assertTrue((out / "request.jsonl").is_file())
         mods = (out / "modules.txt").read_text(encoding="utf-8").split()
         self.assertEqual(len(mods), 2)
+        targets = (out / "targets.txt").read_text(encoding="utf-8").split()
+        self.assertIn("FormalConjectures.ErdosProblems.«68»", targets)
         self.assertIn("def main", (out / "Run.lean").read_text(encoding="utf-8"))
         res = out / "results.jsonl"
         a, b = self.repo.a, self.repo.b

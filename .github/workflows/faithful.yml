@@ -74,7 +74,7 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           elan toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
           lake exe cache get || true
-          xargs lake build < /work/modules.txt
+          xargs lake build < /work/targets.txt
           lake env lean --run /work/Run.lean /work/modules.txt /work/request.jsonl > /work/out/results.jsonl
           SH
           docker run --rm -e UPSTREAM -e COMMIT \

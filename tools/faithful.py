@@ -109,6 +109,13 @@ def plan(root: Path, origin: str) -> Plan:
     return Plan(origin, m.group(1), o.commit, tuple(targets), modules, tuple(skipped))
 
 
+def lake_target(module: str) -> str:
+    """A module name as `lake build` parses it: «quote» parts that aren't identifiers (`68`,
+    `20_51`)."""
+    ident = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
+    return ".".join(c if ident.match(c) else f"«{c}»" for c in module.split("."))
+
+
 def request_lines(p: Plan) -> str:
     """The checker's input: one JSON object per target."""
     rows = ({"hash": t.hash, "decl": t.decl, "text": t.text} for t in p.targets)
@@ -210,6 +217,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             out.mkdir(parents=True, exist_ok=True)
             (out / "request.jsonl").write_text(request_lines(p), encoding="utf-8")
             (out / "modules.txt").write_text("".join(m + "\n" for m in p.modules), "utf-8")
+            targets = "".join(lake_target(m) + "\n" for m in p.modules)
+            (out / "targets.txt").write_text(targets, encoding="utf-8")
             lean_dir = Path(__file__).resolve().parent / "lean"
             (out / "Run.lean").write_text(checker_source(lean_dir), encoding="utf-8")
             print(f"repository={p.repository}")
