@@ -41,15 +41,19 @@ class CandidateTests(unittest.TestCase):
     def test_the_rest_of_the_line_from_the_error_is_replaced_by_each_tactic(self) -> None:
         col = BAD.index("simp")
         got = repair_search.candidates(BAD, col, ("simp [add_add_add_comm]", "abel"))
+        old = "simp [add_assoc,add_left_comm,add_comm]"
         self.assertEqual(got, [
             ("simp [add_add_add_comm]", "  map_add' v w := by ext <;> simp [add_add_add_comm]"),
+            (f"{old} <;> simp [add_add_add_comm]", f"{BAD} <;> simp [add_add_add_comm]"),
             ("abel", "  map_add' v w := by ext <;> abel"),
+            (f"{old} <;> abel", f"{BAD} <;> abel"),
         ])  # fmt: skip
 
     def test_an_error_at_by_keeps_by(self) -> None:
         line = "  left_inv v := by simp"
         got = repair_search.candidates(line, line.index("by"), ("abel",))
-        self.assertEqual(got, [("abel", "  left_inv v := by abel")])
+        self.assertEqual(got, [("abel", "  left_inv v := by abel"),
+                               ("simp <;> abel", "  left_inv v := by simp <;> abel")])  # fmt: skip
 
     def test_nothing_to_replace_gives_no_candidates(self) -> None:
         line = "  toFun v := ⟨(v.2,v.1+l v.2),by"
@@ -58,7 +62,8 @@ class CandidateTests(unittest.TestCase):
 
     def test_a_candidate_equal_to_the_line_is_skipped(self) -> None:
         line = "  x := by abel"
-        self.assertEqual(repair_search.candidates(line, line.index("abel"), ("abel",)), [])
+        got = repair_search.candidates(line, line.index("abel"), ("abel",))
+        self.assertEqual(got, [("abel <;> abel", "  x := by abel <;> abel")])
 
 
 Q_MODULE = "Theorems.«86».«8612803166ed0331eccd».attempts.«1c».«1cb7c82ebc36377a81bf».Attempt"

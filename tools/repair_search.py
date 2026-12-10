@@ -95,8 +95,10 @@ def first_errors(log: str, root: Path | None = None) -> dict[str, LeanError]:
 
 
 def candidates(line: str, col: int, tactics: Sequence[str]) -> list[tuple[str, str]]:
-    """(tactic, new line) for each tactic replacing the line from `col` to its end. An error at
-    `by` keeps the `by`; nothing after it (a tactic block on later lines) gives nothing."""
+    """(tactic, new line) for each tactic: first replacing the line from `col` to its end, then
+    keeping it and running the tactic on whatever goals it leaves (`<;>`, which does nothing when
+    none are left). An error at `by` keeps the `by`; nothing after it (a tactic block on later
+    lines) gives nothing."""
     if not 0 <= col < len(line):
         return []
     prefix, rest = line[:col], line[col:]
@@ -105,10 +107,13 @@ def candidates(line: str, col: int, tactics: Sequence[str]) -> list[tuple[str, s
     if not rest.strip():
         return []
     out: list[tuple[str, str]] = []
-    for t in tactics:
-        new = prefix + t
-        if new != line:
-            out.append((t, new))
+    for t in tactics:  # replace what failed, then keep it and finish what it left with `<;>`
+        for tactic, new in (
+            (t, prefix + t),
+            (f"{rest.strip()} <;> {t}", f"{line.rstrip()} <;> {t}"),
+        ):
+            if new != line and (tactic, new) not in out:
+                out.append((tactic, new))
     return out
 
 
