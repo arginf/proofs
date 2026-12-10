@@ -271,18 +271,16 @@ jobs:
       contents: read
     env:
       BATCH: ${{ inputs.batch || needs.next.outputs.batch || '0' }}
+      UPSTREAM: ${{ needs.request.outputs.repository }}
+      COMMIT: ${{ needs.request.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.base }}
           path: work/repo
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ needs.request.outputs.repository }}
-          ref: ${{ needs.request.outputs.commit }}
-          path: work/upstream
-          persist-credentials: false
+      # Upstream is fetched inside the container, as in `extract`: nothing untrusted is checked
+      # out on the runner.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: work/in
@@ -295,6 +293,9 @@ jobs:
           set -euo pipefail
           apt-get update -qq && apt-get install -y -qq curl git ca-certificates python3 > /dev/null
           git config --global --add safe.directory /work/repo
+          git init -q /work/upstream && cd /work/upstream
+          git fetch -q --depth=1 "https://github.com/$UPSTREAM.git" "$COMMIT" && git checkout -q FETCH_HEAD
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "fetched the wrong commit"; exit 1; }
           cd /work/repo
           curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o /tmp/elan.tgz
           echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  /tmp/elan.tgz" | sha256sum -c -
@@ -310,7 +311,7 @@ jobs:
           git add -A Theorems sources.toml NOTICE
           git diff --cached --binary > /work/out/batch.patch
           SH
-          docker run --rm -e BATCH -v "$PWD/work:/work" \
+          docker run --rm -e BATCH -e UPSTREAM -e COMMIT -v "$PWD/work:/work" \
             ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
             bash /work/repair.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
