@@ -160,7 +160,7 @@ def render(patches: Sequence[repairs.Patch]) -> str:
 
 
 Rebuild = Callable[[tuple[repairs.Patch, ...]], list[CarrierFile]]
-Build = Callable[[list[str]], str]
+Build = Callable[[list[str]], tuple[int, str]]  # exit code and log
 Trial = Callable[[str], bool]
 
 
@@ -184,11 +184,14 @@ def search(
     trials = 0
     carriers = rebuild(())
     for _ in range(rounds):
-        log = build([c.module for c in carriers])
+        code, log = build([c.module for c in carriers])
         errors = first_errors(log, root)
         failing = [c for c in carriers if c.path in errors]
         if not failing:
-            return Result(tuple(found), ())
+            if code == 0:
+                return Result(tuple(found), ())
+            tail = " / ".join(ln.strip() for ln in log.strip().splitlines()[-5:])
+            return Result(tuple(found), (f"lake build failed outside the carriers: {tail[:400]}",))
         failing_modules = {c.module for c in failing}
         current = repairs.apply(found, origin, commit, texts).texts
         new: list[repairs.Patch] = []
@@ -286,8 +289,14 @@ def _main(argv: Sequence[str] | None = None) -> int:
         records = json.loads(layout_file.read_text(encoding="utf-8"))
         return [CarrierFile(x["path"], x["module"], tuple(x["modules"])) for x in records]
 
-    def build(targets: list[str]) -> str:
-        return _run(["lake", "build", "--keep-going", *targets], root)[1] if targets else ""
+    def build(targets: list[str]) -> tuple[int, str]:
+        if not targets:
+            return 0, ""
+        code, log = _run(["lake", "build", "--keep-going", *targets], root)
+        tail = log.strip().splitlines()[-40:]
+        print(f"lake build exited {code}; last lines:", file=sys.stderr)
+        print("\n".join("| " + ln[:300] for ln in tail), file=sys.stderr)  # never a command line
+        return code, log
 
     def trial(src: str) -> bool:
         with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as f:

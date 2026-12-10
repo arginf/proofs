@@ -133,6 +133,7 @@ class SearchTests(unittest.TestCase):
         self.root = Path(self._tmp.name)
         self.texts = {"Gerstenhaber.DP2.LinearRow.ProjectiveSyzygy": "x\n" + BAD + "\ny\n"}
         self.rebuilds: list[tuple[repairs.Patch, ...]] = []
+        self.broken = False
 
     def rebuild(self, found: tuple[repairs.Patch, ...]) -> list[repair_search.CarrierFile]:
         self.rebuilds.append(found)
@@ -141,12 +142,14 @@ class SearchTests(unittest.TestCase):
         (self.root / P).write_text(text, encoding="utf-8")
         return [repair_search.CarrierFile(P, "M.P", tuple(self.texts))]
 
-    def build(self, modules: list[str]) -> str:
+    def build(self, modules: list[str]) -> tuple[int, str]:
         text = (self.root / P).read_text(encoding="utf-8")
+        if self.broken:
+            return 1, "error: unknown target 'M.P'\n"
         if BAD not in text:
-            return "Build completed successfully.\n"
+            return 0, "Build completed successfully.\n"
         n = text.split("\n").index(BAD) + 1
-        return f"error: {P}:{n}:{BAD.index('simp')}: Tactic `simp` failed\n"
+        return 1, f"error: {P}:{n}:{BAD.index('simp')}: Tactic `simp` failed\n"
 
     def search(self, trial_ok: str) -> repair_search.Result:
         return repair_search.search(
@@ -170,6 +173,13 @@ class SearchTests(unittest.TestCase):
         (stuck,) = r.stuck
         self.assertIn("Tactic `simp` failed", stuck)
         self.assertEqual(len(self.rebuilds), 1)
+
+    def test_a_build_that_fails_outside_the_carriers_is_never_a_success(self) -> None:
+        self.broken = True
+        r = self.search("simp [add_add_add_comm]")
+        self.assertEqual(r.found, ())
+        (stuck,) = r.stuck
+        self.assertIn("unknown target", stuck)
 
     def test_found_patches_render_as_valid_repairs_entries(self) -> None:
         r = self.search("simp [add_add_add_comm]")

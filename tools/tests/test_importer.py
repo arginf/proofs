@@ -1024,7 +1024,8 @@ class CommandLineTests(unittest.TestCase):
         argv = ["build", "--request", str(self.req), "--upstream", str(self.up),
                 "--extract", str(self.extract), "--modules", str(self.mods),
                 "--root", str(self.root), "--batch", "1", "--summary", str(self.summary),
-                "--max-statements", "2", "--extra-repairs", str(extra), "--layout", str(lay)]  # fmt: skip
+                "--max-statements", "2", "--extra-repairs", str(extra),
+                "--layout", str(lay)]  # fmt: skip
         self.assertEqual(importer.main(argv), 0)
         records = json.loads(lay.read_text(encoding="utf-8"))
         self.assertTrue(records)
