@@ -495,8 +495,10 @@ def plan(
 
 # Porting text -----------------------------------------------------------------------------------
 
+# The module-system header `module` starts in column 0; an indented `module` is Mathlib's tactic
+# (batch 1 of the Lin import lost every `module` tactic line to an unanchored match).
 _SKIP_LINE_RE = re.compile(
-    r"^\s*(?:module\s*$|(?:public\s+|private\s+)?(?:meta\s+)?import\s|#[A-Za-z])"
+    r"^(?:module\s*$|\s*(?:public\s+|private\s+)?(?:meta\s+)?import\s|\s*#[A-Za-z])"
 )
 _OPTION_RE = re.compile(r"\bset_option\s+([A-Za-z_][\w.]*)\s+(\S+)(\s+in\b)?\s*")
 _NAMESPACE_RE = re.compile(r"^\s*namespace\s+(\S+)\s*$")
