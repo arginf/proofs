@@ -28,8 +28,9 @@ from tools import arginf, compose, https, layout
 
 PROMPT = (
     "Translate the following Lean statement into the language of a mathematics research paper. "
-    "Reply with only the translation of what the statement says: no preamble, and do not "
-    "describe the imports, the definition or the Lean syntax. Write it the way theorem "
+    "Reply with only the translation of what the statement says. Begin directly with the "
+    "mathematics: never refer to the statement, theorem, definition or Lean code itself, and do "
+    "not describe the imports, the definition or the Lean syntax. Write it the way theorem "
     "statements appear in papers, as prose with inline notation in LaTeX between $ signs, "
     "for example: For every $x \\in \\mathbb{R}$, we have $x^2 \\ge 0$. Use standard notation "
     "for Lean types, consistently: Nat as $\\mathbb{N}$, Int as $\\mathbb{Z}$, Rat as "
@@ -242,8 +243,10 @@ def is_truncated(stderr: str) -> bool:
 
 # The prompt asks for no preamble; the pinned model still sometimes opens with one.
 _PREAMBLE_RE = re.compile(
-    r"(?:the|this) (?:lean )?(?:statement|theorem|proposition|claim) "
-    r"(?:asserts|says|states|claims|means)(?: that|:)\s+(?=\S)",
+    r"(?:the|this) (?:(?:given|following|above|lean) )*"
+    r"(?:statement|theorem|proposition|claim|lemma|definition|formula|result|code) "
+    r"(?:asserts|says|states|claims|means|expresses|shows|establishes|proves|is saying)"
+    r"(?: that|:)\s+(?=\S)",
     re.I,
 )
 

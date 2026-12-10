@@ -66,10 +66,11 @@ class PromptTests(unittest.TestCase):
         self.assertEqual(
             readings.user_message(root, h),
             "Translate the following Lean statement into the language of a mathematics research "
-            "paper. Reply with only the translation of what the statement says: no preamble, and "
-            "do not describe the imports, the definition or the Lean syntax. Write it the way "
-            "theorem statements appear in papers, as prose with inline notation in LaTeX between "
-            "$ signs, for example: For every $x \\in \\mathbb{R}$, we have $x^2 \\ge 0$. Use "
+            "paper. Reply with only the translation of what the statement says. Begin directly "
+            "with the mathematics: never refer to the statement, theorem, definition or Lean code "
+            "itself, and do not describe the imports, the definition or the Lean syntax. Write it "
+            "the way theorem statements appear in papers, as prose with inline notation in LaTeX "
+            "between $ signs, for example: For every $x \\in \\mathbb{R}$, we have $x^2 \\ge 0$. Use "
             "standard notation for Lean types, consistently: Nat as $\\mathbb{N}$, Int as "
             "$\\mathbb{Z}$, Rat as $\\mathbb{Q}$, Real as $\\mathbb{R}$, Complex as $\\mathbb{C}$, "
             "Bool as $\\{0,1\\}$, List Bool as $\\{0,1\\}^*$, Fin n as $[n]$, Set α as "
@@ -266,6 +267,9 @@ class PreambleTests(unittest.TestCase):
             ("This statement says that $f$ is one-way.", "$f$ is one-way."),
             ("The Lean statement states: every $n$ is even.", "Every $n$ is even."),
             ("The theorem claims that there is a prime.", "There is a prime."),
+            ("The given Lean code expresses that $G$ is finite.", "$G$ is finite."),
+            ("This lemma shows that every group is a monoid.", "Every group is a monoid."),
+            ("The following statement establishes: $1 = 1$.", "$1 = 1$."),
         ):
             with self.subTest(raw=raw):
                 self.assertEqual(readings.clean_output(raw), want)
