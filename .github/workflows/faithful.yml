@@ -86,7 +86,8 @@ jobs:
         env:
           ORIGIN: ${{ matrix.origin }}
         run: |
-          touch "$RUNNER_TEMP/faithful/out/results.jsonl"
+          # The container writes results.jsonl as root; create it only if the check never ran.
+          [ -e "$RUNNER_TEMP/faithful/out/results.jsonl" ] || : > "$RUNNER_TEMP/faithful/out/results.jsonl"
           status=0
           python3 -m tools.faithful report --root . --origin "$ORIGIN" \
             --results "$RUNNER_TEMP/faithful/out/results.jsonl" --summary "$RUNNER_TEMP/summary.md" > /dev/null || status=$?
