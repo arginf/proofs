@@ -298,9 +298,14 @@ def _main(argv: Sequence[str] | None = None) -> int:
         if not targets:
             return 0, ""
         code, log = _run(["lake", "build", *targets], root)
-        tail = log.strip().splitlines()[-40:]
-        print(f"lake build exited {code}; last lines:", file=sys.stderr)
-        print("\n".join("| " + ln[:300] for ln in tail), file=sys.stderr)  # never a command line
+        lines = log.strip().splitlines()
+        shown: list[str] = []
+        for i, ln in enumerate(lines):  # each of the first errors, with the goal Lean printed
+            if len(shown) < 120 and (_FIRST_RE.match(ln) or _LEAN_RE.match(ln)):
+                shown += [*lines[i : i + 30], "..."]
+        print(f"lake build exited {code}; errors, then the last lines:", file=sys.stderr)
+        for ln in [*shown, *lines[-15:]]:
+            print("| " + ln[:300], file=sys.stderr)  # the prefix: never a workflow command
         return code, log
 
     def trial(src: str) -> bool:
