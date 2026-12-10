@@ -66,11 +66,12 @@ class PromptTests(unittest.TestCase):
         self.assertEqual(
             readings.user_message(root, h),
             "Translate the following Lean statement into the language of a mathematics research "
-            "paper. Reply with only the translation of what the statement says: no preamble, and "
-            "do not describe the imports, the definition or the Lean syntax. Write it the way "
-            "theorem statements appear in papers, as prose with inline notation in LaTeX between "
-            "$ signs, for example: For every $x \\in \\mathbb{R}$, we have $x^2 \\ge 0$. Use "
-            "standard notation for Lean types, consistently: Nat as $\\mathbb{N}$, Int as "
+            "paper. Reply with only the translation of what the statement says. Begin directly "
+            "with the mathematics: never refer to the statement, theorem, definition or Lean code "
+            "itself, and do not describe the imports, the definition or the Lean syntax. Write it "
+            "the way theorem statements appear in papers, as prose with inline notation in LaTeX "
+            "between $ signs, for example: For every $x \\in \\mathbb{R}$, we have $x^2 \\ge 0$. "
+            "Use standard notation for Lean types, consistently: Nat as $\\mathbb{N}$, Int as "
             "$\\mathbb{Z}$, Rat as $\\mathbb{Q}$, Real as $\\mathbb{R}$, Complex as $\\mathbb{C}$, "
             "Bool as $\\{0,1\\}$, List Bool as $\\{0,1\\}^*$, Fin n as $[n]$, Set α as "
             "$\\mathcal{P}(\\alpha)$.\n```\n"
@@ -254,3 +255,37 @@ class ComposedTests(unittest.TestCase):
         ]
         out = readings.embed(index, rs)
         self.assertEqual([len(t["readings"]) for t in out["theorems"]], [1, 0, 1])
+
+
+class PreambleTests(unittest.TestCase):
+    """The prompt asks for no preamble, but the pinned model sometimes opens with one anyway
+    ("The statement asserts that …"). It is cut deterministically, so a rerun still matches."""
+
+    def test_preamble_is_cut_and_the_sentence_recapitalized(self) -> None:
+        for raw, want in (
+            ("The statement asserts that SAT is in P.", "SAT is in P."),
+            ("This statement says that $f$ is one-way.", "$f$ is one-way."),
+            ("The Lean statement states: every $n$ is even.", "Every $n$ is even."),
+            ("The theorem claims that there is a prime.", "There is a prime."),
+            ("The given Lean code expresses that $G$ is finite.", "$G$ is finite."),
+            ("This lemma shows that every group is a monoid.", "Every group is a monoid."),
+            ("The following statement establishes: $1 = 1$.", "$1 = 1$."),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(readings.clean_output(raw), want)
+
+    def test_ordinary_readings_are_left_alone(self) -> None:
+        for text in (
+            "The set of primes is infinite.",
+            "The statement says every $n$ is even.",
+            "The statement asserts that.",
+            "For every $n$, the statement holds.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(readings.clean_output(text), text)
+
+    def test_embed_cleans_readings_cached_before_the_cut(self) -> None:
+        index = {"version": 2, "theorems": [{"hash": "a" * 20, "statement": "1 = 1"}]}
+        rs = [{"hash": "a" * 20, "text": "The statement asserts that $1 = 1$.", "modelSha256": SHA}]
+        out = readings.embed(index, rs)
+        self.assertEqual(out["theorems"][0]["readings"][0]["text"], "$1 = 1$.")
