@@ -63,6 +63,22 @@ class CarrierFile:
 
 
 @dataclass(frozen=True, slots=True)
+class Edit:
+    """Lines `start`..`end` (0-based, inclusive) of a carrier replaced by `new`."""
+
+    tactic: str
+    start: int
+    end: int
+    new: tuple[str, ...]
+
+    def find(self, lines: Sequence[str]) -> str:
+        return "\n".join(lines[self.start : self.end + 1]).strip()
+
+    def replace(self) -> str:
+        return "\n".join(self.new).strip()
+
+
+@dataclass(frozen=True, slots=True)
 class Result:
     found: tuple[repairs.Patch, ...]
     stuck: tuple[str, ...]  # one line per failure left for a person
@@ -117,12 +133,40 @@ def candidates(line: str, col: int, tactics: Sequence[str]) -> list[tuple[str, s
     return out
 
 
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def edits(lines: Sequence[str], i: int, col: int, tactics: Sequence[str]) -> list[Edit]:
+    """Candidate edits for an error at line `i` (0-based), column `col`: on the line itself
+    (`candidates`), or, for an error at a `by` that ends its line (Lean reports a block's
+    unsolved goals there), each tactic as one more line at the end of that block."""
+    line = lines[i]
+    if not (0 <= col < len(line) and line[col:].strip() == "by"):
+        return [Edit(t, i, i, (new,)) for t, new in candidates(line, col, tactics)]
+    base, last = _indent(line), i
+    for j in range(i + 1, len(lines)):
+        if lines[j].strip() and _indent(lines[j]) <= base:
+            break
+        if lines[j].strip():
+            last = j
+    if last == i:
+        return []
+    ind = " " * _indent(lines[i + 1] if lines[i + 1].strip() else lines[last])
+    return [Edit(t, i, last, (*lines[i : last + 1], ind + t)) for t in tactics]
+
+
 def trial_source(text: str, line_no: int, new_line: str) -> str:
-    """The file with line `line_no` replaced, cut after that declaration (the next line that
-    starts in column 0), with every scope still open closed."""
+    """`trial_text` for a one-line edit at line `line_no` (1-based)."""
+    return trial_text(text, Edit("", line_no - 1, line_no - 1, (new_line,)))
+
+
+def trial_text(text: str, edit: Edit) -> str:
+    """The file with the edit made, cut after that declaration (the next line that starts in
+    column 0), with every scope still open closed."""
     lines = text.split("\n")
-    i = line_no - 1
-    lines[i] = new_line
+    lines[edit.start : edit.end + 1] = list(edit.new)
+    i = edit.start + len(edit.new) - 1
     end = len(lines)
     for j in range(i + 1, len(lines)):
         if lines[j].strip() and not lines[j][0].isspace():
@@ -209,18 +253,19 @@ def search(
             line = lines[e.line - 1] if 0 < e.line <= len(lines) else ""
             key = f"{c.path}:{line.strip()}"
             where = f"{', '.join(c.modules)}: line {e.line}: {e.message[:160]}"
-            module = owner(line.strip(), {m: current[m] for m in c.modules if m in current})
-            if key in stuck or module is None:
+            if key in stuck or not line:
                 stuck.setdefault(key, where)
                 continue
-            for tactic, new_line in candidates(line, e.col, tactics):
-                if trials >= max_trials:
-                    break
+            mine = {m: current[m] for m in c.modules if m in current}
+            for edit in edits(lines, e.line - 1, e.col, tactics):
+                module = owner(edit.find(lines), mine)
+                if module is None or trials >= max_trials:
+                    continue
                 trials += 1
-                if trial(trial_source(text, e.line, new_line)):
-                    reason = f"found by the repair search: {tactic}"
+                if trial(trial_text(text, edit)):
+                    reason = f"found by the repair search: {edit.tactic}"
                     patch = repairs.Patch(
-                        origin, commit, module, line.strip(), new_line.strip(), reason[:200]
+                        origin, commit, module, edit.find(lines), edit.replace(), reason[:200]
                     )
                     new.append(patch)
                     break

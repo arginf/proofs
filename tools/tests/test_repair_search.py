@@ -129,6 +129,37 @@ class AttributionTests(unittest.TestCase):
         self.assertIsNone(repair_search.owner(BAD.strip(), {"A": BAD, "B": BAD}))
 
 
+class BlockTests(unittest.TestCase):
+    BLOCK = (
+        "theorem t : True := by",
+        "  have hWu : W u=0 := by",
+        "    simp only [W]",
+        "",
+        "    rw [← hab]",
+        "  exact trivial",
+    )
+
+    def test_unsolved_goals_at_a_trailing_by_append_a_line_to_the_block(self) -> None:
+        got = repair_search.edits(self.BLOCK, 1, self.BLOCK[1].index("by"), ("module", "abel"))
+        self.assertEqual([e.tactic for e in got], ["module", "abel"])
+        e = got[0]
+        self.assertEqual((e.start, e.end), (1, 4))
+        self.assertEqual(e.new[-1], "    module")
+        self.assertEqual(
+            e.find(self.BLOCK), "have hWu : W u=0 := by\n    simp only [W]\n\n    rw [← hab]"
+        )
+        self.assertTrue(e.replace().endswith("rw [← hab]\n    module"))
+        src = repair_search.trial_text("\n".join(self.BLOCK), e)
+        self.assertIn("    rw [← hab]\n    module\n  exact trivial", src)
+
+    def test_a_by_with_nothing_under_it_gives_nothing(self) -> None:
+        self.assertEqual(repair_search.edits(["  x := by", "y"], 0, 7, ("abel",)), [])
+
+    def test_errors_inside_a_line_use_line_candidates(self) -> None:
+        got = repair_search.edits([BAD], 0, BAD.index("simp"), ("abel",))
+        self.assertEqual(got[0].new, ("  map_add' v w := by ext <;> abel",))
+
+
 class SearchTests(unittest.TestCase):
     """The driver, with Lean replaced by functions (as presubmit's tests do)."""
 
