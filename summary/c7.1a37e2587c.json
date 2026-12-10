@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["c72a0c096b0abaae6598","proved","∀ f : List Bool → List Bool, Cslib.Crypto.OneWay f → ∃ g : List Bool → List Bool, Cslib.Crypto.PseudorandomGenerator g (fun n => n + 1)",1,1,[23,0],[],0,0,"9abacc1a95"]]}
