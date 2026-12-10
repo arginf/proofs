@@ -5,7 +5,9 @@ Not run by itself: `python3 -m tools.faithful plan` writes Spine.lean's walker, 
 without its `main`, then this file, as one program. Run it inside the upstream project, after
 `lake build` of the listed modules:
 
-    lake env lean --run Run.lean <modules file> <request file>
+    lake env lean --run Run.lean <targets file> <request file>
+
+Module and declaration names come «quoted» where a part isn't an identifier (`«68»`).
 
 It imports the modules with environment extensions loaded (classes, instances and notation, so
 statement text can be elaborated) and, for each request line `{"hash", "decl", "text"}`, prints
@@ -36,7 +38,7 @@ unsafe def main (args : List String) : IO UInt32 := do
     | IO.eprintln "usage: Run.lean <modules file> <request file>"; return 2
   initSearchPath (← findSysroot)
   let mods := (← IO.FS.lines modsFile).filter (· ≠ "")
-  let imports := mods.map fun m => ({ module := m.toName } : Import)
+  let imports := mods.map fun m => ({ module := ArginfFaithful.declName m } : Import)
   enableInitializersExecution
   let env ← importModules imports {} (trustLevel := 1024) (loadExts := true)
   for line in ← IO.FS.lines reqFile do
