@@ -254,3 +254,34 @@ class ComposedTests(unittest.TestCase):
         ]
         out = readings.embed(index, rs)
         self.assertEqual([len(t["readings"]) for t in out["theorems"]], [1, 0, 1])
+
+
+class PreambleTests(unittest.TestCase):
+    """The prompt asks for no preamble, but the pinned model sometimes opens with one anyway
+    ("The statement asserts that …"). It is cut deterministically, so a rerun still matches."""
+
+    def test_preamble_is_cut_and_the_sentence_recapitalized(self) -> None:
+        for raw, want in (
+            ("The statement asserts that SAT is in P.", "SAT is in P."),
+            ("This statement says that $f$ is one-way.", "$f$ is one-way."),
+            ("The Lean statement states: every $n$ is even.", "Every $n$ is even."),
+            ("The theorem claims that there is a prime.", "There is a prime."),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(readings.clean_output(raw), want)
+
+    def test_ordinary_readings_are_left_alone(self) -> None:
+        for text in (
+            "The set of primes is infinite.",
+            "The statement says every $n$ is even.",
+            "The statement asserts that.",
+            "For every $n$, the statement holds.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(readings.clean_output(text), text)
+
+    def test_embed_cleans_readings_cached_before_the_cut(self) -> None:
+        index = {"version": 2, "theorems": [{"hash": "a" * 20, "statement": "1 = 1"}]}
+        rs = [{"hash": "a" * 20, "text": "The statement asserts that $1 = 1$.", "modelSha256": SHA}]
+        out = readings.embed(index, rs)
+        self.assertEqual(out["theorems"][0]["readings"][0]["text"], "$1 = 1$.")

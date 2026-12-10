@@ -179,7 +179,10 @@ def embed(
     Composed statements get none, even if an older run read them."""
     by_hash: dict[str, list[dict[str, Any]]] = {}
     for r in prune(rs, allowed) if allowed is not None else rs:
-        by_hash.setdefault(r["hash"], []).append({k: r[k] for k in PUBLISHED if k in r})
+        pub = {k: r[k] for k in PUBLISHED if k in r}
+        if "text" in pub:  # readings cached before strip_preamble existed
+            pub["text"] = strip_preamble(str(pub["text"]))
+        by_hash.setdefault(r["hash"], []).append(pub)
     for t in index["theorems"]:
         composed = is_composed(str(t.get("statement", "")))
         t["readings"] = [] if composed else by_hash.get(t["hash"], [])
@@ -237,11 +240,28 @@ def is_truncated(stderr: str) -> bool:
     return n is not None and n >= MAX_TOKENS - 1
 
 
+# The prompt asks for no preamble; the pinned model still sometimes opens with one.
+_PREAMBLE_RE = re.compile(
+    r"(?:the|this) (?:lean )?(?:statement|theorem|proposition|claim) "
+    r"(?:asserts|says|states|claims|means)(?: that|:)\s+(?=\S)",
+    re.I,
+)
+
+
+def strip_preamble(text: str) -> str:
+    """`The statement asserts that X.` -> `X.` (recapitalized); anything else unchanged."""
+    m = _PREAMBLE_RE.match(text)
+    if not m:
+        return text
+    rest = text[m.end() :]
+    return rest[:1].upper() + rest[1:]
+
+
 def clean_output(text: str) -> str:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
     for marker in ("<|im_end|>", "[end of text]", "> EOF by user"):
         text = text.split(marker, 1)[0]
-    return text.strip()
+    return strip_preamble(text.strip())
 
 
 def check_sha256(path: Path, expected: str) -> None:
