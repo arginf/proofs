@@ -41,6 +41,11 @@ except ImportError:  # pragma: no cover
     from guard import IMPORT_BOT, IMPORT_BRANCH  # type: ignore[no-redef, import-not-found]
 
 MAX_STATEMENTS_PER_PR = 50
+# Section-wide budgets for ported code (10x Lean's defaults, within safety.OPTION_CAPS).
+# Upstream compiled with its own narrow imports; here a carrier sees everything its statement
+# and Mathlib bring in, so instance and simp searches have more to try. Batch 1 of the Lin
+# import timed out at the defaults in two carriers.
+IMPORT_HEARTBEATS = {"maxHeartbeats": 2_000_000, "synthInstance.maxHeartbeats": 200_000}
 MAX_NAME = 300
 MAX_STATEMENT = 20_000  # characters of pretty-printed statement text from the extractor
 # Lean names: dotted components; numeric components appear in private names (`_private.M.0.x`).
@@ -731,24 +736,48 @@ def _port_line(line: str) -> str:
 
 
 def _rewrite_attributes(line: str) -> str:
-    """The safe attribute rewrites: `@[instance_reducible]` (not on our list) becomes the
-    stronger `@[reducible]`, and a global `attribute [a, b] names` whose attributes are all
-    allowed becomes `attribute [local a, local b] names`, so it can't reach importing files.
-    Anything else is left for the allowlist to report."""
-    line = safety._ATTR_RE.sub(
+    """`@[instance_reducible]` (not on our list) becomes the stronger `@[reducible]`."""
+    return safety._ATTR_RE.sub(
         lambda m: "@["
         + ", ".join("reducible" if a.strip() == "instance_reducible" else a.strip()
                     for a in m.group(1).split(","))
         + "]",
         line,
     )  # fmt: skip
-    m = _ATTRIBUTE_CMD_RE.match(line)
-    if m is None or "in" in m.group(3)[1:].split():
-        return line
+
+
+def _instance_name(name: str, used: set[str]) -> str:
+    base = "instImport_" + "_".join(p for p in re.split(r"[^\w']+", name) if p)
+    out, n = base, 1
+    while out in used:
+        n += 1
+        out = f"{base}_{n}"
+    used.add(out)
+    return out
+
+
+def _rewrite_attribute_command(first: str, names: list[str], used: set[str]) -> list[str] | None:
+    """A global `attribute [a, b] names` whose attributes are all allowed, as allowed code with
+    the same reach: each `instance` becomes `@[instance] abbrev instImport_<name> := @name`
+    (global, like tagging the declaration itself; a local instance would end at the enclosing
+    `end` while later code still needs it), and the others become `attribute [local a] names`.
+    None when it is already local or scoped, or not something we can make safe."""
+    m = _ATTRIBUTE_CMD_RE.match(first)
+    if m is None or "in" in names:
+        return None
     entries = [e.split() for e in m.group(2).split(",")]
     if not all(len(e) == 1 and e[0] in safety.COMMAND_ATTRIBUTES for e in entries):
-        return line
-    return m.group(1) + ", ".join(f"local {e[0]}" for e in entries) + m.group(3)
+        return None
+    if not names or not all(safety._NAME_RE.match(n) for n in names):
+        return None
+    indent = first[: len(first) - len(first.lstrip())]
+    out = []
+    if any(e[0] == "instance" for e in entries):
+        out += [f"{indent}@[instance] abbrev {_instance_name(n, used)} := @{n}" for n in names]
+    rest = [e[0] for e in entries if e[0] != "instance"]
+    if rest:
+        out.append(f"{indent}attribute [{', '.join(f'local {a}' for a in rest)}] {' '.join(names)}")
+    return out
 
 
 def _issues(module: str, lines: list[str]) -> list[str]:
@@ -789,13 +818,30 @@ def port_module(module: str, text: str) -> Ported:
             stack.pop()
     closers = [f"end {name}" if name else "end" for name in reversed(stack)]
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-    out_lines = ["section", "", *body.split("\n"), "", *closers, "end"]
+    budget = [f"set_option {k} {v}" for k, v in IMPORT_HEARTBEATS.items()]
+    src_lines = ["section", *budget, "", *body.split("\n"), "", *closers, "end"]
+    out_lines: list[str] = []
     rewrites: list[str] = []
-    for n, ln in enumerate(out_lines):
-        new = _rewrite_attributes(ln)
-        if new != ln:
-            out_lines[n] = new
-            rewrites.append(f"{module}: ported line {n + 1}: {new.strip()[:120]}")
+    used: set[str] = set()
+    i = 0
+    while i < len(src_lines):
+        ln, i = src_lines[i], i + 1
+        if _ATTRIBUTE_CMD_RE.match(ln):
+            j = i
+            while j < len(src_lines) and src_lines[j][:1] in (" ", "\t") and src_lines[j].strip():
+                j += 1
+            names = (ln.split("]", 1)[1] + " " + " ".join(src_lines[i:j])).split()
+            new = _rewrite_attribute_command(ln, names, used)
+            if new is not None:
+                i = j
+                shown = "; ".join(x.strip() for x in new)
+                rewrites.append(f"{module}: ported line {len(out_lines) + 1}: {shown[:240]}")
+                out_lines += new
+                continue
+        new_ln = _rewrite_attributes(ln)
+        if new_ln != ln:
+            rewrites.append(f"{module}: ported line {len(out_lines) + 1}: {new_ln.strip()[:120]}")
+        out_lines.append(new_ln)
     out = "\n".join(out_lines) + "\n"
     privates = tuple(m.group(1) for ln in lines if (m := _PRIVATE_RE.match(ln)))
     issues = _issues(module, out.splitlines())
