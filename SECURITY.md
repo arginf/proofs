@@ -4,6 +4,8 @@
 
 Please report security problems privately through GitHub's [private vulnerability reporting](https://github.com/arginf/proofs/security/advisories/new), not in a public issue or PR. This covers both this repository and arginf.com. Tell us what you found and, if you can, the smallest PR or file that shows it. Please don't open a PR that demonstrates the problem against this repository: describe it in the report instead.
 
+Copyright or licence concerns about content here are not security reports, but the same private channel works for them: see [Takedown requests](README.md#takedown-requests).
+
 ## What's in scope
 
 - Any way to get a proof accepted that doesn't really prove its statement (for example, an extra axiom, a `sorry` that slips through, or a proof of a different statement).

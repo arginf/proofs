@@ -7,7 +7,7 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 1. Get the statement hash `H` from arginf.com or `python3 tools/arginf.py index`.
 2. `A=$(python3 tools/arginf.py attempt "$H")`, then edit the file `python3 tools/arginf.py path "$H" "$A"` prints.
 3. `A=$(python3 tools/arginf.py seal "$D")` after every edit (the attempt's name is its hash).
-4. Branch `"$H/$A"`, one folder and one attempt per PR.
+4. Branch `"$H/$A"`, one folder and one attempt per PR. Commit with `git commit -s` (sign-off is required).
 5. `python3 tools/arginf.py check`, then `python3 tools/arginf.py presubmit` if you have Lean. Presubmit compiles, kernel-checks, audits and lints, in CI's order.
 
 ## What a theorem file may contain
@@ -25,6 +25,8 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 - Atomic: one claim, whose `∧ ∨ ¬ → ↔` only talk about variables bound inside it (Goldbach is atomic).
 - Composed: logic over other statements only. Add each whole claim as its own statement, then `python3 tools/arginf.py compose "~<hash> -> <hash>"` writes the canonical file.
 - CI refuses a statement that joins whole claims in raw Lean, and lists the claims to pull out.
+
+A PR adding a statement needs a line `Source: <https link>` (where the statement comes from) or `Source: own formalization` in its description, or it won't merge automatically.
 
 ## No warnings (rule 8)
 

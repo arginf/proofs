@@ -99,6 +99,7 @@ class DecideUsesCaps(unittest.TestCase):
             recent_proofs=lambda: recent,
             changed_files=2,
             account_age_days=lambda: 365.0,
+            body="Source: own formalization",
             caps=caps,
         )
 

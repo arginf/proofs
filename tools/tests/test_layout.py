@@ -119,6 +119,7 @@ class AutomergeTests(unittest.TestCase):
             recent_proofs=lambda: 0,
             changed_files=len(files),
             account_age_days=lambda: 365.0,
+            body="Source: own formalization",
         )
 
     def test_reads_sharded_paths(self) -> None:
@@ -160,6 +161,7 @@ class AutomergeTests(unittest.TestCase):
             recent_proofs=lambda: 0,
             changed_files=1,
             account_age_days=lambda: 365.0,
+            body="Source: own formalization",
         )
         self.assertIn(st(), asked)
 
