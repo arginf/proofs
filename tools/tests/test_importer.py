@@ -632,6 +632,36 @@ UP = {
 }
 
 
+class StatementImportTests(unittest.TestCase):
+    """New statements import what their upstream modules used, not all of Mathlib."""
+
+    def test_base_imports_are_the_non_upstream_ones(self) -> None:
+        text = (
+            "module\n\npublic import Mathlib.Algebra.Module.Projective\n"
+            "import all Mathlib.LinearAlgebra.Prod\nimport B\nmeta import Batteries.Data.List\n"
+        )
+        self.assertEqual(
+            importer.base_imports(text, {"B"}),
+            ["Mathlib.Algebra.Module.Projective", "Mathlib.LinearAlgebra.Prod",
+             "Batteries.Data.List"],
+        )  # fmt: skip
+
+    def test_imports_close_over_upstream_imports(self) -> None:
+        graph = {"A": [], "B": ["A"], "C": ["B"], "D": []}
+        base = {"A": ["Mathlib.Logic.Basic"], "B": ["Mathlib.Data.Nat.Basic"], "C": [], "D": []}
+        got = importer.statement_imports(graph, base)
+        self.assertEqual(got["A"], ("Mathlib.Logic.Basic",))
+        self.assertEqual(got["C"], ("Mathlib.Data.Nat.Basic", "Mathlib.Logic.Basic"))
+        self.assertEqual(got["D"], ("Init",))  # nothing: Lean core only
+
+    def test_roots_a_statement_cannot_import_widen_to_all_of_mathlib(self) -> None:
+        graph: dict[str, list[str]] = {"A": [], "B": []}
+        base = {"A": ["Batteries.Data.List", "Mathlib.Logic.Basic"], "B": ["Mathlib"]}
+        got = importer.statement_imports(graph, base)
+        self.assertEqual(got["A"], ("Mathlib",))
+        self.assertEqual(got["B"], ("Mathlib",))
+
+
 class MaterializeTests(unittest.TestCase):
     """Writing a planned batch: statement folders, carrier attempts and thin attempts."""
 
@@ -657,6 +687,23 @@ class MaterializeTests(unittest.TestCase):
 
     def build(self, batch: int) -> importer.Built:
         return importer.materialize(self.root, self.req, self.plan, self.decls, self.ported, batch)
+
+    def test_new_statements_import_their_modules_closure(self) -> None:
+        imports = {"A": ("Mathlib.Logic.Basic",), "B": ("Mathlib.Data.Nat.Basic",),
+                    "C": ("Init",), "Solution": ("Mathlib",)}  # fmt: skip
+        built = importer.materialize(
+            self.root, self.req, self.plan, self.decls, self.ported, 0, imports
+        )
+        from tools import layout
+
+        texts = {
+            p.decl: (layout.statement_dir(self.root, p.statement) / "Statement.lean").read_text(
+                encoding="utf-8"
+            )
+            for p in built.placed
+        }
+        self.assertTrue(texts["A.lemA"].startswith("import Mathlib.Logic.Basic\n\n"))
+        self.assertTrue(texts["B.lemB"].startswith("import Mathlib.Data.Nat.Basic\n\n"))
 
     def attempt(self, p: importer.Placed) -> str:
         from tools import layout
