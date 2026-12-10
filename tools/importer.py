@@ -319,6 +319,43 @@ def module_imports(text: str, library: set[str]) -> list[str]:
     return out
 
 
+def base_imports(text: str, library: set[str]) -> list[str]:
+    """Imports outside the upstream library (Mathlib, core, ...), in file order."""
+    out: list[str] = []
+    for line in text.splitlines():
+        m = _IMPORT_LINE_RE.match(line)
+        if m and m.group(1) not in library and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def statement_imports(
+    graph: Mapping[str, Sequence[str]], base: Mapping[str, Sequence[str]]
+) -> dict[str, tuple[str, ...]]:
+    """What a statement from each module imports: the base imports of the module and of every
+    upstream module it imports, transitively, so the statement and its proof see what upstream
+    saw rather than all of Mathlib (a whole-Mathlib simp set made an upstream `simp` diverge in
+    batch 1 of the Lin import). A root a statement may not import widens it to `Mathlib`;
+    nothing at all is `Init`."""
+    out: dict[str, tuple[str, ...]] = {}
+    for m in graph:
+        seen, todo, imps = {m}, [m], set[str]()
+        while todo:
+            x = todo.pop()
+            imps.update(base.get(x, ()))
+            for d in graph.get(x, ()):
+                if d in graph and d not in seen:
+                    seen.add(d)
+                    todo.append(d)
+        if "Mathlib" in imps or any(
+            i.split(".", 1)[0] not in safety.ALLOWED_IMPORT_ROOTS for i in imps
+        ):
+            out[m] = ("Mathlib",)
+        else:
+            out[m] = tuple(sorted(imps)) or ("Init",)
+    return out
+
+
 def topo_order(graph: Mapping[str, Sequence[str]]) -> list[str]:
     """Every module after the modules it imports; ties broken by name."""
     deps = {m: {d for d in ds if d in graph} for m, ds in graph.items()}
@@ -608,7 +645,10 @@ class _Files:
 
 
 def _layout_files(
-    plan: Plan, named: Mapping[str, Decl], ported: Mapping[str, Ported]
+    plan: Plan,
+    named: Mapping[str, Decl],
+    ported: Mapping[str, Ported],
+    imports_of: Mapping[str, tuple[str, ...]] | None = None,
 ) -> list[_Files]:
     """Every statement's files, computed in plan order (carriers before what imports them)."""
     chunks = {c.owner: c for c in plan.chunks}
@@ -621,7 +661,12 @@ def _layout_files(
             text = named[s.decl].statement
             if text is None:  # pragma: no cover - plan() only chooses decls with text
                 raise ImportPlanError("a planned statement has no statement text")
-            h, stext = arginf.statement_file(text)
+            mods = (
+                chunks[s.carries_chunk].modules
+                if s.carries_chunk is not None
+                else (named[s.decl].module,)
+            )
+            h, stext = arginf.statement_file(text, _union_imports(mods, imports_of))
         proof = f"theorem proof : {layout.statement_namespace(h)}.statement := @{s.decl}"
         if s.carries_chunk is not None:
             c = chunks[s.carries_chunk]
@@ -647,6 +692,17 @@ def _layout_files(
     return out
 
 
+def _union_imports(
+    modules: Sequence[str], imports_of: Mapping[str, tuple[str, ...]] | None
+) -> tuple[str, ...]:
+    if imports_of is None:
+        return ("Mathlib",)
+    imps = {i for m in modules for i in imports_of.get(m, ("Mathlib",))}
+    if "Mathlib" in imps:
+        return ("Mathlib",)
+    return tuple(sorted(imps - {"Init"})) or ("Init",)
+
+
 def _chunk_issues(chunk: Chunk, ported: Mapping[str, Ported]) -> list[str]:
     issues = [i for m in chunk.modules for i in ported[m].issues]
     seen: dict[str, str] = {}
@@ -668,6 +724,7 @@ def materialize(
     decls: Sequence[Decl],
     ported: Mapping[str, Ported],
     batch: int,
+    imports_of: Mapping[str, tuple[str, ...]] | None = None,
 ) -> Built:
     """Write batch `batch`'s statement and attempt folders under `root`.
 
@@ -677,7 +734,7 @@ def materialize(
         raise ImportPlanError("no such batch")
     del req  # the request's fields live in sources.toml (render_sources), not in Lean files
     named = {d.name: d for d in decls}
-    files = _layout_files(plan, named, ported)
+    files = _layout_files(plan, named, ported, imports_of)
     first = sum(len(b) for b in plan.batches[:batch])
     mine = files[first : first + len(plan.batches[batch])]
     for f in files[:first]:
@@ -989,10 +1046,13 @@ def _build(args: Any) -> int:
             raise ImportPlanError(f"module {m} is larger than {safety.MAX_BYTES} bytes")
         texts[m] = f.read_text(encoding="utf-8")
     graph = {m: module_imports(t, set(texts)) for m, t in texts.items()}
+    imports_of = statement_imports(
+        graph, {m: base_imports(t, set(texts)) for m, t in texts.items()}
+    )
     decls, extract_errors = parse_extract(Path(args.extract).read_text(encoding="utf-8"))
     p = plan(req, decls, graph, max_statements=args.max_statements)
     ported = {m: port_module(m, texts[m]) for c in p.chunks for m in c.modules}
-    built = materialize(root, req, p, decls, ported, args.batch)
+    built = materialize(root, req, p, decls, ported, args.batch, imports_of)
     existing, errors = sources.load(root)
     if errors:
         raise ImportPlanError("sources.toml has errors already: " + "; ".join(errors[:5]))
