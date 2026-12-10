@@ -1,0 +1,27 @@
+# Reviewed repairs for imported upstream proofs that no longer compile on arginf's Lean and
+# Mathlib (tools/repairs.py). Add entries by pull request; a maintainer reviews every change.
+# A repair may change how something is proved, never what: replacements and tactics must pass
+# the theorem-folder allowlist, may not use sorry or admit, and the kernel checks the result
+# against the unchanged statement.
+
+# Tried in order on a failing proof line by the repair search.
+tactics = [
+  "simp [add_add_add_comm]",
+  "abel",
+  "ac_rfl",
+  "ring",
+  "simp",
+  "simp_all",
+  "omega",
+  "grind",
+]
+
+# One exact replacement in one upstream module at one upstream commit. `find` must occur
+# exactly once in that module's text, or the import reports the patch for a person.
+[[patch]]
+origin = "lin-gerstenhaber"
+commit = "54c3e27589c55fa18f8679ef01b1e30feb2a9915"
+module = "Gerstenhaber.DP2.LinearRow.ProjectiveSyzygy"
+find = "map_add' v w := by ext <;> simp [add_assoc,add_left_comm,add_comm]"
+replace = "map_add' v w := by ext <;> simp [add_add_add_comm]"
+reason = "simp with add_assoc, add_left_comm and add_comm times out on Mathlib bbff2954; add_add_add_comm states the step directly"

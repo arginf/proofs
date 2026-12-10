@@ -297,6 +297,15 @@ How badges and credit treat it:
 
 So the way to earn a badge on a statement that already has an external proof is to beat it: a strictly shorter proof, continued from it or written fresh.
 
+#### Repairing an imported proof (🔧)
+
+Upstream libraries build on their own Lean and Mathlib, and arginf compiles everything on its own pins (see How versions work), so some imported proofs stop compiling: a lemma was renamed, or a `simp` call now runs out of time. The import PR shows both sets of pins and says when they differ. Fixes live in [`repairs.toml`](repairs.toml), and anyone can propose one in a pull request that a maintainer reviews:
+
+- `[[patch]]`: one exact replacement in one upstream module at one upstream commit (`origin`, `commit`, `module`, `find`, `replace`, and a one-line `reason`). `find` must occur exactly once in that module's text. The importer applies every matching patch on every run, so rerunning an import keeps the fix. A patch that no longer matches exactly once is listed in the import PR for a person, never guessed at.
+- `tactics`: replacement tactics, tried in order by the repair search on a failing proof line. Add one when it fixes a kind of drift you've seen.
+
+A repair changes how something is proved, never what. Replacements and tactics must pass the same allowlist as theorem files and may not use `sorry` or `admit`. The ported file is checked again, and the kernel checks the repaired proof against the unchanged statement. The import PR lists each patch it applied under 🔧, and the attempt's `changes` in `sources.toml` names it, as the upstream licence requires. `check-all` validates `repairs.toml`.
+
 **For maintainers** (an `infra/*` branch, like any change to `sources.toml`):
 
 1. The statement must already have a `solved` note.

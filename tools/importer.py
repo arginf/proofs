@@ -22,6 +22,7 @@ statements in that chunk get one-line attempts that import the carrier.
 
 from __future__ import annotations
 
+import dataclasses
 import heapq
 import json
 import re
@@ -31,11 +32,12 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import arginf, layout, safety, sources
+    from tools import arginf, layout, repairs, safety, sources
     from tools.guard import IMPORT_BOT, IMPORT_BRANCH
 except ImportError:  # pragma: no cover
     import arginf  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
+    import repairs  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
     import sources  # type: ignore[no-redef, import-not-found]
     from guard import IMPORT_BOT, IMPORT_BRANCH  # type: ignore[no-redef, import-not-found]
@@ -334,9 +336,10 @@ def statement_imports(
 ) -> dict[str, tuple[str, ...]]:
     """What a statement from each module imports: the base imports of the module and of every
     upstream module it imports, transitively, so the statement and its proof see what upstream
-    saw rather than all of Mathlib (a whole-Mathlib simp set made an upstream `simp` diverge in
-    batch 1 of the Lin import). A root a statement may not import widens it to `Mathlib`;
-    nothing at all is `Init`."""
+    saw rather than all of Mathlib. (This was meant for an upstream `simp` that timed out in
+    batch 1 of the Lin import, but that one times out with upstream's exact imports too: it is
+    Mathlib drift, fixed by a patch in repairs.toml.) A root a statement may not import widens
+    it to `Mathlib`; nothing at all is `Init`."""
     out: dict[str, tuple[str, ...]] = {}
     for m in graph:
         seen, todo, imps = {m}, [m], set[str]()
@@ -523,6 +526,7 @@ class Placed:
     attempt: str  # the sealed attempt holding (or importing) its proof
     line: int | None = None  # where upstream declares it, if the extractor knows
     title: str | None = None  # defaults to the declaration name
+    repairs: tuple[str, ...] = ()  # reasons of reviewed patches in the code this attempt holds
 
 
 def _toml(v: str) -> str:
@@ -541,6 +545,18 @@ def _file(module: str) -> str:
 def _permalink(req: ImportRequest, p: Placed) -> str:
     anchor = f"#L{p.line}" if p.line is not None else ""
     return f"{req.repository}/blob/{req.commit}/{_file(p.module)}{anchor}"
+
+
+def changes_note(repaired: Sequence[str]) -> str:
+    """An attempt's `changes`: what porting changes, plus any reviewed repairs (licences such as
+    Apache-2.0 section 4(b) require stating modifications)."""
+    if not repaired:
+        return CHANGES
+    head = f"{CHANGES} Repaired for arginf's Lean and Mathlib (repairs.toml): "
+    note = head + "; ".join(repaired) + "."
+    if len(note) <= sources.MAX_CHANGES:
+        return note
+    return head + f"{len(repaired)} reviewed patches."
 
 
 def solved_note(req: ImportRequest, decl: str) -> str:
@@ -623,7 +639,7 @@ def render_sources(
             f"license = {_toml(req.license)}\n"
             f"copyright = {_toml(req.copyright)}\n"
             f"references = {_toml_list([link])}\n"
-            f"changes = {_toml(CHANGES)}\n"
+            f"changes = {_toml(changes_note(p.repairs))}\n"
         )
     return "".join(out), issues
 
@@ -633,6 +649,7 @@ class Built:
     placed: tuple[Placed, ...]  # this batch's statements, in order
     issues: tuple[str, ...]  # what a person must fix before the draft PR can merge
     rewrites: tuple[str, ...] = ()  # what the porter changed; the PR's Lean build checks them
+    repairs: tuple[str, ...] = ()  # reviewed patches applied, as "<module>: <reason>"
 
 
 @dataclass(frozen=True, slots=True)
@@ -743,6 +760,7 @@ def materialize(
     chunks = {c.owner: c for c in plan.chunks}
     issues: list[str] = []
     rewrites: list[str] = []
+    fixes: list[str] = []
     placed: list[Placed] = []
     for f in mine:
         sdir = layout.statement_dir(root, f.hash)
@@ -760,9 +778,16 @@ def materialize(
             rewrites += [
                 r for m in chunks[f.planned.carries_chunk].modules for r in ported[m].rewrites
             ]
+        repaired: list[str] = []
+        if f.planned.carries_chunk is not None:
+            for m in chunks[f.planned.carries_chunk].modules:
+                repaired += ported[m].repairs
+                fixes += [f"{m}: {r}" for r in ported[m].repairs]
         d = named[f.planned.decl]
-        placed.append(Placed(d.name, d.module, f.hash, f.attempt, line=d.line))
-    return Built(tuple(placed), tuple(issues), tuple(rewrites))
+        placed.append(
+            Placed(d.name, d.module, f.hash, f.attempt, line=d.line, repairs=tuple(repaired))
+        )
+    return Built(tuple(placed), tuple(issues), tuple(rewrites), tuple(fixes))
 
 
 @dataclass(frozen=True, slots=True)
@@ -771,6 +796,7 @@ class Ported:
     issues: tuple[str, ...]  # what a person must fix, by module and ported line
     privates: tuple[str, ...]  # private names, to check for collisions within a chunk
     rewrites: tuple[str, ...] = ()  # safe changes the porter made, by module and ported line
+    repairs: tuple[str, ...] = ()  # reasons of the reviewed patches applied before porting
 
 
 def _keep_option(name: str, value: str) -> bool:
@@ -994,13 +1020,50 @@ def _markdown_safe(text: str) -> str:
     return text.replace("`", "'").replace("<", "‹").replace(">", "›")
 
 
-def summary(req: ImportRequest, p: Plan, batch: int, built: Built, extract_errors: int) -> str:
+def our_pins(root: Path) -> tuple[str, str] | None:
+    """arginf's Lean release and Mathlib commit, or None if either can't be read."""
+    try:
+        lean = (root / "lean-toolchain").read_text(encoding="utf-8").strip()
+        packages = json.loads((root / "lake-manifest.json").read_text(encoding="utf-8"))
+        revs = [p.get("rev") for p in packages["packages"] if p.get("name") == "mathlib"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    if len(revs) != 1 or not isinstance(revs[0], str) or not sources._COMMIT_RE.match(revs[0]):
+        return None
+    if not sources.LEAN_RE.match(lean):
+        return None
+    return lean, revs[0]
+
+
+def _pins_line(lean: str, mathlib: str) -> str:
+    return f"Lean {lean.removeprefix('leanprover/lean4:')}, Mathlib {mathlib[:12]}"
+
+
+def summary(
+    req: ImportRequest,
+    p: Plan,
+    batch: int,
+    built: Built,
+    extract_errors: int,
+    ours: tuple[str, str] | None = None,
+) -> str:
     """The draft PR's body: what this batch adds and what a person must do."""
     lines = [
-        f"Import from {req.repository} at {req.commit[:12]} (Lean "
-        f"{req.lean.removeprefix('leanprover/lean4:')}, Mathlib {req.mathlib[:12]}): "
+        f"Import from {req.repository} at {req.commit[:12]} ({_pins_line(req.lean, req.mathlib)}): "
         f"batch {batch + 1} of {len(p.batches)}.",
         "",
+    ]
+    if ours is not None:
+        lines.append(
+            f"Pins: upstream: {_pins_line(req.lean, req.mathlib)}; arginf: {_pins_line(*ours)}."
+        )
+        if ours != (req.lean, req.mathlib):
+            lines.append(
+                "Versions differ: some upstream proofs may need repairs (🔧). If a file "
+                "fails here, add a reviewed patch to repairs.toml and rerun the import."
+            )
+        lines.append("")
+    lines += [
         f"Statements in this batch ({len(built.placed)}):",
         *(f"- `{x.decl}` → `{x.statement}` (attempt `{x.attempt}`)" for x in built.placed),
         "",
@@ -1008,6 +1071,10 @@ def summary(req: ImportRequest, p: Plan, batch: int, built: Built, extract_error
     if built.issues:
         lines += ["Needs a person before this can merge:", "```"]
         lines += [_markdown_safe(i) for i in built.issues]
+        lines += ["```", ""]
+    if built.repairs:
+        lines += ["🔧 Repaired with reviewed patches from repairs.toml:", "```"]
+        lines += [_markdown_safe(r) for r in built.repairs]
         lines += ["```", ""]
     if built.rewrites:
         lines += [
@@ -1051,20 +1118,34 @@ def _build(args: Any) -> int:
     )
     decls, extract_errors = parse_extract(Path(args.extract).read_text(encoding="utf-8"))
     p = plan(req, decls, graph, max_statements=args.max_statements)
-    ported = {m: port_module(m, texts[m]) for c in p.chunks for m in c.modules}
+    fixes, errors = repairs.load(root)
+    if fixes is None:
+        raise ImportPlanError("; ".join(errors[:20]))
+    patched = repairs.apply(fixes.patches, req.origin, req.commit, texts)
+    ported = {
+        m: dataclasses.replace(port_module(m, patched.texts[m]), repairs=patched.applied.get(m, ()))
+        for c in p.chunks
+        for m in c.modules
+    }
     built = materialize(root, req, p, decls, ported, args.batch, imports_of)
     existing, errors = sources.load(root)
     if errors:
         raise ImportPlanError("sources.toml has errors already: " + "; ".join(errors[:5]))
     text, issues = render_sources(req, built.placed, existing)
-    built = Built(built.placed, built.issues + tuple(issues), built.rewrites)
+    built = Built(
+        built.placed,
+        patched.issues + built.issues + tuple(issues),
+        built.rewrites,
+        built.repairs,
+    )
     src = root / sources.SOURCES_FILE
     old = src.read_text(encoding="utf-8") if src.is_file() else ""
     src.write_text(old.rstrip("\n") + "\n" + text, encoding="utf-8")
     notice = root / "NOTICE"
     notice.write_text(update_notice(notice.read_text(encoding="utf-8"), req), encoding="utf-8")
     Path(args.summary).write_text(
-        summary(req, p, args.batch, built, len(extract_errors)), encoding="utf-8"
+        summary(req, p, args.batch, built, len(extract_errors), our_pins(root)),
+        encoding="utf-8",
     )
     return 0
 

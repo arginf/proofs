@@ -953,6 +953,60 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("Rewritten automatically", summary)
         self.assertIn("attribute [local simp] Nat.add_zero", summary)
 
+    def write_repairs(self, find: str, replace: str) -> None:
+        from tools import repairs
+
+        (self.root / repairs.REPAIRS_FILE).write_text(
+            "[[patch]]\n"
+            f'origin = "lin-gerstenhaber"\ncommit = "{COMMIT}"\nmodule = "C"\n'
+            f"find = {repairs._toml(find)}\nreplace = {repairs._toml(replace)}\n"
+            'reason = "trivial is slow on our Mathlib"\n',
+            encoding="utf-8",
+        )
+
+    def test_reviewed_repairs_are_applied_listed_and_recorded_as_changes(self) -> None:
+        from tools import layout, sources
+
+        self.write_repairs("theorem inner : True := trivial", "theorem inner : True := True.intro")
+        self.assertEqual(self.run_build(0), 0)
+        self.assertEqual(self.run_build(1), 0)
+        code = "".join(p.read_text(encoding="utf-8") for p in self.root.rglob("Attempt.lean"))
+        self.assertIn("theorem inner : True := True.intro", code)
+        self.assertNotIn("theorem inner : True := trivial", code)
+        summary = self.summary.read_text(encoding="utf-8")
+        self.assertIn("🔧", summary)
+        self.assertIn("C: trivial is slow on our Mathlib", summary)
+        got, errors = sources.load(self.root)
+        self.assertEqual(errors, [])
+        repaired = [e for e in got.externals.values() if "Repaired" in e.changes]
+        self.assertEqual(len(repaired), 1)
+        self.assertIn("trivial is slow on our Mathlib", repaired[0].changes)
+        self.assertTrue(layout.statement_dirs(self.root))
+
+    def test_a_stale_repair_is_reported_for_a_person(self) -> None:
+        self.write_repairs("theorem gone : True := trivial", "theorem gone : True := True.intro")
+        self.assertEqual(self.run_build(0), 0)
+        summary = self.summary.read_text(encoding="utf-8")
+        self.assertIn("Needs a person", summary)
+        self.assertIn("matches 0 times", summary)
+
+    def test_an_invalid_repairs_file_stops_the_build(self) -> None:
+        from tools import repairs
+
+        (self.root / repairs.REPAIRS_FILE).write_text('tactics = ["sorry"]\n', encoding="utf-8")
+        self.assertEqual(self.run_build(0), 1)
+
+    def test_the_summary_compares_upstream_pins_with_ours(self) -> None:
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.36.0-rc2\n")
+        (self.root / "lake-manifest.json").write_text(manifest("b" * 40))
+        self.assertEqual(self.run_build(0), 0)
+        summary = self.summary.read_text(encoding="utf-8")
+        self.assertIn(f"arginf: Lean v4.36.0-rc2, Mathlib {'b' * 12}", summary)
+        self.assertIn("Versions differ", summary)
+        (self.root / "lake-manifest.json").write_text(manifest())
+        self.assertEqual(self.run_build(0), 0)
+        self.assertNotIn("Versions differ", self.summary.read_text(encoding="utf-8"))
+
     def test_mismatched_pins_stop_the_build(self) -> None:
         (self.up / "lake-manifest.json").write_text(manifest("1" * 40))
         self.assertEqual(self.run_build(0), 1)
