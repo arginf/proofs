@@ -6,7 +6,7 @@ Each round:
 
 1. `importer build` writes the batch with the reviewed patches plus what the search found so far,
    and records its carriers (`--layout`);
-2. `lake build --keep-going` builds the carriers;
+2. `lake build` builds the carriers (it keeps building what does not depend on a failure);
 3. for each carrier that fails, unless it imports another failing carrier (a knock-on), the first
    error Lean reports names a line and column. Each tactic in `repairs.toml` replaces the rest of
    that line in turn, and the file up to the end of that declaration is compiled
@@ -292,7 +292,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
     def build(targets: list[str]) -> tuple[int, str]:
         if not targets:
             return 0, ""
-        code, log = _run(["lake", "build", "--keep-going", *targets], root)
+        code, log = _run(["lake", "build", *targets], root)
         tail = log.strip().splitlines()[-40:]
         print(f"lake build exited {code}; last lines:", file=sys.stderr)
         print("\n".join("| " + ln[:300] for ln in tail), file=sys.stderr)  # never a command line
