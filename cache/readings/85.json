@@ -1,14 +1,14 @@
 [
 {
 "hash": "85d332a959d201dbb925",
-"text": "For every $n \\in \\mathbb{N}$, we have $\\sqrt{\\text{nth}(n + 1, \\mathbb{N}.\\text{Prime})} - \\sqrt{\\text{nth}(n, \\mathbb{N}.\\text{Prime})} < 1$.",
+"text": "For every $n \\in \\mathbb{N}$, the difference between the square root of the $(n+1)$-th prime number and the square root of the $n$-th prime number is less than 1.",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "e3f5c3dd8aa91b4f4ddae13ab4eae44761ba4a68346a914c439e6a7b01bf4dee",
-"seconds": 35.7
+"promptSha256": "0f214c28b6a288a14d63b53dfcb5a000e2adec840d2bc6eaaf506cd22d7eb065",
+"seconds": 16.6
 }
 ]

@@ -1,14 +1,14 @@
 [
 {
 "hash": "ebf14122c3025e817ec9",
-"text": "For all $ m \\in \\mathbb{N} $ with $ m \\ge 2 $ and all $ n \\in \\mathbb{N} $ with $ n \\ge 2 $, there exist $ i, j \\in \\mathbb{N} $ such that $ (\\sigma_1)^{[i]}(m) = (\\sigma_1)^{[j]}(n) $.",
+"text": "For all $ m \\in \\mathbb{N} $ with $ m \\geq 2 $ and all $ n \\in \\mathbb{N} $ with $ n \\geq 2 $, there exist $ i, j \\in \\mathbb{N} $ such that $ (\\sigma_1)^{[i]}(m) = (\\sigma_1)^{[j]}(n) $.",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "e678bbcf64f5ea25798c616996162bf51a6649644e0ac3eace40f1e62fa350ec",
-"seconds": 41.6
+"promptSha256": "b4b8c446d1e944d0b3cd1ed947e30e87c0dbd37b83fa4fe7cd0e5fa6b17762db",
+"seconds": 21.9
 }
 ]

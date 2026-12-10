@@ -1,14 +1,14 @@
 [
 {
 "hash": "d17ecc2123bfdc6c5bd8",
-"text": "For every $n \\in \\mathbb{N}$ with $n > 0$, there exists an $m$ such that the $m$-th iterate of the function $f(k) = \\frac{k}{2}$ if $k$ is even, otherwise $3k + 1$ applied to $n$ yields $1$.",
+"text": "For every $n \\in \\mathbb{N}$ with $n > 0$, there exists an $m \\in \\mathbb{N}$ such that the $m$-th iterate of the function $k \\mapsto \\frac{k}{2}$ if $k$ is even, otherwise $3k + 1$, applied to $n$, equals 1.",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "da76a3f5f70ed95621a2baea99fbadc3ab94f63f46ba9d2166ae3182c377422e",
-"seconds": 37.9
+"promptSha256": "fd6a5dbe956c8f66d64ab4fd9956ea90e06a7af52fbbc2085cd702bc04992dda",
+"seconds": 20.7
 }
 ]

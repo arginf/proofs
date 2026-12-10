@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["13e0458e0e6e321565c9","open","∀ (K : Type) [Field K] (n : ℕ) (A B C : Matrix (Fin n) (Fin n) K), ({A, B, C} : Set (Matrix (Fin n) (Fin n) K)).Pairwise Commute → Module.finrank K (Algebra.ad…",0,0,[4,0,3],[],0,0,"d28634dbff"]]}

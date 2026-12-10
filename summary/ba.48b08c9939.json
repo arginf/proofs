@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["ba44bb268b77e85244cf","open","Irrational (∑' n : ℕ, (Nat.nth Nat.Prime n : ℝ) / (2 ^ n))",0,0,[0,4,13],[],0,0,"694767d749"]]}

@@ -13,15 +13,15 @@
 },
 {
 "hash": "475509322f6e1f7edfec",
-"text": "For every $n \\in \\mathbb{N}$, if $n$ is a perfect number, then $n$ is even.",
+"text": "For every natural number $n$, if $n$ is a perfect number, then $n$ is even.",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "2261adf4383476baf900d98c5f024759f4a54e986ab6b79338b0687410ef44a2",
-"seconds": 28.8
+"promptSha256": "be0098ad0426df161a6135a95f594490847664dd69dea94d546aa18f5401f400",
+"seconds": 13.0
 },
 {
 "hash": "476e9f9683aea5bfc15b",
@@ -29,10 +29,10 @@
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "988b680b51b1b824c54bf38d498c60a643e70a0dd5331927f3ea4e419e8285fe",
-"seconds": 38.2
+"promptSha256": "3b8c05afe330cfcc7da6065d00e8e29199eb95a210b240d4577df549e9c105af",
+"seconds": 19.3
 }
 ]

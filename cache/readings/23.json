@@ -1,14 +1,14 @@
 [
 {
 "hash": "23a9ca539bfc53b51900",
-"text": "For every function $f : \\{0,1\\}^* \\to \\{0,1\\}^*$, if $f$ is one-way, then $\\text{SAT} \\notin \\text{P}(\\text{encCNF})$.",
+"text": "For every function $ f : \\{0,1\\}^* \\to \\{0,1\\}^* $, if $ f $ is one-way, then the satisfiability problem for Boolean formulas in conjunctive normal form is not in the complexity class $\\mathcal{P}$.",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "181fb7aa413bed3b4defc7a90a2c764ed4fe84149a7840b15600ca35a201b0d8",
-"seconds": 36.2
+"promptSha256": "0b2e2a629172851f8693eeab18cc504cc567d26e7feb02d32273a717a2275291",
+"seconds": 19.4
 }
 ]

@@ -5,10 +5,10 @@
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "da8084e8d0b4bec9b385906a9a11af6b4e2fc7cb5f977f27680f54c9fb6dc2d7",
-"seconds": 35.1
+"promptSha256": "135cf96252d1c8b9874d8b82c9c9ff4e06dd9fd36e5b06d61d6bef216c60b9e3",
+"seconds": 18.4
 }
 ]

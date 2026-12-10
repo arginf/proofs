@@ -1,26 +1,26 @@
 [
 {
 "hash": "cf26b7c29694d273d253",
-"text": "For every $n \\in \\mathbb{N}$, if $2 < n$ and $n$ is even, then there exist primes $p$ and $q$ such that $n = p + q$.",
+"text": "For every natural number $ n $, if $ n $ is greater than 2 and $ n $ is even, then there exist prime numbers $ p $ and $ q $ such that $ n = p + q $.",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "f95d726f28b84d0bef31034fe88292bdf68ab5b4ec9dadda5118d6d5740d4652",
-"seconds": 32.2
+"promptSha256": "8ac4c550e5565f0b15353c2bc9c1b98390bb38b4acf4ce9f254d7ea6c8b711f7",
+"seconds": 16.3
 },
 {
 "hash": "cfc49530c15f94bc8703",
-"text": "For every $n \\in \\mathbb{N}$ with $n \\ge 1$, there exists a prime number $p$ in the interval $(n^2, (n + 1)^2)$.",
+"text": "For every $n \\in \\mathbb{N}$ with $n \\ge 1$, there exists a prime number $p$ in the open interval $(n^2, (n + 1)^2)$.",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
-"cpu": "AMD EPYC 7763 64-Core Processor",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
 "maxTokens": 512,
 "truncated": false,
-"promptSha256": "7ba113cf8a2205ab92825dc9360506b423890a6044fbfd39cb9012856813f723",
-"seconds": 33.4
+"promptSha256": "3880ee9694c8e1b7982deb6ddacf567c01a8b4f8c5396fd27fce28265fd11c7e",
+"seconds": 16.3
 }
 ]

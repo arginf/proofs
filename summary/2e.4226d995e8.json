@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["2e63aa114c09bcd7b395","open","∀ a : ℤ, {n : ℕ | (Nat.totient n : ℤ) ∣ (n : ℤ) + a}.Infinite",0,0,[1,0],[],0,0,"39e745831e"]]}
