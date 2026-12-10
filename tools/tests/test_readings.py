@@ -219,3 +219,38 @@ class PruneTests(unittest.TestCase):
         index = {"version": 2, "theorems": [{"hash": "a" * 20}]}
         out = readings.embed(index, rs, {new})
         self.assertEqual([r["text"] for r in out["theorems"][0]["readings"]], ["new"])
+
+
+class ComposedTests(unittest.TestCase):
+    """A composed statement's Lean is only logic over other statements' hashes, so a model reading
+    of it says nothing ("if A, then B") and can be wrong. The site writes it from its parts."""
+
+    def _repo(self) -> tuple[Path, str, str, str]:
+        root = Path(tempfile.mkdtemp())
+        (root / "Theorems").mkdir()
+        a = arginf.new_theorem(root, "1 = 1", imports=("Init",))
+        b = arginf.new_theorem(root, "2 = 2", imports=("Init",))
+        c = arginf.compose_statement(root, f"~{a} -> {b}")
+        return root, a, b, c
+
+    def test_composed_statements_are_not_read(self) -> None:
+        root, a, b, c = self._repo()
+        self.assertEqual(readings.readable(root, [a, c, b]), [a, b])
+
+    def test_embed_publishes_no_reading_for_a_composed_statement(self) -> None:
+        _root, a, b, _c = self._repo()
+        body = f"¬Theorems.«{a}».statement → Theorems.«{b}».statement"
+        index = {
+            "version": 2,
+            "theorems": [
+                {"hash": a, "statement": "1 = 1"},
+                {"hash": "c" * 20, "statement": body},
+                {"hash": "d" * 20, "statement": f"Theorems.«{a}».statement ∧ 1 = 1"},
+            ],
+        }
+        rs = [
+            {"hash": h, "text": "t", "model": "M", "modelSha256": SHA}
+            for h in (a, "c" * 20, "d" * 20)
+        ]
+        out = readings.embed(index, rs)
+        self.assertEqual([len(t["readings"]) for t in out["theorems"]], [1, 0, 1])

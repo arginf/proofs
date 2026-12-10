@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tools import arginf, https, layout
+from tools import arginf, compose, https, layout
 
 PROMPT = (
     "Translate the following Lean statement into the language of a mathematics research paper. "
@@ -156,15 +156,33 @@ def prune(rs: list[dict[str, Any]], allowed: set[str]) -> list[dict[str, Any]]:
     return [r for r in rs if r.get("modelSha256") in allowed]
 
 
+def is_composed(statement: str) -> bool:
+    """Canonical composed text: logic over other statements only (tools/compose.py)."""
+    return isinstance(compose.parse(statement.strip()), compose.Not | compose.Bin)
+
+
+def readable(root: Path, hashes: list[str]) -> list[str]:
+    """The statements a model reads. A composed statement's Lean names its parts only by hash,
+    so its reading says nothing ("if A, then B"); arginf.com writes it from its parts instead."""
+    out: list[str] = []
+    for h in hashes:
+        path = layout.statement_dir(root, h) / "Statement.lean"
+        if arginf.composed_formula(path.read_text(encoding="utf-8")) is None:
+            out.append(h)
+    return out
+
+
 def embed(
     index: dict[str, Any], rs: list[dict[str, Any]], allowed: set[str] | None = None
 ) -> dict[str, Any]:
-    """Attach each statement's readings to the published index (reproduction details only)."""
+    """Attach each statement's readings to the published index (reproduction details only).
+    Composed statements get none, even if an older run read them."""
     by_hash: dict[str, list[dict[str, Any]]] = {}
     for r in prune(rs, allowed) if allowed is not None else rs:
         by_hash.setdefault(r["hash"], []).append({k: r[k] for k in PUBLISHED if k in r})
     for t in index["theorems"]:
-        t["readings"] = by_hash.get(t["hash"], [])
+        composed = is_composed(str(t.get("statement", "")))
+        t["readings"] = [] if composed else by_hash.get(t["hash"], [])
     return index
 
 
@@ -361,9 +379,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         allow = load_models(root / "models.toml")
         model = allow.model(args.model)
-        hashes = args.hashes or [
-            p.name for p in layout.statement_dirs(root) if arginf.HASH_RE.match(p.name)
-        ]
+        hashes = readable(
+            root,
+            args.hashes
+            or [p.name for p in layout.statement_dirs(root) if arginf.HASH_RE.match(p.name)],
+        )
         existing: list[dict[str, Any]] = []
         if args.existing and args.existing.is_file():
             existing = json.loads(args.existing.read_text(encoding="utf-8"))
