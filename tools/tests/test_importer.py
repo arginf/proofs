@@ -1007,6 +1007,33 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(self.run_build(0), 0)
         self.assertNotIn("Versions differ", self.summary.read_text(encoding="utf-8"))
 
+    def test_extra_repairs_apply_and_the_layout_lists_carriers(self) -> None:
+        from tools import layout, repairs
+
+        extra = self.summary.with_name("found.toml")
+        extra.write_text(
+            "[[patch]]\n"
+            f'origin = "lin-gerstenhaber"\ncommit = "{COMMIT}"\nmodule = "C"\n'
+            f"find = {repairs._toml('theorem inner : True := trivial')}\n"
+            f"replace = {repairs._toml('theorem inner : True := True.intro')}\n"
+            'reason = "found by the repair search: exact True.intro"\n',
+            encoding="utf-8",
+        )
+        lay = self.summary.with_name("layout.json")
+        self.assertEqual(self.run_build(0), 0)
+        argv = ["build", "--request", str(self.req), "--upstream", str(self.up),
+                "--extract", str(self.extract), "--modules", str(self.mods),
+                "--root", str(self.root), "--batch", "1", "--summary", str(self.summary),
+                "--max-statements", "2", "--extra-repairs", str(extra), "--layout", str(lay)]  # fmt: skip
+        self.assertEqual(importer.main(argv), 0)
+        records = json.loads(lay.read_text(encoding="utf-8"))
+        self.assertTrue(records)
+        for r in records:
+            self.assertTrue((self.root / r["path"]).is_file())
+            self.assertEqual(r["module"], layout.attempt_module(r["statement"], r["attempt"]))
+        self.assertIn("C", [m for r in records for m in r["modules"]])
+        self.assertIn("found by the repair search", self.summary.read_text(encoding="utf-8"))
+
     def test_mismatched_pins_stop_the_build(self) -> None:
         (self.up / "lake-manifest.json").write_text(manifest("1" * 40))
         self.assertEqual(self.run_build(0), 1)

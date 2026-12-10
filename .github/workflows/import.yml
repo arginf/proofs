@@ -12,9 +12,12 @@
 #   extract  builds upstream at its own pins and runs tools/lean/Extract.lean, inside a container.
 #            Untrusted: no token permissions, no secrets, no cache access. Its output is data
 #            the next job checks again.
-#   build    plans, ports and writes one batch with Python only (never runs upstream code), runs
-#            check-all, then pushes an infra/import-* branch and opens a draft PR with the app
-#            token. The PR's own CI builds everything against our pins.
+#   build    plans, ports and writes one batch with Python only (never runs upstream code).
+#   repair   compiles that batch against our pins and tries the reviewed tactics in repairs.toml
+#            on what fails (tools/repair_search.py), inside a container like `extract`.
+#   publish  applies the repaired batch (or the plain one if the search failed), runs check-all,
+#            then pushes an infra/import-* branch and opens a draft PR with the app token. The
+#            PR's own CI builds everything against our pins.
 name: import
 on:
   issues:
@@ -215,16 +218,17 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      issues: write # the link comment on the request issue (github-actions[bot])
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
     env:
-      ORIGIN: ${{ needs.request.outputs.origin }}
       BATCH: ${{ inputs.batch || needs.next.outputs.batch || '0' }}
-      ISSUE: ${{ github.event.issue.number || inputs.issue || needs.next.outputs.issue }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.request.outputs.repository }}
@@ -240,11 +244,119 @@ jobs:
       - name: Plan, port and write the batch (Python only; upstream code never runs here)
         run: |
           case "$BATCH" in ''|*[!0-9]*) echo "batch must be a number"; exit 1;; esac
+          mkdir -p "$RUNNER_TEMP/batch"
           python3 -m tools.importer build --request "$RUNNER_TEMP/in/request/request.json" \
             --upstream .upstream --extract "$RUNNER_TEMP/in/extract/extract.jsonl" \
             --modules "$RUNNER_TEMP/in/extract/modules.txt" --root . --batch "$BATCH" \
-            --summary "$RUNNER_TEMP/summary.md"
+            --summary "$RUNNER_TEMP/batch/summary.md"
           rm -rf .upstream
+          git add -A Theorems sources.toml NOTICE
+          git diff --cached --binary > "$RUNNER_TEMP/batch/batch.patch"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batch-plain
+          path: ${{ runner.temp }}/batch
+          retention-days: 7
+
+  # Compiles the batch against our pins and tries the reviewed tactics in repairs.toml on what
+  # fails (tools/repair_search.py). Ported upstream code is compiled here, so like `extract` it
+  # runs inside a container with no token permissions, no secrets and no cache access. If it
+  # fails or times out, `publish` uses the plain batch from `build`.
+  repair:
+    needs: [next, request, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    env:
+      BATCH: ${{ inputs.batch || needs.next.outputs.batch || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.base }}
+          path: work/repo
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.request.outputs.repository }}
+          ref: ${{ needs.request.outputs.commit }}
+          path: work/upstream
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: work/in
+          pattern: "{request,extract}"
+      - name: Build, then search for repairs, in a container (untrusted)
+        run: |
+          case "$BATCH" in ''|*[!0-9]*) echo "batch must be a number"; exit 1;; esac
+          mkdir -p work/out
+          cat > work/repair.sh <<'SH'
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq curl git ca-certificates python3 > /dev/null
+          git config --global --add safe.directory /work/repo
+          cd /work/repo
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o /tmp/elan.tgz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  /tmp/elan.tgz" | sha256sum -c -
+          tar xzf /tmp/elan.tgz -C /tmp && /tmp/elan-init -y --default-toolchain none > /dev/null
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
+          lake exe cache get > /dev/null 2>&1 || true
+          (cd .lake/packages/cslib-frontier && bash scripts/cache/get.sh) > /dev/null 2>&1 || true
+          python3 -m tools.repair_search run --root . --request /work/in/request/request.json \
+            --upstream /work/upstream --extract /work/in/extract/extract.jsonl \
+            --modules /work/in/extract/modules.txt --batch "$BATCH" \
+            --summary /work/out/summary.md --out /work/out/found.toml
+          git add -A Theorems sources.toml NOTICE
+          git diff --cached --binary > /work/out/batch.patch
+          SH
+          docker run --rm -e BATCH -v "$PWD/work:/work" \
+            ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
+            bash /work/repair.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batch-repaired
+          path: |
+            work/out/summary.md
+            work/out/batch.patch
+          retention-days: 7
+
+  publish:
+    needs: [next, request, build, repair]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write # the link comment on the request issue (github-actions[bot])
+    env:
+      ORIGIN: ${{ needs.request.outputs.origin }}
+      BATCH: ${{ inputs.batch || needs.next.outputs.batch || '0' }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue || needs.next.outputs.issue }}
+      REPAIRED: ${{ needs.repair.result == 'success' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.base }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/in
+          pattern: batch-*
+      - name: Apply the batch (only theorem folders, sources.toml and NOTICE) and check it
+        run: |
+          if [ "$REPAIRED" = "true" ]; then src="$RUNNER_TEMP/in/batch-repaired"; else src="$RUNNER_TEMP/in/batch-plain"; fi
+          git apply --index "$src/batch.patch"
+          if git diff --cached --name-only | grep -v -E '^(Theorems/|sources\.toml$|NOTICE$)'; then
+            echo "the batch touches files outside Theorems/, sources.toml and NOTICE"; exit 1
+          fi
+          cp "$src/summary.md" "$RUNNER_TEMP/summary.md"
+          if [ "$REPAIRED" != "true" ]; then
+            echo "The repair search did not finish; this is the batch without it." >> "$RUNNER_TEMP/summary.md"
+          fi
           # Allowlist refusals the porter reported are expected: the draft PR lists them for a person.
           if ! python3 tools/arginf.py check-all > "$RUNNER_TEMP/check.txt" 2>&1; then
             { echo "check-all reports (fix these before marking the PR ready):"; echo '```'; sed 's/`/'"'"'/g; s#^.*/proofs/proofs/##' "$RUNNER_TEMP/check.txt" | head -100; echo '```'; } >> "$RUNNER_TEMP/summary.md"

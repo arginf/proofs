@@ -645,11 +645,30 @@ def render_sources(
 
 
 @dataclass(frozen=True, slots=True)
+class Carrier:
+    """An attempt this batch writes that holds upstream code (the repair search's input)."""
+
+    statement: str
+    attempt: str
+    modules: tuple[str, ...]  # upstream modules ported into it, in file order
+
+    def record(self) -> dict[str, Any]:
+        return {
+            "statement": self.statement,
+            "attempt": self.attempt,
+            "path": layout.attempt_path(self.statement, self.attempt),
+            "module": layout.attempt_module(self.statement, self.attempt),
+            "modules": list(self.modules),
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class Built:
     placed: tuple[Placed, ...]  # this batch's statements, in order
     issues: tuple[str, ...]  # what a person must fix before the draft PR can merge
     rewrites: tuple[str, ...] = ()  # what the porter changed; the PR's Lean build checks them
     repairs: tuple[str, ...] = ()  # reviewed patches applied, as "<module>: <reason>"
+    carriers: tuple[Carrier, ...] = ()  # this batch's attempts that hold upstream code
 
 
 @dataclass(frozen=True, slots=True)
@@ -761,6 +780,7 @@ def materialize(
     issues: list[str] = []
     rewrites: list[str] = []
     fixes: list[str] = []
+    carriers: list[Carrier] = []
     placed: list[Placed] = []
     for f in mine:
         sdir = layout.statement_dir(root, f.hash)
@@ -780,6 +800,7 @@ def materialize(
             ]
         repaired: list[str] = []
         if f.planned.carries_chunk is not None:
+            carriers.append(Carrier(f.hash, f.attempt, chunks[f.planned.carries_chunk].modules))
             for m in chunks[f.planned.carries_chunk].modules:
                 repaired += ported[m].repairs
                 fixes += [f"{m}: {r}" for r in ported[m].repairs]
@@ -787,7 +808,7 @@ def materialize(
         placed.append(
             Placed(d.name, d.module, f.hash, f.attempt, line=d.line, repairs=tuple(repaired))
         )
-    return Built(tuple(placed), tuple(issues), tuple(rewrites), tuple(fixes))
+    return Built(tuple(placed), tuple(issues), tuple(rewrites), tuple(fixes), tuple(carriers))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1121,7 +1142,13 @@ def _build(args: Any) -> int:
     fixes, errors = repairs.load(root)
     if fixes is None:
         raise ImportPlanError("; ".join(errors[:20]))
-    patched = repairs.apply(fixes.patches, req.origin, req.commit, texts)
+    patches = fixes.patches
+    if args.extra_repairs:  # what the repair search found this run (tools/repair_search.py)
+        extra, errors = repairs.parse(Path(args.extra_repairs).read_text(encoding="utf-8"))
+        if extra is None:
+            raise ImportPlanError("; ".join(errors[:20]))
+        patches += extra.patches
+    patched = repairs.apply(patches, req.origin, req.commit, texts)
     ported = {
         m: dataclasses.replace(port_module(m, patched.texts[m]), repairs=patched.applied.get(m, ()))
         for c in p.chunks
@@ -1137,7 +1164,11 @@ def _build(args: Any) -> int:
         patched.issues + built.issues + tuple(issues),
         built.rewrites,
         built.repairs,
+        built.carriers,
     )
+    if args.layout:
+        records = [c.record() for c in built.carriers]
+        Path(args.layout).write_text(json.dumps(records, indent=1) + "\n", encoding="utf-8")
     src = root / sources.SOURCES_FILE
     old = src.read_text(encoding="utf-8") if src.is_file() else ""
     src.write_text(old.rstrip("\n") + "\n" + text, encoding="utf-8")
@@ -1263,6 +1294,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         b.add_argument(flag, required=True)
     b.add_argument("--batch", type=int, default=0)
     b.add_argument("--max-statements", type=int, default=MAX_STATEMENTS_PER_PR)
+    b.add_argument("--extra-repairs", help="more [[patch]] entries, from the repair search")
+    b.add_argument("--layout", help="write this batch's carriers as JSON (repair search input)")
     n = sub.add_parser("next", help="merged batch PR event -> the next batch's outputs, or none")
     n.add_argument("event")
     args = ap.parse_args(argv)
