@@ -350,6 +350,17 @@ class PortTests(unittest.TestCase):
     def test_private_names_are_listed_for_collision_checks(self) -> None:
         self.assertEqual(self.out.privates, ("aux",))
 
+    def test_the_module_tactic_survives_and_only_the_module_header_is_dropped(self) -> None:
+        text = (
+            "module\n\npublic import Mathlib.Tactic\n\n"
+            "theorem t (a b : Int) (u : Int) : a • u + b • u - a • u - b • u = 0 := by\n"
+            "  have h : True := by\n    trivial\n  module\n"
+        )
+        code = importer.port_module("M", text).code
+        self.assertIn("\n  module\n", code)
+        self.assertFalse(any(ln.strip() == "module" and not ln.startswith(" ")
+                             for ln in code.splitlines()))  # fmt: skip
+
     def test_clean_upstream_ports_to_allowlisted_code(self) -> None:
         clean = UPSTREAM.split("attribute")[0]
         out = importer.port_module("M", clean)
