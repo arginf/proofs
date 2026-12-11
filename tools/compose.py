@@ -147,7 +147,9 @@ def parse(body: str) -> Formula | None:
 
 # Formulas reported by tools/lean/Spine.lean --------------------------------------------------
 
-_SEXPR_TOKEN_RE = re.compile(r"\s*(?:\(|\)|[a-z]+|[0-9a-f]+)")
+# One alternative for words and hashes: with `[a-z]+` first, a hash starting with a letter
+# (bdb47f…) split into a word and a number and the formula read as None.
+_SEXPR_TOKEN_RE = re.compile(r"\s*(?:\(|\)|[0-9a-z]+)")
 _SEXPR_ARITY = {"not": 1, "and": 2, "or": 2, "implies": 2, "iff": 2, "xor": 2}
 
 

@@ -194,7 +194,7 @@ class LeanScriptTests(unittest.TestCase):
             olean = build / Path(*[p.strip("«»") for p in mod.split(".")]).with_suffix(".olean")
             olean.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(
-                ["lean", "-o", str(olean), str(src)],
+                ["lean", "-R", str(cls.root), "-o", str(olean), str(src)],
                 check=True,
                 env=spine.lean_env(build),
                 capture_output=True,
