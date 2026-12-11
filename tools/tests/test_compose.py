@@ -84,12 +84,21 @@ class RenderParseTests(unittest.TestCase):
             compose.parse_sexpr(f"(implies (not (ref {a})) (ref {b}))"), Bin("implies", Not(A), B)
         )
         self.assertEqual(compose.parse_sexpr(f"(xor (ref {a}) (ref {b}))"), Not(Bin("iff", A, B)))
+        # Hashes that start with a letter (a-f) must not split into a word and a number.
+        for h in ("bdb47f9dc7199f64b3dc", "d6a2c6f1b4acf6bb98c6", "f" * 20, "abcdef0123456789abcd"):
+            with self.subTest(hash=h):
+                self.assertEqual(compose.parse_sexpr(f"(not (ref {h}))"), Not(Ref(h)))
+                self.assertEqual(
+                    compose.parse_sexpr(f"(and (ref {h}) (ref {a}))"), Bin("and", Ref(h), A)
+                )
         for bad in [
             f"(ite (ref {a}) (ref {a}) (ref {b}))",
             f"(and (ref {a}))",
             f"(ref {a[:-1]})",
             f"(and (ref {a}) (ref {b})) extra",
             "(nand (ref x) (ref y))",
+            f"(ref{a})",
+            f"(not (ref {a}x))",
             "",
         ]:
             with self.subTest(bad=bad):
