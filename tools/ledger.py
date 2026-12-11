@@ -29,9 +29,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from tools import compose, https, layout
+from tools import compose, guard, https, layout
 
-VERSION = 2  # 2 added `parts` (bundles); version 1 files still load
+VERSION = 3  # 2 added `parts` (bundles), 3 `promotions`; older files still load
 KINDS = ("statement", "checkpoint", "proof")
 LABEL_PREFIX = "arginf:"
 RENAME_FILE = "migrations/2026-11-hash20.json"
@@ -65,6 +65,130 @@ class Entry:
     def statements(self) -> tuple[str, ...]:
         """Every statement this entry adds (a bundle's root and parts) or works on."""
         return (self.statement, *self.parts)
+
+
+# Promotions (tools/promote.py, .github/workflows/promote.yml): the bot's draft PR carries this
+# label and fixed body lines. A promotion is not an Entry: it uses up nobody's daily caps, and
+# its credit is derived (`promotion_entries`) from who wrote the source attempt.
+PROMOTION_LABEL = "arginf:promotion"
+
+
+@dataclass(frozen=True, slots=True)
+class Promotion:
+    pr: int
+    by: str  # who opened the request issue, lowercase login ("promoted by")
+    source: str  # the attempt the step was in
+    statement: str  # X
+    attempt: str | None  # X's attempt (the step's proof, or a checkpoint), if any
+    reduction: str | None  # X -> P, for a step that was still open
+    reduction_attempt: str | None
+    added: tuple[str, ...]  # statements this PR added (sorted): X and the reduction, if new
+    merged_at: str
+
+
+_BODY_LINE_RE = re.compile(
+    r"^(Step-key|Promoted-by|Promoted-statement|Promoted-attempt|Reduction): (.*)$", re.M
+)
+
+
+def promotion_from_pr(
+    number: int,
+    login: str,
+    user_type: str,
+    head_ref: str,
+    same_repo: bool,
+    labels: Iterable[str],
+    merged_at: str | None,
+    body: str,
+    filenames: list[str],
+) -> Promotion | None:
+    """The promotion a merged PR records, if it is the bot's own and agrees with its files."""
+    labels = list(labels)
+    if not (
+        login == guard.IMPORT_BOT
+        and user_type == "Bot"
+        and same_repo
+        and head_ref.startswith(guard.PROMOTE_BRANCH)
+        and labels.count(PROMOTION_LABEL) == 1
+        and kind_from_labels(labels) is None
+        and not any(lab.startswith(LABEL_PREFIX) and lab != PROMOTION_LABEL for lab in labels)
+        and merged_at is not None
+        and _TIME_RE.match(merged_at)
+        and filenames
+    ):
+        return None
+    found: dict[str, list[str]] = {}
+    for line in _BODY_LINE_RE.finditer(body):
+        found.setdefault(line.group(1), []).append(line.group(2))
+    if any(len(found.get(k, [])) != 1 for k in ("Step-key", "Promoted-by", "Promoted-statement",
+                                                  "Promoted-attempt", "Reduction")):  # fmt: skip
+        return None
+    key, by = found["Step-key"][0], found["Promoted-by"][0]
+    x, xa, red = found["Promoted-statement"][0], found["Promoted-attempt"][0], found["Reduction"][0]
+    m = re.fullmatch(rf"([0-9a-f]{{{layout.HASH_LEN}}})-[0-9a-f]{{12}}", key)
+    if m is None or head_ref != guard.PROMOTE_BRANCH + key or not _LOGIN_RE.match(by):
+        return None
+    source = m.group(1)
+    c: str | None = None
+    ca: str | None = None
+    if red != "none":
+        parts = red.split(" ")
+        if len(parts) != 2:
+            return None
+        c, ca = parts
+        if c == x:
+            return None
+    attempt = None if xa == "none" else xa
+    hexes = [x, source, *(h for h in (attempt, c, ca) if h is not None)]
+    if not all(_HEX_RE.match(h) for h in hexes):
+        return None
+    parsed = [layout.parse_path(f) for f in filenames]
+    if any(isinstance(q, str) for q in parsed):
+        return None
+    ps = [q for q in parsed if not isinstance(q, str)]
+    statements = {q.statement for q in ps if q.kind == "statement"}
+    attempts = {(q.statement, q.attempt) for q in ps if q.kind == "attempt"}
+    if not statements <= {x, c} - {None}:
+        return None
+    if attempt is not None and (x, attempt) not in attempts:
+        return None
+    if c is not None and ((c, ca) not in attempts or c not in statements):
+        return None
+    return Promotion(number, by, source, x, attempt, c, ca, tuple(sorted(statements)), merged_at)
+
+
+def promotion_entries(entries: list[Entry], promotions: Iterable[Promotion]) -> list[Entry]:
+    """Credit entries for promotions, authored by whoever wrote the source attempt.
+
+    The new statements are theirs; X's complete attempt (a proved step) and the reduction count
+    as proofs by them, so nobody earns first-proof credit for them later (and they earn none:
+    the statements are theirs). Never merged into the stored entries, so caps never count them.
+    Unknown source author (an external or legacy attempt): no entries."""
+    author = {en.attempt: en.author for en in entries if en.attempt is not None}
+    out: list[Entry] = []
+    for p in promotions:
+        who = author.get(p.source)
+        if who is None:
+            continue
+        added = [h for h in p.added if h == p.statement] + [h for h in p.added if h != p.statement]
+        if added:
+            out.append(
+                Entry(p.pr, who, "statement", added[0], None, p.merged_at, tuple(sorted(added[1:])))
+            )
+        if p.attempt is not None and p.reduction is None:
+            out.append(Entry(p.pr, who, "proof", p.statement, p.attempt, p.merged_at))
+        if p.reduction is not None and p.reduction_attempt is not None:
+            out.append(Entry(p.pr, who, "proof", p.reduction, p.reduction_attempt, p.merged_at))
+    return out
+
+
+def merge_promotions(*lists: Iterable[Promotion]) -> list[Promotion]:
+    """One per PR (the first seen wins), oldest first."""
+    seen: dict[int, Promotion] = {}
+    for ps in lists:
+        for p in ps:
+            seen.setdefault(p.pr, p)
+    return sorted(seen.values(), key=lambda p: (p.merged_at, p.pr))
 
 
 def label_for(kind: str) -> str:
@@ -144,12 +268,71 @@ def merge(*lists: Iterable[Entry]) -> list[Entry]:
     return sorted(seen.values(), key=lambda en: (en.merged_at, en.pr))
 
 
-def dumps(entries: list[Entry]) -> str:
-    return json.dumps({"version": VERSION, "entries": [asdict(en) for en in entries]}, indent=1)
+def dumps(entries: list[Entry], promotions: Iterable[Promotion] = ()) -> str:
+    return json.dumps(
+        {
+            "version": VERSION,
+            "entries": [asdict(en) for en in entries],
+            "promotions": [asdict(p) for p in merge_promotions(promotions)],
+        },
+        indent=1,
+    )
+
+
+def _promotion(raw: Any) -> Promotion:
+    keys = set(Promotion.__slots__)
+    if not isinstance(raw, dict) or set(raw) != keys:
+        raise LedgerError(f"bad promotion {raw!r}")
+
+    def hexes(*vs: Any) -> bool:
+        return all(isinstance(v, str) and bool(_HEX_RE.match(v)) for v in vs)
+
+    def opt(v: Any) -> bool:
+        return v is None or hexes(v)
+
+    added = raw["added"]
+    ok = (
+        type(raw["pr"]) is int
+        and raw["pr"] > 0
+        and isinstance(raw["by"], str)
+        and bool(_LOGIN_RE.match(raw["by"]))
+        and hexes(raw["source"], raw["statement"])
+        and opt(raw["attempt"])
+        and opt(raw["reduction"])
+        and opt(raw["reduction_attempt"])
+        and (raw["reduction"] is None) == (raw["reduction_attempt"] is None)
+        and isinstance(added, list)
+        and hexes(*added)
+        and added == sorted(set(added))
+        and set(added) <= {raw["statement"], raw["reduction"]}
+        and isinstance(raw["merged_at"], str)
+        and bool(_TIME_RE.match(raw["merged_at"]))
+    )
+    if not ok:
+        raise LedgerError(f"bad promotion {raw!r}")
+    return Promotion(**{**raw, "added": tuple(added)})
+
+
+def loads_promotions(text: str) -> list[Promotion]:
+    """The promotions in a ledger file (none before version 3)."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as err:
+        raise LedgerError(f"ledger is not JSON: {err}") from err
+    if (
+        not isinstance(data, dict)
+        or type(data.get("version")) is not int
+        or data["version"] not in (1, 2, VERSION)
+    ):
+        raise LedgerError("unknown ledger version")
+    raw = data.get("promotions", [])
+    if (data["version"] < 3 and "promotions" in data) or not isinstance(raw, list):
+        raise LedgerError("bad promotions list")
+    return merge_promotions([_promotion(r) for r in raw])
 
 
 def _entry(raw: Any, version: int) -> Entry:
-    keys = set(Entry.__slots__) - ({"parts"} if version == 1 else set())
+    keys = set(Entry.__slots__) - ({"parts"} if version == 1 else set())  # same in 2 and 3
     if not isinstance(raw, dict) or set(raw) != keys:
         raise LedgerError(f"bad entry {raw!r}")
     pr, author, kind, h, a, t = (raw[k] for k in Entry.__slots__ if k != "parts")
@@ -182,7 +365,7 @@ def loads(text: str) -> list[Entry]:
     except json.JSONDecodeError as err:
         raise LedgerError(f"ledger is not JSON: {err}") from err
     version = data.get("version") if isinstance(data, dict) else None
-    if version not in (1, VERSION) or type(version) is not int:
+    if version not in (1, 2, VERSION) or type(version) is not int:
         raise LedgerError("unknown ledger version")
     entries = data.get("entries")
     if not isinstance(entries, list):
@@ -401,6 +584,14 @@ def read_ledger(
     """The ledger from the latest successful run of `workflow` on main, and when that run started.
 
     Read through the Actions API, never from the public copy (a CDN may serve it stale)."""
+    text, started = read_ledger_text(get_json, get_bytes, base, workflow)
+    return loads(text), started
+
+
+def read_ledger_text(
+    get_json: Callable[[str], Any], get_bytes: Callable[[str], bytes], base: str, workflow: str
+) -> tuple[str, str | None]:
+    """`read_ledger`'s file as text (for `loads` and `loads_promotions`)."""
     import io
     import zipfile
 
@@ -417,7 +608,7 @@ def read_ledger(
     with zipfile.ZipFile(io.BytesIO(get_bytes(str(art[0]["archive_download_url"])))) as z:
         text = z.read("ledger.json").decode("utf-8")
     started = run.get("run_started_at") or run.get("created_at")
-    return loads(text), (str(started) if started else None)
+    return text, (str(started) if started else None)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -486,6 +677,42 @@ def merged_since(repo: str, token: str, since: str) -> list[Entry]:
     return out
 
 
+def merged_promotions(repo: str, token: str, since: str) -> list[Promotion]:
+    """Promotion PRs merged at or after `since` (`promotion_from_pr` decides what counts)."""
+    out: list[Promotion] = []
+    q = f"repo:{repo} is:pr is:merged label:{PROMOTION_LABEL} merged:>={since}"
+    for page in range(1, 11):
+        url = "https://api.github.com/search/issues?" + urllib.parse.urlencode(
+            {"q": q, "per_page": 100, "page": page, "sort": "updated", "order": "asc"}
+        )
+        items = _api(url, token)["items"]
+        for it in items:
+            number = int(it["number"])
+            pr = _api(f"https://api.github.com/repos/{repo}/pulls/{number}", token)
+            files = _api(
+                f"https://api.github.com/repos/{repo}/pulls/{number}/files?per_page=100", token
+            )
+            if int(pr.get("changed_files", -1)) != len(files):
+                continue  # never attribute from a truncated file list
+            head = pr.get("head") or {}
+            p = promotion_from_pr(
+                number,
+                str(pr["user"]["login"]),
+                str(pr["user"].get("type", "")),
+                str(head.get("ref", "")),
+                (head.get("repo") or {}).get("full_name") == repo,
+                [str(lab["name"]) for lab in pr.get("labels", [])],
+                pr.get("merged_at"),
+                str(pr.get("body") or ""),
+                [str(f["filename"]) for f in files],
+            )
+            if p is not None:
+                out.append(p)
+        if len(items) < 100:
+            break
+    return out
+
+
 def legacy_entries(root: Path) -> list[Entry]:
     log = subprocess.run(
         ["git", "log", "--first-parent", "--reverse", "--format=%s%x09%cI", "HEAD"],
@@ -517,11 +744,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     repo, token = os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"]
     previous: list[Entry] = []
+    promoted: list[Promotion] = []
+    text: str | None = None
     if args.previous is not None:
-        previous = loads(args.previous.read_text(encoding="utf-8"))
+        text = args.previous.read_text(encoding="utf-8")
     else:
         try:
-            previous, _ = read_ledger(
+            text, _ = read_ledger_text(
                 lambda url: _api(url, token),
                 lambda url: download(url, token),
                 f"https://api.github.com/repos/{repo}",
@@ -529,21 +758,32 @@ def main(argv: list[str] | None = None) -> int:
             )
         except (LedgerError, OSError) as err:
             print(f"no previous ledger ({err}): rebuilding from the API")
+    if text is not None:
+        previous, promoted = loads(text), loads_promotions(text)
     legacy = legacy_entries(Path.cwd())
     since = previous[-1].merged_at if previous else "2026-11-01T00:00:00Z"
+    if promoted:
+        since = min(since, promoted[-1].merged_at)
     fresh = merged_since(repo, token, since)
     entries = merge(previous, legacy, fresh)
-    args.out.write_text(dumps(entries) + "\n", encoding="utf-8")
-    print(f"ledger: {len(entries)} entries ({len(fresh)} fetched since {since})")
-    for flag in collusion(entries):
+    promotions = merge_promotions(promoted, merged_promotions(repo, token, since))
+    args.out.write_text(dumps(entries, promotions) + "\n", encoding="utf-8")
+    print(f"ledger: {len(entries)} entries, {len(promotions)} promotions (since {since})")
+    credit = entries + promotion_entries(entries, promotions)
+    for flag in collusion(credit):
         print(f"::warning::{flag.describe()}")
     if args.announce:
-        _announce(Path.cwd(), repo, token, previous, entries)
+        _announce(Path.cwd(), repo, token, previous, entries, credit)
     return 0
 
 
 def _announce(
-    root: Path, repo: str, token: str, previous: list[Entry], entries: list[Entry]
+    root: Path,
+    repo: str,
+    token: str,
+    previous: list[Entry],
+    entries: list[Entry],
+    credit: list[Entry],
 ) -> None:
     """Update each newly merged PR's status comment with its outcome and badges."""
     from tools import announce, arginf
@@ -554,7 +794,7 @@ def _announce(
             i = arginf.attempt_info(a)
             info[a.name] = (int(i["size"]), int(i["openGoals"]))
     externals = external_proofs(root, git_added(root))
-    settled = settled_statements(entries, externals, arginf.composed_formulas(root))
+    settled = settled_statements(credit, externals, arginf.composed_formulas(root))
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     base = f"https://api.github.com/repos/{repo}"
     for en in announce.to_announce(previous, entries, now):
@@ -562,7 +802,7 @@ def _announce(
             lambda method, url, body=None: _call(method, url, token, body),
             base,
             en.pr,
-            announce.merged_body(en, entries, info, externals, settled),
+            announce.merged_body(en, credit, info, externals, settled),
         )
         print(f"announced #{en.pr}")
 

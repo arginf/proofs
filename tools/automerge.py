@@ -422,13 +422,15 @@ def main(argv: list[str] | None = None) -> int:
     # merged since that run and PRs still queued. No ledger yet: count the last 24 h directly.
     now = datetime.now(UTC)
     since = (now - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    promotions: list[ledger.Promotion] = []
     try:
-        entries, started = ledger.read_ledger(
+        text, started = ledger.read_ledger_text(
             lambda url: _api("GET", url, token),
             lambda url: ledger.download(url, token),
             base,
             ledger.LEDGER_WORKFLOW,
         )
+        entries, promotions = ledger.loads(text), ledger.loads_promotions(text)
     except (ledger.LedgerError, OSError, KeyError) as err:
         print(f"no ledger ({err}); counting the last 24 h from the API, no earned credit")
         entries, started = [], None
@@ -478,11 +480,13 @@ def main(argv: list[str] | None = None) -> int:
         root, ledger.api_added(lambda url: _api("GET", url, token), base)
     )
     # Compositions their parts already decided when first proved earn no credit.
-    settled = ledger.settled_statements(entries, externals, arginf.composed_formulas(root))
+    # Promotions credit the step's author but never count against caps (ledger.Promotion).
+    credit = entries + ledger.promotion_entries(entries, promotions)
+    settled = ledger.settled_statements(credit, externals, arginf.composed_formulas(root))
     caps = limits.caps_for(
         limits.load(root),
         login,
-        ledger.earned(entries, login, externals, settled, ledger.revoked_attempts(root)),
+        ledger.earned(credit, login, externals, settled, ledger.revoked_attempts(root)),
     )
     print(f"caps for @{login}: {caps}")
     d = decide(
