@@ -57,6 +57,7 @@ MARKER = "<!-- arginf-promote -->"
 LABEL = "promote"  # the issue form adds it; the workflow runs only on issues opened with it
 MAX_PER_PERSON = 5  # promotion requests one person may open per 24 h
 MAX_PER_DAY = 30  # requests everyone together may open per 24 h
+MIN_ACCOUNT_DAYS = 30  # a GitHub account this old, or with a merged PR here, may ask
 HYPOTHESIS = "hX"
 REDUCTION = "reduction"
 
@@ -100,6 +101,8 @@ REFUSALS: dict[str, str] = {
     "cap": f"the daily number of promotion requests is reached ({MAX_PER_PERSON} per person, "
     f"{MAX_PER_DAY} in all, per 24 hours); open it again tomorrow",
     "busy": "a promotion of this step is already open",
+    "new-account": f"promotions are open to accounts older than {MIN_ACCOUNT_DAYS} days or with a "
+    "merged PR here",
     "promoted": "this step was promoted already: every file it would write is on main",
     "invalid": "the request could not be handled",
 }
@@ -842,6 +845,15 @@ def check_cap(rows: Sequence[object], who: str, now: datetime) -> None:
         raise PromoteError("cap")
 
 
+def check_eligible(created_at: str, merged: int, now: datetime) -> None:
+    """Free accounts make per-person caps weak: a new account needs a merged PR first."""
+    if not _TIME_RE.fullmatch(created_at) or merged < 0:
+        raise PromoteError("invalid")
+    created = datetime.strptime(created_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    if merged == 0 and now - created < timedelta(days=MIN_ACCOUNT_DAYS):
+        raise PromoteError("new-account")
+
+
 def branch(k: StepKey) -> str:
     """One branch per step, so one step has at most one open promotion."""
     digest = hashlib.sha256(f"{k.attempt}\0{k.decl}\0{k.ordinal}".encode()).hexdigest()
@@ -974,8 +986,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     r.add_argument("--refusal", required=True)
     c = sub.add_parser("cap", help="the API's recent promote issues -> refuse past the caps")
     c.add_argument("issues")
-    for flag in ("--who", "--now", "--refusal"):
+    for flag in ("--who", "--now", "--refusal", "--account-created"):
         c.add_argument(flag, required=True)
+    c.add_argument("--merged", type=int, required=True, help="the opener's merged PRs here")
     g = sub.add_parser("program", help="write the step extractor (Lean)")
     g.add_argument("out")
     b = sub.add_parser("build", help="write the promotion's files and the PR body")
@@ -1008,6 +1021,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not _TIME_RE.fullmatch(args.now):
                 raise PromoteError("invalid")
             now = datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+            check_eligible(args.account_created, args.merged, now)
             check_cap(_pages(Path(args.issues).read_text(encoding="utf-8")), args.who, now)
             return 0
         req = load_request(json.loads(Path(args.request).read_text(encoding="utf-8")))

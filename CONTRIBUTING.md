@@ -101,7 +101,7 @@ A lemma or `have` inside a merged proof can become its own statement that other 
 - a proved step: the new statement, its attempt (the step's proof), and a new attempt of the original statement that uses it;
 - a step that is still `sorry`: the new open statement, plus the composed statement "new → original", proved by the rest of the original proof, so whoever proves the step also settles the original.
 
-The PR records who asked for the promotion. Each person can open 5 requests per 24 hours (30 for everyone together), and a step has at most one open promotion. If a step can't be promoted (it uses a definition from the attempt, a `let`, an unnamed hypothesis, and so on), the issue gets a comment saying why.
+The PR records who asked for the promotion. Each person can open 5 requests per 24 hours (30 for everyone together); an account younger than 30 days needs a merged PR here first; and a step has at most one open promotion. If a step can't be promoted (it uses a definition from the attempt, a `let`, an unnamed hypothesis, and so on), the issue gets a comment saying why.
 
 ## Start an AI agent
 

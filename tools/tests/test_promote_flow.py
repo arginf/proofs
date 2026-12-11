@@ -175,13 +175,46 @@ class CapTests(unittest.TestCase):
             pages = repo.write("issues.json", json.dumps(rows[:3]) + "\n" + json.dumps(rows[3:]))
             ref = repo.root / "work" / "refusal.json"
             now = NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
-            code, _ = run("cap", str(pages), "--who", "amy", "--now", now, "--refusal", str(ref))
+            old = ("--account-created", "2020-01-01T00:00:00Z", "--merged", "0")
+            code, _ = run(
+                "cap", str(pages), "--who", "amy", "--now", now, "--refusal", str(ref), *old
+            )
             self.assertEqual((code, repo.refusal()["code"]), (2, "cap"))
             ok = repo.write("ok.json", json.dumps(rows[:2]))
             ref.unlink()
-            code, _ = run("cap", str(ok), "--who", "amy", "--now", now, "--refusal", str(ref))
+            code, _ = run("cap", str(ok), "--who", "amy", "--now", now, "--refusal", str(ref), *old)
             self.assertEqual(code, 0)
             self.assertFalse(ref.exists())
+
+
+class EligibilityTests(unittest.TestCase):
+    def created(self, days: float) -> str:
+        return (NOW - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def test_an_older_account_or_a_merged_pr_may_ask(self) -> None:
+        promote.check_eligible(self.created(promote.MIN_ACCOUNT_DAYS + 1), 0, NOW)
+        promote.check_eligible(self.created(1), 1, NOW)
+
+    def test_a_new_account_with_nothing_merged_is_refused(self) -> None:
+        with self.assertRaises(promote.PromoteError) as err:
+            promote.check_eligible(self.created(promote.MIN_ACCOUNT_DAYS - 1), 0, NOW)
+        self.assertEqual(err.exception.code, "new-account")
+
+    def test_malformed_inputs_fail_closed(self) -> None:
+        for created, merged in (("yesterday", 5), (self.created(400), -1)):
+            with self.subTest(created=created), self.assertRaises(promote.PromoteError) as err:
+                promote.check_eligible(created, merged, NOW)
+            self.assertEqual(err.exception.code, "invalid")
+
+    def test_the_cap_command_checks_eligibility_first(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Repo(tmp)
+            ok = repo.write("ok.json", "[]")
+            ref = repo.root / "work" / "refusal.json"
+            now = NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
+            code, _ = run("cap", str(ok), "--who", "amy", "--now", now, "--refusal", str(ref),
+                          "--account-created", self.created(1), "--merged", "0")  # fmt: skip
+            self.assertEqual((code, repo.refusal()["code"]), (2, "new-account"))
 
 
 class BranchTests(unittest.TestCase):
@@ -314,6 +347,8 @@ class WorkflowFileTests(unittest.TestCase):
         self.assertNotIn("actions/cache", job)
 
     def test_the_workflow_calls_each_command_and_pushes_the_step_branch(self) -> None:
+        self.assertIn("--account-created", self.workflow)
+        self.assertIn("is:merged", self.workflow)
         for cmd in ("request", "cap", "program", "build", "comment"):
             self.assertIn(f"python3 -m tools.promote {cmd} ", self.workflow, cmd)
         self.assertIn("secrets.ARGINF_APP_KEY", self.workflow)

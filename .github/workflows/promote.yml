@@ -3,7 +3,8 @@
 # statements" doc).
 #
 # Anyone can open a "Promote a proof step" issue (the form adds the `promote` label); each person
-# has a daily number of requests (promote.MAX_PER_PERSON, and MAX_PER_DAY for everyone). A
+# has a daily number of requests (promote.MAX_PER_PERSON, and MAX_PER_DAY for everyone), and a
+# new account needs a merged PR first (MIN_ACCOUNT_DAYS). A
 # maintainer can rerun one by hand. Nothing a person typed reaches a script or a comment: the
 # body is read from the API into a file and parsed strictly, and refusals are fixed sentences.
 #   request  reads the issue, checks the form, that the attempt is on main, and the daily caps.
@@ -94,8 +95,10 @@ jobs:
             cat "$RUNNER_TEMP/page.json" >> "$RUNNER_TEMP/issues.json"
             [ "$(jq length "$RUNNER_TEMP/page.json")" -lt 100 ] && break
           done
+          created=$(gh api "users/$WHO" --jq .created_at)
+          merged=$(gh api -X GET search/issues -f q="repo:$REPO is:pr is:merged author:$WHO" --jq .total_count)
           python3 -m tools.promote cap "$RUNNER_TEMP/issues.json" --who "$WHO" --now "$now" \
-            --refusal "$RUNNER_TEMP/out/refusal.json"
+            --account-created "$created" --merged "$merged" --refusal "$RUNNER_TEMP/out/refusal.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
