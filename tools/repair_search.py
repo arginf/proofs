@@ -332,6 +332,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
         print("; ".join(errors[:5]), file=sys.stderr)
         return 1
     raw = {m: f.read_text(encoding="utf-8") for m, f in files.items()}
+    decls, _ = importer.parse_extract(Path(args.extract).read_text(encoding="utf-8"))
+    raw, _ = importer.rename_forbidden(raw, decls)  # as `importer build` ports it
     texts = repairs.apply(fixes.patches, req.origin, req.commit, raw).texts
     out = Path(args.out)
     layout_file = out.with_suffix(".layout.json")
