@@ -560,7 +560,11 @@ def audit_source(h: str, attempt: str) -> str:
     """A Lean file that fails unless the attempt proves exactly `statement`, then lists axioms."""
     ns = layout.statement_namespace(h)
     module, proof = layout.attempt_module(h, attempt), f"{_attempt_ns(h, attempt)}.proof"
-    return f"import {module}\nexample : {ns}.statement := {proof}\n#print axioms {proof}\n"
+    # `no_implicit_lambda% @proof`: compare the proof's declared type with `statement` as is.
+    # Without it Lean introduces implicit lambdas through the unfolded statement (into
+    # `Function.Injective`'s {a₁ a₂}, say) and instantiates a different number of them on `proof`.
+    check = f"example : {ns}.statement := no_implicit_lambda% @{proof}"
+    return f"import {module}\n{check}\n#print axioms {proof}\n"
 
 
 def complete_attempts(root: Path, h: str) -> list[str]:
