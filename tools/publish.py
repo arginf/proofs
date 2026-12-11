@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, TypeAlias
 
 from tools import (
+    annotate,
     areas,
     arginf,
     data,
@@ -89,8 +90,14 @@ def read_cache(directory: Path, hashes: Iterable[str] | None = None) -> list[dic
     return out
 
 
+def _cache_key(e: dict[str, Any]) -> tuple[str, str, str]:
+    """(statement, attempt, model): annotations have one entry per attempt; readings, areas and
+    titles have no attempt, so their key and shard order are what they were."""
+    return (str(e.get("hash")), str(e.get("attempt", "")), str(e.get("modelSha256")))
+
+
 def write_cache(directory: Path, entries: Iterable[dict[str, Any]]) -> set[str]:
-    """Merge entries into their shards; an entry replaces one with the same (hash, model).
+    """Merge entries into their shards; an entry replaces one with the same (hash, attempt, model).
     Returns the statement hashes whose entries changed."""
     by_shard: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for e in entries:
@@ -101,9 +108,9 @@ def write_cache(directory: Path, entries: Iterable[dict[str, Any]]) -> set[str]:
     for shard, new in by_shard.items():
         path = directory / f"{shard}.json"
         old = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
-        keyed = {(str(e.get("hash")), str(e.get("modelSha256"))): e for e in old}
+        keyed = {_cache_key(e): e for e in old}
         for e in new:
-            key = (str(e["hash"]), str(e.get("modelSha256")))
+            key = _cache_key(e)
             if keyed.get(key) != e:
                 keyed[key] = e
                 changed.add(str(e["hash"]))
@@ -290,6 +297,7 @@ def build(
     readings.embed(mini, read_cache(out / "cache" / "readings", affected), allowed)
     areas.embed(mini, read_cache(out / "cache" / "areas", affected), allowed)
     titles.embed(mini, read_cache(out / "cache" / "titles", affected), allowed)
+    annotate.embed(mini, read_cache(out / "cache" / "annotations", affected), allowed)
     for h in affected:
         r = records[h]
         old = prev.detail(h)

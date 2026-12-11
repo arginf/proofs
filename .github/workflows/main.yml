@@ -147,9 +147,36 @@ jobs:
             readings.json
             areas.json
             titles.json
+  annotations:
+    # Per-step notes on merged proofs from the same pinned model (tools/annotations.py), kept on
+    # the index branch as annotations.json. Its own job, so it never delays readings or titles:
+    # a proof takes a few minutes on CPU, so each run starts none after 40 minutes and the
+    # backlog drains over later merges.
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Fetch existing annotations
+        env:
+          REPO: ${{ github.repository }}
+        run: curl -fsSL "https://raw.githubusercontent.com/$REPO/index/annotations.json" -o existing-annotations.json || echo "[]" > existing-annotations.json
+      - name: Annotate merged proofs that have no annotations yet
+        run: |
+          MODEL=$(python3 -c "import tomllib; print(tomllib.load(open('models.toml','rb'))['model'][0]['name'])")
+          python3 -m tools.annotate generate --model "$MODEL" --existing existing-annotations.json --out annotations.json --limit 30 --budget-minutes 40
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: annotations
+          path: annotations.json
   publish-index:
     # arginf.com reads index.json from the `index` branch. Runs only after a verified main build.
-    needs: [verify, readings]
+    needs: [verify, readings, annotations]
     if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -169,6 +196,11 @@ jobs:
         with:
           name: readings
           path: out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: annotations
+          path: out
       - name: Publish to the index branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -179,6 +211,7 @@ jobs:
           [ -f out/readings.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/readings.json" -o out/readings.json || echo "[]" > out/readings.json
           [ -f out/areas.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/areas.json" -o out/areas.json || echo "[]" > out/areas.json
           [ -f out/titles.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/titles.json" -o out/titles.json || echo "[]" > out/titles.json
+          [ -f out/annotations.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/annotations.json" -o out/annotations.json || echo "[]" > out/annotations.json
           # Keep passes that full-check.yml recorded on the index branch since verify ran.
           git fetch -q --depth=1 origin index 2>/dev/null && git show FETCH_HEAD:audit-cache.json > out/latest-cache.json 2>/dev/null || echo '{}' > out/latest-cache.json
           python3 -m tools.incremental merge-cache --out out/audit-cache.json out/audit-cache.json out/latest-cache.json
@@ -186,11 +219,12 @@ jobs:
           python3 -m tools.readings embed out/index.json out/readings.json
           python3 -m tools.areas embed out/index.json out/areas.json
           python3 -m tools.titles embed out/index.json out/titles.json
+          python3 -m tools.annotate embed out/index.json out/annotations.json
           python3 -m tools.provenance embed out/index.json
-          python3 -c "import json; json.load(open('out/index.json')); json.load(open('out/readings.json')); json.load(open('out/areas.json')); json.load(open('out/titles.json'))"
-          git init -q -b index site && cp out/index.json out/readings.json out/areas.json out/titles.json out/audit-cache.json site/ && cd site
+          python3 -c "import json; json.load(open('out/index.json')); json.load(open('out/readings.json')); json.load(open('out/areas.json')); json.load(open('out/titles.json')); json.load(open('out/annotations.json'))"
+          git init -q -b index site && cp out/index.json out/readings.json out/areas.json out/titles.json out/annotations.json out/audit-cache.json site/ && cd site
           git config user.name "arginf-bot" && git config user.email "actions@users.noreply.github.com"
-          git add index.json readings.json areas.json titles.json audit-cache.json && git commit -qm "index for $SHA"
+          git add index.json readings.json areas.json titles.json annotations.json audit-cache.json && git commit -qm "index for $SHA"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" index
   alert:
     # A merged change that fails verification on main freezes the site at the last good index.
