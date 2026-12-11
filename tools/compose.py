@@ -23,7 +23,7 @@ Whether a statement *is* atomic, composed or mixed is decided on the elaborated 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
@@ -376,3 +376,52 @@ def catalog_errors(formulas: Mapping[str, Formula], only: Iterable[str] | None =
                 "instead."
             )
     return errors
+
+
+# Settled on arrival (integrity plan §3.3) -----------------------------------------------------
+
+Lookup: TypeAlias = Callable[[str], tuple["Formula | None", "str | None"]]
+"""A statement's composed formula (None for an atom or an unknown hash) and when its earliest
+proof landed (ISO time; "" for an undated external proof, which counts as earliest; None if
+unproved)."""
+
+
+def settled(h: str, at: str, lookup: Lookup) -> bool:
+    """Is composed statement `h` already decided, at time `at`, by proofs of its own parts?
+
+    Facts are the statements in `h`'s expansion (its parts, their parts, down to atoms) with a
+    proof landed strictly before `at`, each as its expanded formula. `h` is settled when every
+    truth assignment to its atoms that satisfies the facts satisfies `h`. Statements outside the
+    expansion are ignored, so this can miss a settled case but never invents one."""
+    goal, _ = lookup(h)
+    if goal is None:
+        return False
+    defs: dict[str, Formula] = {}
+    seen: set[str] = set()
+    stack = list(leaves(goal))
+    while stack:
+        n = stack.pop()
+        if n in seen:
+            continue
+        seen.add(n)
+        f, _ = lookup(n)
+        if f is not None:
+            defs[n] = f
+            stack += leaves(f)
+    try:
+        flat = expand(goal, defs | {h: goal})
+        facts = []
+        for n in sorted(seen - {h}):
+            proved = lookup(n)[1]
+            if proved is not None and proved < at:
+                facts.append(expand(defs.get(n, Ref(n)), defs))
+    except FormulaError:
+        return False
+    atoms = tuple(sorted(set(leaves(flat))))
+    if len(atoms) > MAX_ATOMS:
+        return False
+    for row in range(1 << len(atoms)):
+        env = {a: bool(row >> i & 1) for i, a in enumerate(atoms)}
+        if all(evaluate(f, env) for f in facts) and not evaluate(flat, env):
+            return False
+    return True

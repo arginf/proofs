@@ -149,3 +149,65 @@ class ProvenanceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettledFirstProofTests(unittest.TestCase):
+    """A composition its parts' proofs already decided when it was first proved gets no 💡."""
+
+    P, Q, C = "1" * 20, "2" * 20, "3" * 20
+
+    def rec(self, h: str, statement: str, proofs: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "hash": h,
+            "statement": statement,
+            "proofs": [p["hash"] for p in proofs],
+            "attempts": proofs,
+            "firstProof": proofs[0]["hash"] if proofs else None,
+        }
+
+    def records(self, part_at: str, whole_at: str, external: bool = False) -> dict[str, Any]:
+        part = {"hash": A1, "mergedAt": part_at, "complete": True, "size": 5}
+        if external:
+            part["external"] = True
+        whole = {"hash": A2, "mergedAt": whole_at, "complete": True, "size": 5}
+        ref = "Theorems.«{}».statement"
+        return {
+            self.P: self.rec(self.P, "∀ n : Nat, n = n", [part]),
+            self.Q: self.rec(self.Q, "1 = 2", []),
+            self.C: self.rec(self.C, f"{ref.format(self.P)} ∨ {ref.format(self.Q)}", [whole]),
+        }
+
+    def run_on(self, recs: dict[str, Any]) -> dict[str, Any]:
+        provenance.withhold_settled(recs.values(), recs.get)
+        return recs
+
+    def test_a_composition_proved_after_its_part_has_no_first_proof(self) -> None:
+        recs = self.run_on(self.records("2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z"))
+        self.assertIsNone(recs[self.C]["firstProof"])
+        self.assertTrue(recs[self.C]["settled"])
+        self.assertEqual(recs[self.P]["firstProof"], A1)  # atoms are never settled
+        self.assertNotIn("settled", recs[self.P])
+
+    def test_proved_first_keeps_its_badge(self) -> None:
+        recs = self.run_on(self.records("2026-11-03T00:00:00Z", "2026-11-02T00:00:00Z"))
+        self.assertEqual(recs[self.C]["firstProof"], A2)
+        self.assertNotIn("settled", recs[self.C])
+
+    def test_git_offsets_are_compared_in_utc(self) -> None:
+        # 2026-11-02T01:00+02:00 is 2026-11-01T23:00Z: before the whole's first proof.
+        recs = self.run_on(self.records("2026-11-02T01:00:00+02:00", "2026-11-02T00:00:00Z"))
+        self.assertIsNone(recs[self.C]["firstProof"])
+
+    def test_an_undated_external_proof_of_a_part_counts_as_earliest(self) -> None:
+        recs = self.run_on(self.records("", "2026-11-02T00:00:00Z", external=True))
+        self.assertIsNone(recs[self.C]["firstProof"])
+
+    def test_an_undated_contributor_proof_settles_nothing(self) -> None:
+        recs = self.run_on(self.records("", "2026-11-02T00:00:00Z"))
+        self.assertEqual(recs[self.C]["firstProof"], A2)
+
+    def test_missing_parts_settle_nothing(self) -> None:
+        recs = self.records("2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z")
+        del recs[self.P]
+        self.run_on(recs)
+        self.assertEqual(recs[self.C]["firstProof"], A2)

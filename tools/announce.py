@@ -132,13 +132,19 @@ def _badges(
     entries: list[ledger.Entry],
     info: dict[str, tuple[int, int]],
     externals: Sequence[ledger.ExternalProof] = (),
+    settled: frozenset[str] = frozenset(),
 ) -> list[str]:
     proofs = [x for x in entries if x.kind == "proof" and x.statement == en.statement]
     proofs.sort(key=lambda x: (x.merged_at, x.pr))
     mine = [x for x in externals if x.statement == en.statement]
     landed = ledger.external_landed(mine).get(en.statement)
     out: list[str] = []
-    if proofs and proofs[0].pr == en.pr and not (landed is not None and landed <= en.merged_at):
+    if (
+        proofs
+        and proofs[0].pr == en.pr
+        and en.statement not in settled
+        and not (landed is not None and landed <= en.merged_at)
+    ):
         out.append(FIRST)
         creator = next(
             (x.author for x in entries if x.kind == "statement" and x.statement == en.statement),
@@ -160,11 +166,13 @@ def merged_body(
     entries: list[ledger.Entry],
     info: dict[str, tuple[int, int]],
     externals: Sequence[ledger.ExternalProof] = (),
+    settled: frozenset[str] = frozenset(),
 ) -> str:
     """The comment once merged. `info` maps attempt hash -> (size, open goals) on main.
 
     `externals` are maintainer-added proofs from elsewhere: a proof merged after one isn't first
-    and earns no credit, and only a strictly shorter proof is shortest."""
+    and earns no credit, and only a strictly shorter proof is shortest. A proof of a `settled`
+    statement (a composition its parts already decided) isn't first and earns no credit."""
     url = statement_url(en.statement)
     if en.kind == "statement":
         text = f"📌 **Merged: new statement.** It's on [its page]({url}), open for proofs."
@@ -175,7 +183,7 @@ def merged_body(
             f"from [the statement's page]({url})."
         )
     else:
-        badges = _badges(en, entries, info, externals)
+        badges = _badges(en, entries, info, externals, settled)
         text = f"🏁 **Verified and merged.** See it on [the statement's page]({url})."
         if badges:
             text += "\n\n" + "\n".join(f"- {b}" for b in badges)
