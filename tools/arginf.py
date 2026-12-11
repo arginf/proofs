@@ -583,7 +583,33 @@ def audit_source(h: str, attempt: str) -> str:
     # Without it Lean introduces implicit lambdas through the unfolded statement (into
     # `Function.Injective`'s {a₁ a₂}, say) and instantiates a different number of them on `proof`.
     check = f"example : {ns}.statement := no_implicit_lambda% @{proof}"
-    return f"import {module}\n{check}\n#print axioms {proof}\n"
+    return (
+        f"import {module}\nimport Lean\n{check}\n"
+        f"{_declared_check(module, _attempt_ns(h, attempt))}#print axioms {proof}\n"
+    )
+
+
+def _declared_check(module: str, namespace: str) -> str:
+    """Fails unless every constant `module` declares is under `namespace` (private names by
+    their written name; Lean's own module-level auxiliaries, such as `_auxLemma`s, are named
+    after the module). The elaborated side of `safety.namespace_errors` (reserved names)."""
+    return (
+        "open Lean Elab Command in\n"
+        "run_cmd do\n"
+        "  let env ← getEnv\n"
+        f'  let mod := "{module}".toName\n'
+        f'  let ns := "{namespace}".toName\n'
+        '  let some idx := env.getModuleIdx? mod | throwError "arginf: module not loaded"\n'
+        "  let mut bad : Array Name := #[]\n"
+        "  for (n, _) in env.constants.map₁.toList do\n"
+        "    if env.getModuleIdxFor? n == some idx then\n"
+        "      let user := (privateToUserName? n).getD n\n"
+        "      unless ns.isPrefixOf user || mod.isPrefixOf n do\n"
+        "        bad := bad.push n\n"
+        "  unless bad.isEmpty do\n"
+        '    throwError "arginf: declared outside the attempt namespace: '
+        '{(bad.qsort Name.lt).toList.take 5}"\n'
+    )
 
 
 def complete_attempts(root: Path, h: str) -> list[str]:

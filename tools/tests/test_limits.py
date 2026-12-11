@@ -105,8 +105,10 @@ class DecideUsesCaps(unittest.TestCase):
 
     def test_raised_and_lowered_caps(self) -> None:
         proof = (
-            f"import {layout.statement_module(self.H)}\n\nnamespace X\n\n"
-            f"theorem proof : Theorems.«{self.H}».statement :=\n  trivial\n\nend X\n"
+            f"import {layout.statement_module(self.H)}\n\n"
+            f"namespace {layout.attempt_namespace(self.H, self.A)}\n\n"
+            f"theorem proof : Theorems.«{self.H}».statement :=\n  trivial\n\n"
+            f"end {layout.attempt_namespace(self.H, self.A)}\n"
         )
         partial = proof.replace("trivial", "by\n  sorry")
         high = limits.Caps(statements=5, checkpoints=100, proofs=100)

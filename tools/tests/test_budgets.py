@@ -98,7 +98,11 @@ class EnforcementTests(unittest.TestCase):
         self.assertTrue(any("ffffffffffffffffffff" in e for e in arginf.check_all(self.root)))
 
     def test_safety_cap_parameter(self) -> None:
-        text = "import Init\nset_option maxHeartbeats 10000000 in\ntheorem t : True := trivial\n"
+        ns = "Theorems.«0123456789abcdef0123».Attempt_0123456789abcdef0123"
+        text = (
+            f"import Init\nnamespace {ns}\nset_option maxHeartbeats 10000000 in\n"
+            f"theorem t : True := trivial\nend {ns}\n"
+        )
         self.assertTrue(safety.attempt_errors("f", text))
         self.assertEqual(safety.attempt_errors("f", text, max_heartbeats=10_000_000), [])
 

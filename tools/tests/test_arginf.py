@@ -204,7 +204,9 @@ class AttemptTests(unittest.TestCase):
         child = arginf.start_attempt(root, h, sealed.parent.name)
         self.assertIn(inner, (root / layout.attempt_path(h, child)).read_text())
 
-    def test_code_can_step_out_of_the_attempt_namespace_and_sealing_renames_it(self) -> None:
+    def test_sealing_renames_steps_out_but_the_check_refuses_them(self) -> None:
+        # Stepping out was how import carriers kept upstream names; reserved names (2026-12-11)
+        # refuse it, since support modules replace carriers. Sealing still renames the lines.
         root = repo()
         h = arginf.new_theorem(root, "True", imports=("Init",))
         a = arginf.start_attempt(root, h, None)
@@ -219,7 +221,8 @@ class AttemptTests(unittest.TestCase):
         self.assertEqual(text.count(f"end {new_ns}"), 2)
         self.assertEqual(text.count(f"namespace {new_ns}"), 2)
         self.assertNotIn(ns, text)
-        self.assertEqual(arginf.check_attempt((root / layout.attempt_path(h, new)).parent), [])
+        errs = arginf.check_attempt((root / layout.attempt_path(h, new)).parent)
+        self.assertTrue(any("own namespace" in e for e in errs), errs)
         child = arginf.start_attempt(root, h, new)
         ctext = (root / layout.attempt_path(h, child)).read_text()
         self.assertEqual(ctext.count(f"end {layout.attempt_namespace(h, child)}"), 2)
@@ -284,7 +287,7 @@ class AxiomTests(unittest.TestCase):
         # `example : S := proof` introduce implicit lambdas through the unfolded statement
         # (down to Injective's own {a₁ a₂}) while `proof` only took k and inst: a valid proof
         # was rejected. The check must accept it and still reject a proof of something else.
-        check = arginf.audit_source(H, A).splitlines()[1]
+        check = next(x for x in arginf.audit_source(H, A).splitlines() if x.startswith("example"))
         good = check.replace(f"Theorems.«{H}».statement", "S").replace(
             f"@Theorems.«{H}».Attempt_{A}.proof", "@p"
         )
@@ -300,6 +303,47 @@ class AxiomTests(unittest.TestCase):
                 f.write_text(prelude + line + "\n", encoding="utf-8")
                 run = subprocess.run(["lean", str(f)], capture_output=True, text=True, check=False)
                 self.assertEqual(run.returncode == 0, ok, run.stdout + run.stderr)
+
+
+class DeclaredNamesCheckTests(unittest.TestCase):
+    """The audit's elaborated reserved-names check (safety.namespace_errors is the lexical one)."""
+
+    def test_the_audit_runs_the_check(self) -> None:
+        src = arginf.audit_source(H, A)
+        self.assertIn("import Lean", src.splitlines()[:2])
+        self.assertIn("declared outside the attempt namespace", src)
+        self.assertLess(src.index("run_cmd"), src.index("#print axioms"))
+
+    @unittest.skipUnless(shutil.which("lean"), "needs lean on PATH (core only)")
+    def test_a_name_outside_the_namespace_fails_and_privates_pass(self) -> None:
+        ns = "Theorems.«0123».Attempt_ab"
+        body = (
+            f"namespace {ns}\nprivate theorem hid : True := trivial\n"
+            "theorem ok : True := by simp\ninstance : Inhabited Nat := ⟨0⟩\n"
+            f"end {ns}\n"
+        )
+        for extra, ok in (("", True), ("theorem Squat : True := trivial\n", False)):
+            with self.subTest(ok=ok), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                (root / "M.lean").write_text(body + extra, encoding="utf-8")
+                libdir = subprocess.run(
+                    ["lean", "--print-libdir"], capture_output=True, text=True, check=True
+                ).stdout.strip()
+                env = {
+                    "LEAN_PATH": f"{root}:{libdir}",
+                    "PATH": str(Path(shutil.which("lean") or "").parent),
+                }
+                subprocess.run(["lean", "-o", "M.olean", "M.lean"], cwd=root, env=env, check=True)
+                (root / "C.lean").write_text(
+                    "import M\nimport Lean\n" + arginf._declared_check("M", ns), encoding="utf-8"
+                )
+                run = subprocess.run(
+                    ["lean", "C.lean"], cwd=root, env=env, capture_output=True, text=True,
+                    check=False,
+                )  # fmt: skip
+                self.assertEqual(run.returncode == 0, ok, run.stdout + run.stderr)
+                if not ok:
+                    self.assertIn("Squat", run.stdout + run.stderr)
 
 
 class FastPathTests(unittest.TestCase):

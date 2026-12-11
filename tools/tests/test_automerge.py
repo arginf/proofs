@@ -7,8 +7,9 @@ from tools import arginf, automerge, layout
 H = "0123456789abcdef0123"
 A = "ba98765432100123abcd"
 COMPLETE = (
-    f"import {layout.statement_module(H)}\n\nnamespace X\n\n"
-    f"theorem proof : Theorems.«{H}».statement :=\n  trivial\n\nend X\n"
+    f"import {layout.statement_module(H)}\n\nnamespace {layout.attempt_namespace(H, A)}\n\n"
+    f"theorem proof : Theorems.«{H}».statement :=\n  trivial\n\n"
+    f"end {layout.attempt_namespace(H, A)}\n"
 )
 PARTIAL = COMPLETE.replace("trivial", "by\n  sorry")
 

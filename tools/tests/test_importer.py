@@ -287,7 +287,9 @@ class PortTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(f"set_option {name} {value}", lines[1:4])
                 self.assertLessEqual(value, safety.OPTION_CAPS[name])
-        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + self.out.code), [])
+        self.assertEqual(
+            safety.attempt_errors("x", "import Mathlib\n\n" + self.out.code, wrapped=False), []
+        )
 
     def test_open_scopes_are_closed_at_the_end(self) -> None:
         lines = self.out.code.rstrip().splitlines()
@@ -318,7 +320,9 @@ class PortTests(unittest.TestCase):
         self.assertNotIn("\n  S.mk", out.code)  # the continuation line went with it
         self.assertEqual(out.issues, ())
         self.assertEqual(len(out.rewrites), 1)
-        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + out.code), [])
+        self.assertEqual(
+            safety.attempt_errors("x", "import Mathlib\n\n" + out.code, wrapped=False), []
+        )
 
     def test_global_instance_attributes_stay_global_as_instance_declarations(self) -> None:
         src = (
@@ -333,7 +337,9 @@ class PortTests(unittest.TestCase):
         self.assertNotIn("attribute", out.code)
         self.assertIn("def after", out.code)
         self.assertEqual(out.issues, ())
-        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + out.code), [])
+        self.assertEqual(
+            safety.attempt_errors("x", "import Mathlib\n\n" + out.code, wrapped=False), []
+        )
 
     def test_attribute_commands_it_cannot_make_safe_stay_issues(self) -> None:
         for line in ("attribute [init] f", "attribute [instance 100] f", "attribute [-simp] f"):
@@ -365,7 +371,9 @@ class PortTests(unittest.TestCase):
         clean = UPSTREAM.split("attribute")[0]
         out = importer.port_module("M", clean)
         self.assertEqual(out.issues, ())
-        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + out.code), [])
+        self.assertEqual(
+            safety.attempt_errors("x", "import Mathlib\n\n" + out.code, wrapped=False), []
+        )
 
     def test_other_allowlist_refusals_are_issues_too(self) -> None:
         out = importer.port_module("M", "abbrev Foo.native : Nat := 1\n")
@@ -1265,7 +1273,11 @@ class RenameForbiddenTests(unittest.TestCase):
         self.assertEqual(texts["N"], "def k := Foo.native_\n")
         for t in texts.values():
             self.assertFalse(
-                [e for e in safety.attempt_errors("f", "import Mathlib\n" + t) if "native" in e]
+                [
+                    e
+                    for e in safety.attempt_errors("f", "import Mathlib\n" + t, wrapped=False)
+                    if "native" in e
+                ]
             )
 
     def test_declaration_keywords_and_extracted_names_count(self) -> None:
