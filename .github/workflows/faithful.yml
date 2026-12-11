@@ -1,0 +1,95 @@
+# Faithfulness: each seeded statement must be definitionally equal to the upstream theorem it
+# restates (tools/faithful.py, tools/lean/Faithful.lean). Not a required check.
+#
+# Runs by hand, and on PRs that change sources.toml or the checker. Per origin, upstream is
+# fetched at its pinned commit, built and checked inside a container with no token permissions
+# and no secrets (upstream code is untrusted, as in import.yml); only its JSON output leaves the
+# container, and faithful.py reads that strictly.
+name: faithful
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - sources.toml
+      - tools/faithful.py
+      - tools/lean/Faithful.lean
+      - tools/lean/Extract.lean
+      - .github/workflows/faithful.yml
+permissions: {}
+concurrency:
+  group: faithful-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  origins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      list: ${{ steps.o.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: o
+        run: echo "list=$(python3 -m tools.faithful origins)" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: origins
+    if: needs.origins.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        origin: ${{ fromJSON(needs.origins.outputs.list) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write the checker and its inputs before any upstream code runs
+        id: plan
+        env:
+          ORIGIN: ${{ matrix.origin }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/faithful/out"
+          python3 -m tools.faithful plan --root . --origin "$ORIGIN" --out "$RUNNER_TEMP/faithful" >> "$GITHUB_OUTPUT"
+      - name: Fetch, build and check upstream, in a container (untrusted)
+        if: steps.plan.outputs.count != '0'
+        env:
+          UPSTREAM: ${{ steps.plan.outputs.repository }}
+          COMMIT: ${{ steps.plan.outputs.commit }}
+        run: |
+          cat > "$RUNNER_TEMP/faithful/check.sh" <<'SH'
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq curl git ca-certificates > /dev/null
+          git init -q /up && cd /up
+          git fetch -q --depth=1 "https://github.com/$UPSTREAM.git" "$COMMIT" && git checkout -q FETCH_HEAD
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "fetched the wrong commit"; exit 1; }
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o /tmp/elan.tgz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  /tmp/elan.tgz" | sha256sum -c -
+          tar xzf /tmp/elan.tgz -C /tmp && /tmp/elan-init -y --default-toolchain none > /dev/null
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
+          lake exe cache get || true
+          xargs lake build < /work/targets.txt
+          lake env lean --run /work/Run.lean /work/targets.txt /work/request.jsonl > /work/out/results.jsonl
+          SH
+          docker run --rm -e UPSTREAM -e COMMIT \
+            -v "$RUNNER_TEMP/faithful:/work" \
+            ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
+            bash /work/check.sh
+      - name: Report
+        if: ${{ !cancelled() && steps.plan.outputs.count != '0' }}
+        env:
+          ORIGIN: ${{ matrix.origin }}
+        run: |
+          # The container writes results.jsonl as root; create it only if the check never ran.
+          [ -e "$RUNNER_TEMP/faithful/out/results.jsonl" ] || : > "$RUNNER_TEMP/faithful/out/results.jsonl"
+          status=0
+          python3 -m tools.faithful report --root . --origin "$ORIGIN" \
+            --results "$RUNNER_TEMP/faithful/out/results.jsonl" --summary "$RUNNER_TEMP/summary.md" > /dev/null || status=$?
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
