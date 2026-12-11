@@ -25,9 +25,13 @@ from __future__ import annotations
 
 import itertools
 import json
+import os
 import re
-from collections.abc import Mapping, Sequence
+import subprocess
+import tempfile
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal, TypeAlias
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
@@ -695,6 +699,57 @@ def promote(p: str, a: str, text: str, ex: Extract, step: Step) -> Promotion:
         c_attempt=c_att,
         files=tuple(sorted(files.items())),
     )
+
+
+# --- the Lean side ------------------------------------------------------------------------
+
+LEAN_DIR = Path(__file__).resolve().parent / "lean"
+STEPS_TIMEOUT = 1800
+_Run: TypeAlias = Callable[..., "subprocess.CompletedProcess[bytes]"]
+
+
+def steps_source(lean_dir: Path = LEAN_DIR) -> str:
+    """Spine.lean's walker, Extract.lean without its `main` (the importer's round trip, owned by
+    the import work), then Steps.lean: one program, as `faithful.checker_source` builds it."""
+    spine = (lean_dir / "Spine.lean").read_text(encoding="utf-8")
+    extract = (lean_dir / "Extract.lean").read_text(encoding="utf-8")
+    head, sep, _ = spine.partition("\ndef main")
+    body, sep2, _ = extract.partition("\nunsafe def main")
+    if not (sep and sep2):
+        raise PromoteError("extract", "Spine.lean or Extract.lean has no main to cut at")
+    steps = (lean_dir / "Steps.lean").read_text(encoding="utf-8")
+    return head.rstrip() + "\n\n" + body.rstrip() + "\n\n" + steps
+
+
+def lean_steps(
+    root: Path, h: str, a: str, lean_path: Path | None = None, run: _Run = subprocess.run
+) -> str:
+    """Run the step extractor on attempt `a` of `h` (its imports already built): JSON lines.
+
+    Through `lake env`, or with `LEAN_PATH` set to the fast path's outputs."""
+    file = layout.attempt_dir(root, h, a) / "Attempt.lean"
+    with tempfile.TemporaryDirectory() as tmp:
+        program = Path(tmp) / "Steps.lean"
+        program.write_text(steps_source(), encoding="utf-8")
+        cmd = [
+            "lean", "--run", str(program), str(file),
+            layout.attempt_module(h, a), layout.attempt_namespace(h, a),
+        ]  # fmt: skip
+        env = None
+        if lean_path is None:
+            cmd = ["lake", "env", *cmd]
+        else:
+            env = {**os.environ, "LEAN_PATH": str(lean_path)}
+        try:
+            done = run(
+                cmd, cwd=root, env=env, capture_output=True, timeout=STEPS_TIMEOUT, check=False
+            )
+        except (OSError, subprocess.TimeoutExpired) as err:
+            raise PromoteError("extract", f"could not run Lean: {err}") from err
+    if done.returncode != 0:
+        tail = done.stderr[-2000:].decode("utf-8", "replace").strip()
+        raise PromoteError("extract", f"lean exited with {done.returncode}: {tail}")
+    return done.stdout.decode("utf-8")
 
 
 # --- what the bot says ---------------------------------------------------------------------
