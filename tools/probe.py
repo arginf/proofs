@@ -69,6 +69,7 @@ class Goal:
     name: str
     target: str
     unfold: str | None = None
+    define: str | None = None  # a definition written before the examples (canary only)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +93,7 @@ def statement_goal(h: str) -> Goal:
 def probe_file(goals: Sequence[Goal], imports: Sequence[str], tactics: Sequence[str]) -> ProbeFile:
     """One `example` per goal and tactic; line ranges map Lean's messages back to them."""
     lines = [f"import {m}" for m in imports] + [""]
+    lines += [g.define for g in goals if g.define] + [""]
     ranges: list[tuple[str, str, int, int]] = []
     for g in goals:
         for t in tactics:
@@ -221,7 +223,12 @@ def check(
 
 
 def canary_errors(mathlib: bool, lean_path: Path | None, run: Runner, root: Path) -> list[str]:
-    goals = [Goal("trivial", CANARY_TRIVIAL), Goal("false", CANARY_FALSE)]
+    # The trivial goal goes through a definition and `unfold`, like a real statement.
+    define = f"def probeCanaryStatement : Prop := {CANARY_TRIVIAL}"
+    goals = [
+        Goal("trivial", "probeCanaryStatement", unfold="probeCanaryStatement", define=define),
+        Goal("false", CANARY_FALSE),
+    ]
     try:
         found = probe(root, goals, ["Init"], mathlib, lean_path, run)
     except (OSError, subprocess.TimeoutExpired, ProbeError) as err:

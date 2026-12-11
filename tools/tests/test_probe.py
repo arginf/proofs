@@ -121,11 +121,23 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(found, [])
         self.assertIn("not judged", notes[0])
 
+    def test_canary_goes_through_a_definition_and_unfold(self) -> None:
+        seen: list[str] = []
+
+        def spy(path: Path, lean_path: Path | None) -> str:
+            seen.append(path.read_text(encoding="utf-8"))
+            out: str = fake_lean({})(path, lean_path)
+            return out
+
+        probe.canary_errors(False, None, spy, self.root)
+        self.assertIn(f"def probeCanaryStatement : Prop := {probe.CANARY_TRIVIAL}", seen[0])
+        self.assertIn("  unfold probeCanaryStatement\n", seen[0])
+
     def test_canary(self) -> None:
-        good = fake_lean({"n + 0 = n": "simp"})
+        good = fake_lean({"probeCanaryStatement": "simp"})
         self.assertEqual(probe.canary_errors(False, None, good, self.root), [])
         self.assertEqual(len(probe.canary_errors(False, None, fake_lean({}), self.root)), 1)
-        liar = fake_lean({"n + 0 = n": "simp", "Nat) + 2 = 5": "rfl"})
+        liar = fake_lean({"probeCanaryStatement": "simp", "Nat) + 2 = 5": "rfl"})
         self.assertTrue(
             any("false goal" in e for e in probe.canary_errors(False, None, liar, self.root))
         )
