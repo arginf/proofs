@@ -1,0 +1,59 @@
+import Lean.Elab.Tactic.Omega
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+import Mathlib.Algebra.Algebra.Tower
+import Mathlib.Algebra.Module.PID
+import Mathlib.Algebra.Module.Projective
+import Mathlib.Algebra.Polynomial.Module.AEval
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Data.Fin.Rev
+import Mathlib.Data.Nat.Find
+import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.LinearAlgebra.Alternating.Basic
+import Mathlib.LinearAlgebra.Alternating.Curry
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.LinearAlgebra.Center
+import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dual.Basis
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.LinearAlgebra.Prod
+import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.Ideal.Colon
+import Mathlib.RingTheory.Ideal.Cotangent
+import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.RingTheory.Ideal.Operations
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.KrullDimension.Basic
+import Mathlib.RingTheory.Nilpotent.Basic
+import Mathlib.RingTheory.Noetherian.Nilpotent
+import Mathlib.RingTheory.PowerBasis
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
+import Mathlib.Tactic.Ring
+
+namespace Theorems.«1efca0a0fc8b1853ff44»
+
+def statement : Prop :=
+  ∀ {K M : Type} [inst : Field K] [inst_1 : AddCommGroup M] [inst_2 : Module K M] [FiniteDimensional K M] (f : Module.End K M), Module.finrank K ↥(LinearMap.dualMap f).ker = Module.finrank K ↥(LinearMap.ker f)
+
+end Theorems.«1efca0a0fc8b1853ff44»
