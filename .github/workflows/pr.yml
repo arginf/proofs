@@ -121,7 +121,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       # Term fingerprints recorded by main and full-check.yml (public data, read anonymously).
       - name: Recorded fingerprints
-        if: env.NEW != ''
+        if: env.NEW != '' || env.ATTEMPT != ''
         run: |
           # The data branch's cache/audit/ shards; until that branch exists, the index branch's file.
           rm -rf .audit-src && mkdir -p .audit-src
@@ -166,6 +166,16 @@ jobs:
             # curation.toml equivalent_ok excepted). Exit 3: a candidate needs Mathlib.
             set +e
             python3 -m tools.equivalence check --fast $NEW
+            code=$?
+            set -e
+            if [ $code -eq 3 ]; then echo "full=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ $code -ne 0 ]; then exit $code; fi
+          fi
+          # A proof doesn't prove a proved catalog statement again (tools/reuse.py). Exit 3: the
+          # catalog's missing fingerprints need Mathlib.
+          if [ -n "$ATTEMPT" ] && ! grep -qw sorry "$(python3 tools/arginf.py path "$HASH" "$ATTEMPT")/Attempt.lean"; then
+            set +e
+            python3 -m tools.reuse check --fast --cache "$RUNNER_TEMP/audit-cache.json" "$HASH" "$ATTEMPT"
             code=$?
             set -e
             if [ $code -eq 3 ]; then echo "full=true" >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -222,6 +232,18 @@ jobs:
           # Every complete attempt is a proof and is audited; partial ones (sorry) merge as checkpoints.
           python3 tools/arginf.py audit $S
           echo "checks passed"
+      # A contributor's proof doesn't prove a proved catalog statement again, as a lemma or a
+      # closed `have` (tools/reuse.py; exact, by term fingerprint). Full builds with nothing new
+      # read the sample's proofs instead (the canary), so a bump that breaks the script fails here.
+      - name: Proof reuses the catalog
+        if: steps.what.outputs.any == 'true'
+        env:
+          S: ${{ steps.what.outputs.statements }}
+        run: |
+          if [ -n "$HASH" ] && [ -n "$ATTEMPT" ] && ! grep -qw sorry "$(python3 tools/arginf.py path "$HASH" "$ATTEMPT")/Attempt.lean"; then
+            python3 -m tools.reuse check --cache "$RUNNER_TEMP/audit-cache.json" "$HASH" "$ATTEMPT"
+          elif [ "$FULL" == "true" ]; then python3 -m tools.reuse canary $S
+          else echo "no contributor proof to check"; fi
       # New statements: no other statement in the tree elaborates to the same term. Catalog
       # statements with no recorded fingerprint (just merged, or queued in this group) are built
       # and fingerprinted here. Full builds with nothing new run the fingerprint canary instead.

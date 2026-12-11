@@ -9,6 +9,8 @@ User stories:
 - Variable names never matter: `∀ n, Nat.Prime n` and `∀ p, p.Prime` use the same things.
 """
 
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -151,3 +153,20 @@ class CommandTests(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(arginf.main(["similar", "f" * 20]), 1)
+
+
+class ScriptTests(unittest.TestCase):
+    """`python3 tools/arginf.py ...` (how CONTRIBUTING and AGENTS run it) puts tools/ on the path,
+    not the repo root; modules loaded later import `tools.x`, so that must still resolve."""
+
+    def test_similar_runs_as_a_script_on_a_draft_file(self) -> None:
+        repo = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "Draft.lean"
+            draft.write_text("def statement : Prop := ∀ p : Nat, Nat.Prime p → 2 ≤ p\n")
+            done = subprocess.run(
+                [sys.executable, "-I", "tools/arginf.py", "similar", str(draft)],
+                cwd=repo, capture_output=True, text=True, check=False,
+            )  # fmt: skip
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        self.assertIn(str(draft), done.stdout)

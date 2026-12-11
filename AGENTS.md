@@ -8,7 +8,7 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 2. `A=$(python3 tools/arginf.py attempt "$H")`, then edit the file `python3 tools/arginf.py path "$H" "$A"` prints.
 3. `A=$(python3 tools/arginf.py seal "$D")` after every edit (the attempt's name is its hash).
 4. Branch `"$H/$A"`, one folder and one attempt per PR (or a bundle: a root statement and the new statements it imports, up to 50, on branch `"<root>/…"`). Commit with `git commit -s` (sign-off is required).
-5. `python3 tools/arginf.py check`, then `python3 tools/arginf.py presubmit` if you have Lean. Presubmit compiles, kernel-checks, audits and lints, in CI's order.
+5. `python3 tools/arginf.py check`, then `python3 tools/arginf.py presubmit` if you have Lean. Presubmit compiles, kernel-checks, audits, checks reuse and lints, in CI's order.
 
 ## Adding statements
 
@@ -73,6 +73,8 @@ This fails four ways: `h` is unused, `exact` runs while two goals are open (`lin
 ## Big proofs
 
 Big and novel proofs are welcome. Each declaration gets up to 4,000,000 heartbeats with `set_option maxHeartbeats 4000000 in`, and the whole `lean` check has 60 minutes. Split a long proof into lemmas: each gets its own budget, and checkpoints let you merge progress along the way. Lemmas you want to reuse across statements can be their own statements, imported by their proofs.
+
+Don't prove again what the catalog has proved: CI fails a proof whose lemma or closed `have` is a proved catalog statement (rule 13), and names the `…Attempt` module to import and the `…proof` to use. `python3 tools/arginf.py refactor <hash> <attempt>` shows them before you push.
 
 ## When CI fails
 

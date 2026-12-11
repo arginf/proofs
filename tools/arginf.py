@@ -30,6 +30,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+if __name__ == "__main__" and not __package__:
+    # `python3 tools/arginf.py` puts tools/ on the path, not the repo root, so modules loaded
+    # later (similar, probe, equivalence, reuse, ...) couldn't import `tools.x`. Add the root.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
     from tools import compose, layout, limits, proof_lint, repairs, safety, similar, sources
 except ImportError:  # pragma: no cover
@@ -964,6 +969,7 @@ def lint_canary(root: Path, hashes: list[str]) -> list[str]:
 FastCheck = Callable[[Path, str, str | None], list[str] | None]
 # (root, statement, compiled by the fast path?) -> errors; tools/fingerprint.py.
 DupeCheck = Callable[[Path, str, bool], list[str]]
+ReuseCheck = Callable[[Path, str, str, bool], list[str]]
 FullCheck = Callable[[Path, str], list[str]]
 LintCheck = Callable[[Path, str, str | None], list[str]]
 
@@ -977,11 +983,13 @@ def presubmit(
     full: FullCheck,
     lint: LintCheck,
     dupes: DupeCheck | None = None,
+    reuse: ReuseCheck | None = None,
 ) -> list[str]:
     """Run CI's checks in CI's order, stopping before any Lean compiles if a cheap check fails.
 
     After the compile, kernel re-check and audit pass, a new statement is compared with the
-    others for the same elaborated term (`dupes`), then the PR's own files (its attempt,
+    others for the same elaborated term (`dupes`), a proof is checked for proving a proved
+    catalog statement again (`reuse`, complete attempts only), then the PR's own files (its attempt,
     checkpoint or not, else its statement, or each statement of a bundle) are linted, as in
     pr.yml."""
     toolchain = (root / "lean-toolchain").read_text(encoding="utf-8")
@@ -1010,6 +1018,8 @@ def presubmit(
     if not errors and dupes is not None:
         for s in added:
             errors += dupes(root, s, result is not None)
+    if not errors and reuse is not None and attempt is not None:
+        errors += reuse(root, h, attempt, result is not None)
     if errors:
         return errors
     if lint_attempt is not None or not added:
@@ -1086,6 +1096,57 @@ def _presubmit_duplicates(root: Path, h: str, fast: bool) -> list[str]:
     return errors + found + same.found
 
 
+def _presubmit_reuse(root: Path, h: str, attempt: str, fast: bool) -> list[str]:
+    """`presubmit`'s preview of the reuse check: against the statements in your checkout, with
+    their fingerprints computed here (CI reads recorded ones)."""
+    from tools import fingerprint, reuse  # the script puts the repo root on the path
+
+    lean_path = root / ".lake" / "fast" if fast else None
+    catalog = [d.name for d in layout.statement_dirs(root) if HASH_RE.match(d.name)]
+    out = reuse.check(
+        [(h, attempt)],
+        catalog,
+        {},
+        fingerprint.lean_fingerprinter(root, lean_path=lean_path),
+        None if fast else fingerprint.lake_builder(root),
+        reuse.lean_claims(root, lean_path=lean_path),
+        reuse.proofs(root),
+    )
+    if out.unavailable:
+        print(
+            "note: reuse check skipped: comparing needs the full build (CI runs it)",
+            file=sys.stderr,
+        )
+        return []
+    for n in out.notes:
+        print(f"note: {n}", file=sys.stderr)
+    return out.errors
+
+
+def refactor(
+    root: Path, h: str, attempt: str, fast: FastCheck, full: FullCheck, reuse: ReuseCheck
+) -> int:
+    """`arginf.py refactor`: build the attempt (fast path, else `lake build`), then list each
+    claim in it that the catalog has already proved, with the import and proof to use instead.
+    The reuse check in CI fails on exactly these; here they are only suggestions (exit 0)."""
+    if not (layout.attempt_dir(root, h, attempt) / "Attempt.lean").is_file():
+        print(f"error: no attempt {attempt[:40]!r} on statement {h}", file=sys.stderr)
+        return 1
+    result = fast(root, h, attempt)
+    errors = full(root, h) if result is None else result
+    if errors:
+        for e in errors:
+            print(f"error: {e}", file=sys.stderr)
+        print("fix the build first: refactor reads the compiled attempt", file=sys.stderr)
+        return 1
+    found = reuse(root, h, attempt, result is not None)
+    for f in found:
+        print(f"reuse: {f}")
+    if not found:
+        print(f"nothing to reuse: attempt {attempt} proves no proved catalog statement again")
+    return 0
+
+
 def default_base(remotes: list[str]) -> str:
     """After `gh repo fork --clone`, origin is your fork and upstream is arginf/proofs."""
     return "upstream/main" if "upstream" in remotes else "origin/main"
@@ -1116,6 +1177,11 @@ def main(argv: list[str] | None = None) -> int:
     p_similar.add_argument(
         "--notice", action="store_true", help="CI: one ::notice:: line per new statement"
     )
+    p_refactor = sub.add_parser(
+        "refactor", help="build an attempt and show proved catalog statements it can import"
+    )
+    p_refactor.add_argument("hash")
+    p_refactor.add_argument("attempt")
     p_check = sub.add_parser("check", help="run the PR scope and folder checks locally")
     p_check.add_argument("--base", default=None, help="default: upstream/main if present")
     p_check.add_argument("--branch", default=None)
@@ -1166,6 +1232,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"next: git switch -c {h}/statement && git add {folder}", file=sys.stderr)
         elif args.cmd == "similar":
             return _similar(root, args.targets, args.notice)
+        elif args.cmd == "refactor":
+            if not HASH_RE.match(args.hash):
+                print(f"error: {args.hash[:40]!r} is not a statement hash", file=sys.stderr)
+                return 1
+            return refactor(root, args.hash, args.attempt, fast_check, full_check, _presubmit_reuse)
         elif args.cmd == "check":
             branch = args.branch or _git("rev-parse", "--abbrev-ref", "HEAD").strip()
             base = args.base or default_base(_git("remote").split())
@@ -1191,6 +1262,7 @@ def main(argv: list[str] | None = None) -> int:
                 full_check,
                 lint_submission,
                 _presubmit_duplicates,
+                _presubmit_reuse,
             )
             for e in errors:
                 print(f"error: {e}", file=sys.stderr)
