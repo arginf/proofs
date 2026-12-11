@@ -108,10 +108,10 @@ class PlanTests(unittest.TestCase):
         self.assertIn("canary", " ".join(plan.reasons))
 
     def test_a_fingerprint_change_builds_the_sample_so_it_runs_against_mathlib(self) -> None:
-        for f in ("tools/fingerprint.py", "tools/lean/Fingerprint.lean"):
+        for f in ("tools/fingerprint.py", "tools/lean/Fingerprint.lean", "tools/equivalence.py"):
             plan = incremental.plan([f])
             self.assertTrue(plan.full, f)
-            self.assertIn("probe canaries", " ".join(plan.reasons))
+            self.assertIn("equivalence canaries", " ".join(plan.reasons))
 
     def test_checking_tools_trigger_a_full_lexical_check_only(self) -> None:
         for f in ("tools/safety.py", "tools/arginf.py", "tools/layout.py"):

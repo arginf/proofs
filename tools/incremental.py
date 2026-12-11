@@ -54,7 +54,7 @@ LEXICAL_TRIGGERS = frozenset(
 )
 # The proof linter's names must match the pinned Lean and Mathlib, and the term fingerprint must
 # work on real Mathlib terms, and so must the atomic-or-composed classifier: build the sample so
-# the lean job's canaries (tools/proof_lint.py, tools/fingerprint.py, tools/spine.py) run
+# the lean job's canaries (proof_lint, fingerprint, spine, probe and equivalence in tools/) run
 # against real Mathlib.
 CANARY_TRIGGERS = frozenset(
     {
@@ -64,6 +64,7 @@ CANARY_TRIGGERS = frozenset(
         "tools/spine.py",
         "tools/lean/Spine.lean",
         "tools/probe.py",
+        "tools/equivalence.py",
     }
 )
 CACHE_VERSION = 1
@@ -104,7 +105,7 @@ def plan(changed: Iterable[str]) -> Plan:
             full = True
             reasons.append(
                 f"{raw} changed: build the sample, run the lint canary and the fingerprint, "
-                "spine and probe canaries"
+                "spine, probe and equivalence canaries"
             )
         elif raw in LEXICAL_TRIGGERS:
             lexical = True

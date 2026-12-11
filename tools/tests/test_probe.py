@@ -57,6 +57,28 @@ class ProbeFileTests(unittest.TestCase):
         self.assertIn(f"set_option maxHeartbeats {probe.HEARTBEATS} in", pf.text)
 
 
+class LineRangeTests(unittest.TestCase):
+    """Lean reports by line: each range must cover its own example, even after a multi-line
+    definition (the equivalence canary defines two Props)."""
+
+    def test_ranges_point_at_their_examples_after_multi_line_definitions(self) -> None:
+        goals = [
+            probe.Goal(
+                "a", "A ↔ B", unfold="A B", define="def A : Prop := True\ndef B : Prop := 1 = 1"
+            ),
+            probe.Goal("c", "True"),
+        ]
+        pf = probe.probe_file(goals, ["Init", "Aesop"], ("simp", "rfl"))
+        lines = pf.text.split("\n")
+        for name, tactic, first, last in pf.ranges:
+            block = lines[first - 1 : last]
+            if name == probe.SENTINEL:
+                self.assertEqual(block, [f"example : {probe.CANARY_FALSE} := by", "  decide"])
+            else:
+                self.assertEqual(block[0], f"set_option maxHeartbeats {probe.HEARTBEATS} in")
+                self.assertEqual(block[-1], f"  {tactic}")
+
+
 class ParseTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(tempfile.mkdtemp())

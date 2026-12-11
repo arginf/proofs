@@ -1,6 +1,8 @@
 """Tests for the arginf contributor tool (stdlib only: `python3 -m unittest`)."""
 
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -271,8 +273,33 @@ class AxiomTests(unittest.TestCase):
         src = arginf.audit_source(H, A)
         self.assertIn(f"import {layout.attempt_module(H, A)}", src)
         self.assertIn(
-            f"example : Theorems.«{H}».statement := Theorems.«{H}».Attempt_{A}.proof", src
+            f"example : Theorems.«{H}».statement := "
+            f"no_implicit_lambda% @Theorems.«{H}».Attempt_{A}.proof",
+            src,
         )
+
+    @unittest.skipUnless(shutil.which("lean"), "needs lean on PATH (core only)")
+    def test_audit_check_survives_implicit_binders(self) -> None:
+        # Lin batch 1, DivisorG3.xReg: a statement `∀ {k} [inst], Function.Injective f` made
+        # `example : S := proof` introduce implicit lambdas through the unfolded statement
+        # (down to Injective's own {a₁ a₂}) while `proof` only took k and inst: a valid proof
+        # was rejected. The check must accept it and still reject a proof of something else.
+        check = arginf.audit_source(H, A).splitlines()[1]
+        good = check.replace(f"Theorems.«{H}».statement", "S").replace(
+            f"@Theorems.«{H}».Attempt_{A}.proof", "@p"
+        )
+        prelude = (
+            "def injI (f : Nat → Nat) : Prop := ∀ {a b}, f a = f b → a = b\n"
+            "def S : Prop := ∀ {k : Type} [Inhabited k], injI (fun x => x)\n"
+            "theorem p : S := by\n  intro _ _ _ _ h\n  exact h\n"
+            "theorem q : 1 = 1 := rfl\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            for name, line, ok in (("good", good, True), ("bad", good.replace("@p", "@q"), False)):
+                f = Path(d) / f"{name}.lean"
+                f.write_text(prelude + line + "\n", encoding="utf-8")
+                run = subprocess.run(["lean", str(f)], capture_output=True, text=True, check=False)
+                self.assertEqual(run.returncode == 0, ok, run.stdout + run.stderr)
 
 
 class FastPathTests(unittest.TestCase):
