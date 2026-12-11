@@ -647,3 +647,70 @@ class OriginVersionTests(unittest.TestCase):
             with self.subTest(key=key):
                 errors = self.load(extra)[1]
                 self.assertTrue(any(f"{key} must be" in e for e in errors), errors)
+
+
+def revoked(a: str, h: str, **over: str) -> str:
+    fields = {
+        "statement": f'"{h}"',
+        "reason": '"Copied from an earlier source."',
+        "date": '"2026-12-11"',
+    }
+    fields.update(over)
+    body = "".join(f"{k} = {v}\n" for k, v in fields.items() if v != "")
+    return f'\n[revoked."{a}"]\n{body}'
+
+
+class RevokedTests(unittest.TestCase):
+    """A maintainer revokes a 💡 (copied work, spam) with a reason the site shows in its place."""
+
+    def setUp(self) -> None:
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.a = prove(self.repo.root, self.repo.h1)
+
+    def errors(self, text: str) -> list[str]:
+        self.repo.write(text)
+        return self.repo.load()[1]
+
+    def assertError(self, text: str, fragment: str) -> None:
+        errors = self.errors(text)
+        self.assertTrue(any(fragment in e for e in errors), f"{fragment!r} not in {errors}")
+
+    def test_a_valid_entry_parses(self) -> None:
+        self.repo.write(revoked(self.a, self.repo.h1))
+        got, errors = self.repo.load()
+        self.assertEqual(errors, [])
+        r = got.revoked[self.a]
+        self.assertIsInstance(r, sources.Revoked)
+        self.assertEqual(
+            (r.statement, r.reason, r.date),
+            (self.repo.h1, "Copied from an earlier source.", "2026-12-11"),
+        )
+        self.assertEqual(
+            r.record(), {"reason": "Copied from an earlier source.", "date": "2026-12-11"}
+        )
+
+    def test_the_index_marks_the_revoked_attempt_only(self) -> None:
+        other = prove(self.repo.root, self.repo.h1, "intro n\n  exact Nat.add_zero n")
+        self.repo.write(revoked(self.a, self.repo.h1))
+        t = {t["hash"]: t for t in arginf.build_index(self.repo.root)["theorems"]}[self.repo.h1]
+        by = {a["hash"]: a for a in t["attempts"]}
+        self.assertIsNone(by[other]["revoked"])
+        self.assertEqual(by[self.a]["revoked"]["reason"], "Copied from an earlier source.")
+        self.assertIn(self.a, t["proofs"])  # still a proof: only the badge goes
+
+    def test_bad_entries(self) -> None:
+        h = self.repo.h1
+        self.assertError(revoked("zz", h), "not an attempt hash")
+        self.assertError(revoked(self.a, h, reason=""), "missing key 'reason'")
+        self.assertError(revoked(self.a, h, reason='"   "'), "reason must not be empty")
+        self.assertError(revoked(self.a, h, reason='"a\\u202eb"'), "reason must not contain")
+        self.assertError(revoked(self.a, h, date='"2026-13-01"'), "date")
+        self.assertError(revoked(self.a, h, date=""), "missing key 'date'")
+        self.assertError(revoked(self.a, h, extra='"x"'), "unknown key 'extra'")
+        self.assertError(revoked(self.a, "f" * 20), "no attempt")
+        self.assertError("[revoked]\nx = 1\n", "not an attempt hash")
+
+    def test_an_external_proof_is_never_revoked(self) -> None:
+        text = ORIGIN + entry(self.repo.h1) + SOLVED_LINE + external(self.a, self.repo.h1)
+        self.assertError(text + revoked(self.a, self.repo.h1), "external")

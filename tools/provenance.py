@@ -96,7 +96,9 @@ def embed(index: dict[str, Any], prov: dict[str, dict[str, Any]]) -> dict[str, A
         ext_at = min((p.get("mergedAt") or "" for p in externals), default=None)
         ext_size = min((p["size"] for p in externals), default=None)
         dated = [p for p in proofs if p.get("mergedAt")]
-        first = min(dated, key=lambda p: p["mergedAt"]) if dated else None
+        # A revoked proof (sources.toml `revoked`) can't be first: the next earliest one is.
+        eligible = [p for p in dated if not p.get("revoked")]
+        first = min(eligible, key=lambda p: p["mergedAt"]) if eligible else None
         if first is not None and ext_at is not None and ext_at <= first["mergedAt"]:
             first = None
         t["firstProof"] = first["hash"] if first else None

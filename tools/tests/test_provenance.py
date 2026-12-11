@@ -211,3 +211,32 @@ class SettledFirstProofTests(unittest.TestCase):
         del recs[self.P]
         self.run_on(recs)
         self.assertEqual(recs[self.C]["firstProof"], A2)
+
+
+class RevokedFirstProofTests(unittest.TestCase):
+    """A revoked proof (sources.toml `revoked`) loses its 💡: the next earliest proof is first."""
+
+    PROV: ClassVar[dict[str, dict[str, Any]]] = {
+        A1: stamp("02", "alice"),
+        A2: stamp("03", "bob", 5),
+    }
+
+    def run_with(self, revoked: set[str]) -> dict[str, Any]:
+        idx: dict[str, Any] = dict(index())
+        for t in idx["theorems"]:
+            for a in t["attempts"]:
+                a["revoked"] = (
+                    {"reason": "Copied.", "date": "2026-12-11"} if a["hash"] in revoked else None
+                )
+        out: dict[str, Any] = provenance.embed(idx, dict(self.PROV))["theorems"][0]
+        return out
+
+    def test_the_next_earliest_proof_is_first(self) -> None:
+        self.assertEqual(self.run_with(set())["firstProof"], A1)
+        self.assertEqual(self.run_with({A1})["firstProof"], A2)
+        self.assertIsNone(self.run_with({A1, A2})["firstProof"])
+
+    def test_only_the_first_proof_badge_is_affected(self) -> None:
+        t = self.run_with({A2})
+        self.assertEqual(t["shortestProof"], A2)
+        self.assertEqual(t["topProof"], A2)

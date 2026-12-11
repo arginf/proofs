@@ -289,3 +289,38 @@ class NoteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BundlePresubmitTests(unittest.TestCase):
+    """A bundle: the root's build covers its parts; every new statement is compared and linted."""
+
+    def test_every_statement_of_a_bundle_is_compared_and_linted(self) -> None:
+        root = repo()
+        (root / "lean-toolchain").write_text(PINNED)
+        p = arginf.new_theorem(root, "∀ n : Nat, n + 0 = n", imports=("Init",))
+        q = arginf.new_theorem(root, "∀ n : Nat, 0 + n = n", imports=("Init",))
+        r = arginf.compose_statement(root, f"{p} -> {q}")
+        changed = [layout.statement_path(x) for x in (p, q, r)]
+        rec = Recorder()
+        errors = arginf.presubmit(
+            root, changed, f"{r}/bundle", LEAN_OK, rec.fast, rec.full, rec.lint, rec.dupes
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(rec.calls[0], ("fast", r, None))
+        for x in (p, q, r):
+            self.assertIn(("dupes", x, "fast"), rec.calls)
+            self.assertIn(("lint", x, None), rec.calls)
+
+    def test_a_failing_part_stops_the_run_with_its_errors(self) -> None:
+        root = repo()
+        (root / "lean-toolchain").write_text(PINNED)
+        p = arginf.new_theorem(root, "∀ n : Nat, n + 0 = n", imports=("Init",))
+        q = arginf.new_theorem(root, "∀ n : Nat, 0 + n = n", imports=("Init",))
+        r = arginf.compose_statement(root, f"{p} -> {q}")
+        changed = [layout.statement_path(x) for x in (p, q, r)]
+        rec = Recorder(dupe_errors=("same as another",))
+        errors = arginf.presubmit(
+            root, changed, f"{r}/bundle", LEAN_OK, rec.fast, rec.full, rec.lint, rec.dupes
+        )
+        self.assertEqual(set(errors), {"same as another"})  # reported for every statement
+        self.assertNotIn("lint", [c[0] for c in rec.calls])

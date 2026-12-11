@@ -246,19 +246,21 @@ def earned(
     login: str,
     externals: Iterable[ExternalProof] = (),
     settled: frozenset[str] = frozenset(),
+    revoked: frozenset[str] = frozenset(),
 ) -> int:
     """Statements added by someone else where `login`'s proof merged first.
 
     Proving your own statement, or one that is already proved, earns nothing. A statement with an
     external proof is already proved from when that proof landed; credit earned before stays.
-    `settled` (from `settled_statements`) earn nothing either."""
+    `settled` (from `settled_statements`) earn nothing either. A `revoked` proof (attempt hashes
+    from sources.toml) is skipped, so the next earliest proof of that statement is first."""
     creator: dict[str, str] = {}
     first: dict[str, Entry] = {}
     for en in sorted(entries, key=lambda x: (x.merged_at, x.pr)):
         if en.kind == "statement":
             for h in en.statements():
                 creator.setdefault(h, en.author)
-        elif en.kind == "proof":
+        elif en.kind == "proof" and en.attempt not in revoked:
             first.setdefault(en.statement, en)
     landed = external_landed(externals)
     me = login.lower()
@@ -270,6 +272,55 @@ def earned(
         and h not in settled
         and not (h in landed and landed[h] <= en.merged_at)
     )
+
+
+COLLUSION_MIN = 5  # first proofs of one other account's statements before a pair is flagged
+COLLUSION_SHARE = 0.75  # ...and at least this share of the prover's first proofs of others'
+
+
+@dataclass(frozen=True, slots=True)
+class CollusionFlag:
+    """`prover`'s first proofs are mostly of statements `author` added: a maintainer looks."""
+
+    prover: str
+    author: str
+    count: int  # first proofs by `prover` of `author`'s statements
+    total: int  # first proofs by `prover` of anyone else's statements
+
+    def describe(self) -> str:
+        return (
+            f"@{self.prover} proved first {self.count} of their {self.total} proofs of others' "
+            f"statements on statements @{self.author} added: check for sock-puppet accounts "
+            "(CODE_OF_CONDUCT.md; revoke in sources.toml, ban in moderation)"
+        )
+
+
+def collusion(
+    entries: list[Entry], min_count: int = COLLUSION_MIN, share: float = COLLUSION_SHARE
+) -> list[CollusionFlag]:
+    """Pairs of accounts where one mostly proves the other's statements. Only a signal: honest
+    collaborators look the same, so a maintainer decides (never automatic)."""
+    creator: dict[str, str] = {}
+    first: dict[str, Entry] = {}
+    for en in sorted(entries, key=lambda x: (x.merged_at, x.pr)):
+        if en.kind == "statement":
+            for h in en.statements():
+                creator.setdefault(h, en.author)
+        elif en.kind == "proof":
+            first.setdefault(en.statement, en)
+    pairs: dict[tuple[str, str], int] = {}
+    totals: dict[str, int] = {}
+    for h, en in first.items():
+        who = creator.get(h)
+        if who is None or who == en.author:
+            continue
+        pairs[(en.author, who)] = pairs.get((en.author, who), 0) + 1
+        totals[en.author] = totals.get(en.author, 0) + 1
+    return [
+        CollusionFlag(prover, author, n, totals[prover])
+        for (prover, author), n in sorted(pairs.items())
+        if n >= min_count and n >= share * totals[prover]
+    ]
 
 
 def external_proofs(root: Path, added: Callable[[str, str], str | None]) -> list[ExternalProof]:
@@ -286,6 +337,13 @@ def external_proofs(root: Path, added: Callable[[str, str], str | None]) -> list
             ExternalProof(x.statement, a, utc(added(x.statement, a) or ""), int(info["size"]))
         )
     return out
+
+
+def revoked_attempts(root: Path) -> frozenset[str]:
+    """Attempts whose 💡 and credit a maintainer revoked (sources.toml `revoked`, valid only)."""
+    from tools import sources
+
+    return frozenset(sources.load(root)[0].revoked)
 
 
 def git_added(root: Path) -> Callable[[str, str], str | None]:
@@ -477,6 +535,8 @@ def main(argv: list[str] | None = None) -> int:
     entries = merge(previous, legacy, fresh)
     args.out.write_text(dumps(entries) + "\n", encoding="utf-8")
     print(f"ledger: {len(entries)} entries ({len(fresh)} fetched since {since})")
+    for flag in collusion(entries):
+        print(f"::warning::{flag.describe()}")
     if args.announce:
         _announce(Path.cwd(), repo, token, previous, entries)
     return 0

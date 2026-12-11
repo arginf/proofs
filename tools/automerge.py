@@ -476,7 +476,9 @@ def main(argv: list[str] | None = None) -> int:
     # Compositions their parts already decided when first proved earn no credit.
     settled = ledger.settled_statements(entries, externals, arginf.composed_formulas(root))
     caps = limits.caps_for(
-        limits.load(root), login, ledger.earned(entries, login, externals, settled)
+        limits.load(root),
+        login,
+        ledger.earned(entries, login, externals, settled, ledger.revoked_attempts(root)),
     )
     print(f"caps for @{login}: {caps}")
     d = decide(
