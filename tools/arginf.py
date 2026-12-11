@@ -31,8 +31,19 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import compose, layout, limits, proof_lint, repairs, safety, similar, sources
+    from tools import (
+        budgets,
+        compose,
+        layout,
+        limits,
+        proof_lint,
+        repairs,
+        safety,
+        similar,
+        sources,
+    )
 except ImportError:  # pragma: no cover
+    import budgets  # type: ignore[no-redef, import-not-found]
     import compose  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
     import limits  # type: ignore[no-redef, import-not-found]
@@ -498,7 +509,10 @@ def check_attempt(folder: Path) -> list[str]:
         return errors + [f"{folder}: missing Attempt.lean"]
     text = f.read_text(encoding="utf-8")
     errors += prose_errors(f, text)
-    errors += safety.attempt_errors(f, text)
+    h = layout.statement_of_attempt_dir(folder)
+    # root/Theorems/<ab>/<hash>/attempts/<cd>/<attempt>
+    root = folder.parents[5] if len(folder.parents) > 5 else Path(".")
+    errors += safety.attempt_errors(f, text, budgets.cap(budgets.load(root)[0], h))
     extra = [ln for ln in text.splitlines() if ln.startswith("import ") and "Statement" not in ln]
     code = "\n".join(extra + ["", _attempt_code(text)]).strip()
     if attempt_hash(code, parent) != folder.name:
@@ -834,7 +848,7 @@ def external_errors(root: Path, srcs: sources.Sources) -> list[str]:
 
 def _sources_errors(root: Path) -> list[str]:
     srcs, errors = sources.load(root)
-    return errors + external_errors(root, srcs) + repairs.load(root)[1]
+    return errors + external_errors(root, srcs) + repairs.load(root)[1] + budgets.errors(root)
 
 
 def check_all(root: Path) -> list[str]:
@@ -1099,6 +1113,25 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
+def _port(root: Path, file: Path, h: str, decl: str, parent: str | None) -> int:
+    try:  # lazily: port imports the importer, which imports this module
+        from tools import port
+    except ImportError:  # pragma: no cover
+        import port  # type: ignore[no-redef, import-not-found]
+    r = port.port_file(root, h, file.read_text(encoding="utf-8"), decl, parent)
+    print(r.attempt)
+    for n in r.notes:
+        print(f"note: {n}", file=sys.stderr)
+    for e in r.errors:
+        print(f"error: {e}", file=sys.stderr)
+    path = layout.attempt_path(h, r.attempt)
+    if r.errors:
+        print(f"next: fix {path}, `arginf.py seal` it, then `arginf.py presubmit`", file=sys.stderr)
+        return 1
+    print(f"next: git switch -c {h}/{r.attempt}, then `arginf.py presubmit`", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="arginf")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -1133,6 +1166,13 @@ def main(argv: list[str] | None = None) -> int:
     p_att = sub.add_parser("attempt", help="start a new attempt, optionally continuing another")
     p_att.add_argument("theorem")
     p_att.add_argument("--from", dest="parent", default=None, help="attempt hash to continue")
+    p_port = sub.add_parser(
+        "port", help="turn a Lean file that compiles for you into an attempt on a statement"
+    )
+    p_port.add_argument("file", type=Path, help="your .lean file")
+    p_port.add_argument("theorem", help="the statement hash it proves")
+    p_port.add_argument("--decl", required=True, help="the declaration that proves it")
+    p_port.add_argument("--from", dest="parent", default=None, help="attempt hash to continue")
     p_seal = sub.add_parser("seal", help="re-hash an edited attempt folder")
     p_seal.add_argument("folder", type=Path)
     p_fast = sub.add_parser("fast", help="compile + audit a core-only folder without Mathlib")
@@ -1209,6 +1249,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"next: edit {layout.attempt_path(args.theorem, a)}, then `arginf.py seal` it",
                 file=sys.stderr,
             )
+        elif args.cmd == "port":
+            return _port(root, args.file, args.theorem, args.decl, args.parent)
         elif args.cmd == "seal":
             print(seal_attempt(args.folder))
         elif args.cmd == "fast":

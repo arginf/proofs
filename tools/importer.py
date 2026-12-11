@@ -909,9 +909,11 @@ def _issues(module: str, lines: list[str]) -> list[str]:
     return out
 
 
-def port_module(module: str, text: str) -> Ported:
+def port_module(module: str, text: str, budget: Mapping[str, int] = IMPORT_HEARTBEATS) -> Ported:
     """Upstream module text as attempt code: no comments, imports, module-system markers or
-    `#` commands; options only within our caps; every scope it opens closed at the end."""
+    `#` commands; options only within our caps; every scope it opens closed at the end.
+
+    `budget`: section-wide options set first (imports raise heartbeats; `port` sets none)."""
     code = safety.strip_comments(text)
     lines = [_port_line(ln) for ln in code.splitlines() if not _SKIP_LINE_RE.match(ln)]
     stack: list[str | None] = []  # namespace names, None for an anonymous section
@@ -924,8 +926,8 @@ def port_module(module: str, text: str) -> Ported:
             stack.pop()
     closers = [f"end {name}" if name else "end" for name in reversed(stack)]
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-    budget = [f"set_option {k} {v}" for k, v in IMPORT_HEARTBEATS.items()]
-    src_lines = ["section", *budget, "", *body.split("\n"), "", *closers, "end"]
+    options = [f"set_option {k} {v}" for k, v in budget.items()]
+    src_lines = ["section", *options, "", *body.split("\n"), "", *closers, "end"]
     out_lines: list[str] = []
     rewrites: list[str] = []
     used: set[str] = set()
