@@ -1,0 +1,46 @@
+[
+{
+"hash": "15af0fa359915e5791d0",
+"attempt": "aa15af77d3cba746edd5",
+"notes": [
+{
+"line": 19,
+"text": "Refining the existence of an isomorphism."
+},
+{
+"line": 20,
+"text": "Verifying the first condition of the isomorphism."
+},
+{
+"line": 21,
+"text": "Proving the second condition of the isomorphism."
+},
+{
+"line": 22,
+"text": "Ending the proof section."
+},
+{
+"line": 23,
+"text": "Ending the namespace."
+},
+{
+"line": 24,
+"text": "Ending the section."
+},
+{
+"line": 25,
+"text": "Ending the namespace."
+}
+],
+"raw": "L1: The proof uses a theorem from a specific namespace.  \nL2: The proof imports auxiliary attempts.  \nL3: Empty line.  \nL4: Entering a namespace for the proof.  \nL5: Ending the namespace.  \nL6: Starting a new section.  \nL7: Setting maximum heartbeats for computation.  \nL8: Setting maximum heartbeats for synthesis.  \nL9: Starting another section.  \nL10: Marking the section as noncomputable.  \nL11: Opening the Polynomial namespace.  \nL12: Declaring variables for the proof.  \nL13: Defining a theorem about uniformizer jets.  \nL14: Stating the theorem's conclusion.  \nL15: Using a lemma about coefficient truncation.  \nL16: Showing the kernel of a quotient map equals a span.  \nL17: Proving a property of powers of a uniformizer.  \nL18: Obtaining an equivalence from a jet ring.  \nL19: Refining the existence of an isomorphism.  \nL20: Verifying the first condition of the isomorphism.  \nL21: Proving the second condition of the isomorphism.  \nL22: Ending the proof section.  \nL23: Ending the namespace.  \nL24: Ending the section.  \nL25: Ending the namespace.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "4df7fd47c710ec71194f62cca4cea0e364c12bdd3cfc6779de96dc714926b93c",
+"leanSha256": "3e850d921236e5e4bd708b87f3296d19a29f7b0d2354e4619c2c6a7130790ad5",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 132.3
+}
+]
