@@ -1,5 +1,16 @@
 [
 {
+"hash": "c72a0c096b0abaae6598",
+"title": "Pseudorandom generators from one-way functions",
+"raw": "<think>\n\nPseudorandom generators from one-way functions",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"promptSha256": "21b5b4ff6ebf7e2bb97b665fb2872bc5a919663cce97da0464b3ab919f3b33d1",
+"seconds": 9.4
+},
+{
 "hash": "c7ffd2df4b8dd2756e57",
 "title": "Power Series Module Length Equals Finite Rank",
 "raw": "Power Series Module Length Equals Finite Rank",

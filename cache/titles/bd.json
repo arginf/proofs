@@ -1,5 +1,16 @@
 [
 {
+"hash": "bdb47f9dc7199f64b3dc",
+"title": "Additive identity preservation",
+"raw": "Additive identity preservation",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"promptSha256": "dc87b6e404eabd00f2555cdd64ec609111bc5c4bf98b5e8a43ae2b6318e44748",
+"seconds": 7.5
+},
+{
 "hash": "bdd91536c1e4f2955029",
 "title": null,
 "raw": "<think>\n\nMatrix entries in intermediate field are preserved under subtraction",

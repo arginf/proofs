@@ -1,0 +1,13 @@
+[
+{
+"hash": "27daeeafad1578298d33",
+"title": null,
+"raw": "SAT in P for encCNF encoding",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"promptSha256": "969c01fdd770f91022ccd150118306bf66c627a60a4b739e3ba7e54085fc38f8",
+"seconds": 8.8
+}
+]
