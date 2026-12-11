@@ -39,11 +39,15 @@ PROMPT = (
     "{decl}\n```\n{lean}\n```"
 )
 DECL_HINT = "\n\nIts name in the library it comes from is {decl}."
+# Qwen3's documented switch for one turn without thinking. The template's empty think block
+# alone let the model think on 14 of 50 statements in the first run, cut off by MAX_TOKENS.
+NO_THINK = "/no_think"
 PUBLISHED = ("model", "modelSha256", "runtime", "cpu", "promptSha256")
 
-# Letters and digits in any script, spaces and a little punctuation. No `_` (Lean names), `$` or
-# `\` (TeX), backticks, braces, angle brackets, control, zero-width or bidi characters.
-_TITLE_RE = re.compile(r"[^\W_](?:[^\W_]|[ \-–'’,:()/+])*")
+# Letters and digits in any script, spaces and a little punctuation (`X^N`, `n = 3` read fine as
+# text). No `_` (Lean names), `$` or `\` (TeX), backticks, braces, angle brackets, control,
+# zero-width or bidi characters.
+_TITLE_RE = re.compile(r"[^\W_](?:[^\W_]|[ \-–'’,:()/+^=])*")
 _CAMEL_RE = re.compile(r"(?<![^\W\d_])[a-z]+[A-Z]")  # columnVolume: a Lean name, not a word
 _NAME_TITLE_RE = re.compile(r"[\w.'«»!?]+")
 _LABEL_RE = re.compile(r"(?i)^(?:short )?title\s*:\s*")
@@ -124,7 +128,8 @@ def stylized_title(text: str, line: int) -> str | None:
 def user_message(root: Path, h: str, decl: str | None) -> str:
     hint = DECL_HINT.replace("{decl}", decl) if decl else ""
     # Not str.format: Lean may contain braces.
-    return PROMPT.replace("{decl}", hint).replace("{lean}", readings.statement_lean(root, h))
+    lean = readings.statement_lean(root, h)
+    return PROMPT.replace("{decl}", hint).replace("{lean}", lean) + "\n" + NO_THINK
 
 
 def cited_from_sources(root: Path) -> dict[str, tuple[str, str | None]]:
