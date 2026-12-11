@@ -7,6 +7,7 @@
 # Tried in order on a failing proof line by the repair search.
 tactics = [
   "simp [add_add_add_comm]",
+  "module",
   "abel",
   "ac_rfl",
   "ring",
