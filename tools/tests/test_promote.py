@@ -4,10 +4,11 @@ No Lean and no network: the extractor's output is written by hand here, with spa
 the fixture text the same way Lean reports them (1-based lines, 0-based codepoint columns)."""
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from tools import arginf, compose, layout, promote, safety
 
@@ -587,6 +588,119 @@ class CommentTests(unittest.TestCase):
         self.assertNotIn("@everyone", line)
         self.assertNotIn("<!--", line.split("\n", 1)[1])
         self.assertTrue(line.startswith(promote.MARKER))
+
+
+class SourceTests(unittest.TestCase):
+    def test_the_program_reuses_the_importer_round_trip(self) -> None:
+        src = promote.steps_source()
+        self.assertIn("def roundTrips", src)
+        self.assertIn("def statementText", src)
+        self.assertIn("namespace ArginfSteps", src)
+        self.assertEqual(src.count("def main"), 1)  # only Steps.lean's
+
+    def test_a_missing_main_to_cut_at_is_an_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for name in ("Spine.lean", "Extract.lean", "Steps.lean"):
+                (d / name).write_text("-- nothing\n", encoding="utf-8")
+            with self.assertRaises(promote.PromoteError):
+                promote.steps_source(d)
+
+
+LEAN = shutil.which("lean")
+
+
+@unittest.skipUnless(LEAN, "needs the pinned Lean toolchain on PATH")
+class LeanScriptTests(unittest.TestCase):
+    """Steps.lean on a core-only attempt, then every promotion compiled and audited."""
+
+    root: ClassVar[Path]
+    p: ClassVar[str]
+    a: ClassVar[str]
+    text: ClassVar[str]
+    ex: ClassVar[promote.Extract]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.root = Path(tempfile.mkdtemp())
+        (cls.root / "Theorems").mkdir()
+        p = cls.p = arginf.new_theorem(cls.root, "∀ n : Nat, 0 < n → 1 ≤ n * n", imports=("Init",))
+        code = (
+            "theorem helper (n : Nat) (hn : 0 < n) : 1 ≤ n := by\n"
+            "  have h1 : 1 ≤ n := by\n    omega\n  exact h1\n\n"
+            f"theorem proof : Theorems.«{p}».statement := by\n"
+            "  intro n hn\n"
+            "  have key : n ≤ n * n := by\n    sorry\n"
+            "  have two : 1 ≤ n := helper n hn\n"
+            "  have := two\n"
+            "  exact Nat.le_trans this key"
+        )
+        draft = arginf.start_attempt(cls.root, p, None)
+        folder = layout.attempt_dir(cls.root, p, draft)
+        (folder / "Attempt.lean").write_text(arginf.attempt_text(p, draft, code), "utf-8")
+        a = cls.a = arginf.seal_attempt(folder)
+        arginf.fast_check(cls.root, p, a)  # builds it; the `sorry` fails only the audit
+        cls.text = (layout.attempt_dir(cls.root, p, a) / "Attempt.lean").read_text("utf-8")
+        out = promote.lean_steps(cls.root, p, a, lean_path=cls.root / ".lake" / "fast")
+        cls.ex = promote.parse_extract(out)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        shutil.rmtree(cls.root)
+
+    def step(self, name: str) -> promote.Step:
+        return next(s for s in self.ex.steps if s.name == name)
+
+    def test_declarations_steps_and_references(self) -> None:
+        self.assertEqual([d.name for d in self.ex.decls], ["helper", "proof"])
+        self.assertEqual([r.target for r in self.ex.decl("proof").refs], ["helper"])
+        self.assertEqual(
+            [(s.decl, s.ordinal, s.name) for s in self.ex.steps],
+            [
+                ("helper", 0, "helper"), ("helper", 1, "h1"), ("proof", 0, "proof"),
+                ("proof", 1, "key"), ("proof", 2, "two"), ("proof", 3, "this"),
+            ],
+        )  # fmt: skip
+        key = self.step("key")
+        self.assertTrue(key.sorry)
+        self.assertEqual(key.binders, ("n",))  # an open step needs only what its type uses
+        self.assertEqual(key.statement, "∀ (n : Nat), n ≤ n * n")
+        self.assertEqual(self.step("two").local_refs, ("helper",))
+        self.assertEqual(self.step("h1").binders, ("n", "hn"))  # omega's proof uses hn
+        line = self.text.splitlines()[key.span.start.line - 1]
+        self.assertTrue(line.strip().startswith("have key"))
+        self.assertEqual(promote.source_of(self.text, key.proof), "by\n    sorry")
+
+    def promoted(self, name: str) -> tuple[Path, promote.Promotion]:
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        shutil.copytree(self.root / "Theorems", root / "Theorems")
+        p = promote.promote(self.p, self.a, self.text, self.ex, self.step(name))
+        for path, text in p.files:
+            f = root / path
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+        return root, p
+
+    def test_a_proved_step_compiles_and_x_is_audited(self) -> None:
+        for name in ("h1", "helper", "two"):
+            with self.subTest(name):
+                root, p = self.promoted(name)
+                assert p.x_attempt is not None and p.p_attempt is not None
+                self.assertEqual(arginf.fast_check(root, p.statement, p.x_attempt), [])
+                self.assertEqual(
+                    arginf.check_attempt(layout.attempt_dir(root, self.p, p.p_attempt)), []
+                )
+                # P's continuation still holds `key`'s sorry: it compiles, only the audit fails.
+                errors = arginf.fast_check(root, self.p, p.p_attempt) or []
+                self.assertEqual([e for e in errors if "sorryAx" not in e], [])
+
+    def test_an_open_step_gives_a_complete_reduction(self) -> None:
+        root, p = self.promoted("key")
+        assert p.reduction is not None and p.c_attempt is not None
+        self.assertIsNone(p.x_attempt)
+        self.assertEqual(arginf.fast_check(root, p.statement), [])
+        self.assertEqual(arginf.fast_check(root, p.reduction, p.c_attempt), [])
 
 
 if __name__ == "__main__":
