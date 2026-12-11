@@ -11,6 +11,7 @@ promptSha256, leanSha256} | null`, where `line` is a 1-based line of that exact 
 the source as `--` comments (`splice`).
 
     python3 -m tools.annotate generate --model <name> [<hash>[/<attempt>] ...]
+    python3 -m tools.annotate merge --out annotations.json older.json newer.json
     python3 -m tools.annotate embed index.json annotations.json
 """
 
@@ -30,20 +31,24 @@ from typing import Any, TypeAlias
 
 from tools import arginf, layout, readings
 
-MAX_TOKENS = 512  # 25 notes of 12 words; a longer reply is cut, its complete notes still count
+MAX_TOKENS = 512  # 8 notes need about 200; the cap only stops a runaway reply
 MAX_INPUT_CHARS = 12_000  # Attempt.lean that fits the 8192-token context with prompt and reply
 MIN_STEPS = 2  # a one-line proof (`:= rfl`) needs no notes
-MAX_NOTES = 25
+ASK_NOTES = 8  # what the prompt asks for
+MAX_NOTES = 12  # what the filter keeps: a little slack over the ask
 MAX_NOTE_CHARS = 140
 MAX_NOTE_WORDS = 20  # the prompt asks for 12; a little slack, then the note is dropped
 # Succinct and for people (Adam, 2026-12-11): the idea behind the steps that carry the proof,
-# not a narration of every tactic.
+# not a narration of every tactic. The first real run (10 proofs) still narrated scaffolding
+# ("Variables are declared", "Set up computational limits") and wrote up to 25 notes, so the
+# prompt now names what to leave out and asks for fewer.
 PROMPT = (
     "Below is a Lean 4 statement and a complete, machine-checked proof of it, with each line "
-    "numbered. Annotate the proof for a human mathematician: comment only on the steps that "
+    "numbered. Annotate the proof for a human mathematician: comment only on the few steps that "
     "carry the argument, and say the mathematical idea (what is being shown and why), not how "
-    "the Lean tactic works. Skip routine steps. Each comment is one short sentence of at most "
-    f"12 words, in plain English. Write at most {MAX_NOTES} comments, one per line, formatted "
+    "the Lean tactic works. Skip routine steps, and never comment on imports, namespaces, "
+    "sections, options or variable declarations. Each comment is one short sentence of at most "
+    f"12 words, in plain English. Write at most {ASK_NOTES} comments, one per line, formatted "
     "as L<number>: <comment>, using the line numbers shown. No LaTeX, no markdown, no links, "
     "and no other text.\n\nStatement:\n```\n{statement}\n```\n\nProof:\n```\n{proof}\n```"
 )
@@ -317,6 +322,9 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
         "--budget-minutes", type=float, default=None, help="start no proof after this long"
     )
     g.add_argument("targets", nargs="*", help="<hash> or <hash>/<attempt>")
+    m = sub.add_parser("merge", help="union of annotation files; later files win per entry")
+    m.add_argument("--out", type=Path, required=True)
+    m.add_argument("files", type=Path, nargs="+", help="missing files count as empty")
     e = sub.add_parser("embed", help="attach annotations.json to index.json in place")
     e.add_argument("index", type=Path)
     e.add_argument("annotations", type=Path)
@@ -324,6 +332,14 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     root = root if root is not None else Path.cwd()
     start = time.monotonic()
     try:
+        if args.cmd == "merge":
+            merged: list[dict[str, Any]] = []
+            for f in args.files:
+                merged = merge(merged, _load_json_list(f))
+            args.out.write_text(
+                json.dumps(merged, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+            )
+            return 0
         allow = readings.load_models(root / "models.toml")
         allowed = {m.sha256 for m in allow.models}
         if args.cmd == "embed":
