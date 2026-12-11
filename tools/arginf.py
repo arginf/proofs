@@ -51,10 +51,10 @@ ALLOWED_FILES = frozenset({"Statement.lean"})
 ATTEMPT_DIR = layout.ATTEMPT_DIR
 ATTEMPT_FILES = layout.ATTEMPT_FILES
 CURATION_FILE = "curation.toml"
-CURATION_KEYS = ("featured", "examples", "trivial_ok")
+CURATION_KEYS = ("featured", "examples", "trivial_ok", "equivalent_ok")
 # Hashes a maintainer accepts despite the triviality probe (tools/probe.py). They may name a
 # statement still in review, so unlike the other lists they needn't be in the tree yet.
-_CURATION_FUTURE_OK = ("trivial_ok",)
+_CURATION_FUTURE_OK = ("trivial_ok", "equivalent_ok")
 _STATEMENT_RE = re.compile(r"(?m)^def\s+statement\s*:\s*Prop\s*:=")
 _COMMAND_RE = re.compile(
     r"(?m)^(?:end|theorem|lemma|def|abbrev|namespace|section|open|variable|instance|"
@@ -560,7 +560,11 @@ def audit_source(h: str, attempt: str) -> str:
     """A Lean file that fails unless the attempt proves exactly `statement`, then lists axioms."""
     ns = layout.statement_namespace(h)
     module, proof = layout.attempt_module(h, attempt), f"{_attempt_ns(h, attempt)}.proof"
-    return f"import {module}\nexample : {ns}.statement := {proof}\n#print axioms {proof}\n"
+    # `no_implicit_lambda% @proof`: compare the proof's declared type with `statement` as is.
+    # Without it Lean introduces implicit lambdas through the unfolded statement (into
+    # `Function.Injective`'s {a₁ a₂}, say) and instantiates a different number of them on `proof`.
+    check = f"example : {ns}.statement := no_implicit_lambda% @{proof}"
+    return f"import {module}\n{check}\n#print axioms {proof}\n"
 
 
 def complete_attempts(root: Path, h: str) -> list[str]:
@@ -1072,7 +1076,18 @@ def _presubmit_duplicates(root: Path, h: str, fast: bool) -> list[str]:
     )
     for n in notes:
         print(f"note: {n}", file=sys.stderr)
-    return errors + found
+    # Not one cheap tactic away from a similar catalog statement (tools/equivalence.py).
+    try:
+        from tools import equivalence
+    except ImportError:  # pragma: no cover
+        import equivalence  # type: ignore[no-redef, import-not-found]
+    ok = equivalence.allowed(root, None)
+    same = equivalence.compare(root, [h], fast, probe.lean_runner(root), ok)
+    if same.needs_full_path:
+        print("note: a similar statement needs Mathlib: CI compares them", file=sys.stderr)
+    for n in same.notes:
+        print(f"note: {n}", file=sys.stderr)
+    return errors + found + same.found
 
 
 def default_base(remotes: list[str]) -> str:
