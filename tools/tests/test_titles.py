@@ -160,7 +160,6 @@ class ParseTests(unittest.TestCase):
             "   ",
             "The $x^2$ bound",
             "DivisorG3.pow_reduce",
-            "columnVolume equals minor",
             "pow_reduce lemma",
             "<script>alert(1)</script>",
             "Title with `code`",
@@ -171,6 +170,13 @@ class ParseTests(unittest.TestCase):
             "Ctrl\x07char",
         ):
             self.assertIsNone(titles.parse_title(bad), bad)
+
+    def test_a_mixed_case_word_from_the_statement_is_kept(self) -> None:
+        # Third run: "SAT in P for encCNF encoding" was refused, which left the three composed
+        # statements built on it untitled too. Plain text; names with `_` or `.` stay refused.
+        self.assertEqual(
+            titles.parse_title("SAT in P for encCNF encoding"), "SAT in P for encCNF encoding"
+        )
 
     def test_too_long_titles_are_refused(self) -> None:
         self.assertIsNone(titles.parse_title(" ".join(["word"] * (titles.MAX_WORDS + 1))))
