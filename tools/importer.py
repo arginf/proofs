@@ -51,6 +51,7 @@ MAX_STATEMENTS_PER_PR = 50
 IMPORT_HEARTBEATS = {"maxHeartbeats": 2_000_000, "synthInstance.maxHeartbeats": 200_000}
 MAX_NAME = 300
 MAX_STATEMENT = 20_000  # characters of pretty-printed statement text from the extractor
+MAX_DEPS = 5_000  # upstream constants one declaration may use (Extract.lean's `deps`)
 # Lean names: dotted components; numeric components appear in private names (`_private.M.0.x`).
 _DECL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*(?:\.(?:[A-Za-z_][A-Za-z0-9_'!?]*|\d+))*$")
 _MODULE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*$")
@@ -250,12 +251,36 @@ class Decl:
     cls: str | None  # atomic | composed | mixed | error (statement candidates only)
     statement: str | None = None  # the type as Mathlib-only text, if the extractor printed it
     line: int | None = None  # where upstream declares it
+    deps: tuple[str, ...] = ()  # upstream constants its type and value use, first-seen order
+    range: tuple[int, int] | None = None  # 1-based inclusive lines of its declaring command
 
 
 def _count(v: object) -> int:
     if isinstance(v, bool) or not isinstance(v, int) or v < 0:
         raise ValueError("not a count")
     return v
+
+
+def _deps(v: object) -> tuple[str, ...]:
+    if v is None:
+        return ()
+    if not isinstance(v, list) or len(v) > MAX_DEPS:
+        raise ValueError("bad deps")
+    for d in v:
+        if not isinstance(d, str) or len(d) > MAX_NAME or not _DECL_RE.match(d):
+            raise ValueError("bad dep")
+    return tuple(dict.fromkeys(v))
+
+
+def _range(v: object) -> tuple[int, int] | None:
+    if v is None:
+        return None
+    if not isinstance(v, list) or len(v) != 2:
+        raise ValueError("bad range")
+    first, last = _count(v[0]), _count(v[1])
+    if first < 1 or last < first:
+        raise ValueError("bad range")
+    return first, last
 
 
 def _decl(r: object) -> Decl:
@@ -292,6 +317,8 @@ def _decl(r: object) -> Decl:
         cls=cls,
         statement=text,
         line=line,
+        deps=_deps(r.get("deps")),
+        range=_range(r.get("range")),
     )
 
 
