@@ -888,7 +888,11 @@ def pr_body(
     lines += [
         "",
         f"Step-key: {branch(k).removeprefix(guard.PROMOTE_BRANCH)}",
-        f"Promoted-by: {opener}",
+        f"Promoted-by: {opener.lower()}",
+        f"Promoted-statement: {pr.statement}",
+        f"Promoted-attempt: {pr.x_attempt or 'none'}",
+        "Reduction: "
+        + (f"{pr.reduction} {pr.c_attempt}" if pr.reduction and pr.c_attempt else "none"),
         f"Source: {req.source}",
     ]
     return "\n".join(lines) + "\n"

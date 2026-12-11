@@ -218,7 +218,7 @@ class LedgerGlueTests(unittest.TestCase):
             return [] if method == "GET" else {}
 
         with mock.patch.object(ledger, "_call", side_effect=call):
-            ledger._announce(root, "o/r", "t", [old], [old, new])
+            ledger._announce(root, "o/r", "t", [old], [old, new], [old, new])
         self.assertEqual(
             calls,
             [

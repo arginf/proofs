@@ -244,7 +244,10 @@ jobs:
           fi
           git commit -q -m "Promote a proof step to statement $STATEMENT" -m "Requested in #$ISSUE."
           remote push -q "https://github.com/$REPO.git" "HEAD:refs/heads/$BRANCH"
-          url=$(gh api "repos/$REPO/pulls" -f title="Promote a proof step to statement $STATEMENT" -f head="$BRANCH" -f base=main -F draft=true -F body=@"$RUNNER_TEMP/body.md" --jq .html_url)
+          pr=$(gh api "repos/$REPO/pulls" -f title="Promote a proof step to statement $STATEMENT" -f head="$BRANCH" -f base=main -F draft=true -F body=@"$RUNNER_TEMP/body.md")
+          url=$(jq -r .html_url <<<"$pr")
+          # The ledger credits a merged promotion only with this label (tools/ledger.py).
+          gh api "repos/$REPO/issues/$(jq -r .number <<<"$pr")/labels" -f "labels[]=arginf:promotion" > /dev/null
           GH_TOKEN="$COMMENT_TOKEN" gh api "repos/$REPO/issues/$ISSUE/comments" -f body="Draft PR: $url" > /dev/null
 
   report:
