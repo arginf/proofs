@@ -1177,3 +1177,696 @@ license = "MIT"
 copyright = "Copyright (c) 2026 Yan-cheng Lin"
 references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/MinimalPrimary.lean#L39"]
 changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."87d34145b17c59a09b25"]
+title = "DVRMinimal.nil_kernel_vector"
+origin = "lin-gerstenhaber"
+decl = "DVRMinimal.nil_kernel_vector"
+file = "MinimalPrimary.lean"
+line = 27
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/MinimalPrimary.lean#L27"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DVRMinimal.nil_kernel_vector, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/MinimalPrimary.lean#L27"] }
+
+[externals."0b7bdaae74d551d95ab7"]
+statement = "87d34145b17c59a09b25"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/MinimalPrimary.lean#L27"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."4a5c2c0e59c503d3470e"]
+title = "GKDivisor.atPrime_isDVR"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.atPrime_isDVR"
+file = "PolePrime.lean"
+line = 27
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L27"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.atPrime_isDVR, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L27"] }
+
+[externals."e69d207c0309d89c4b9d"]
+statement = "4a5c2c0e59c503d3470e"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L27"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."f194f9340563a2d30dac"]
+title = "GKDivisor.exists_heightOne_containing"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.exists_heightOne_containing"
+file = "PolePrime.lean"
+line = 14
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L14"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.exists_heightOne_containing, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L14"] }
+
+[externals."9c7240e3bcc97b550be6"]
+statement = "f194f9340563a2d30dac"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L14"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."98cb2f1804020069420d"]
+title = "GKDivisor.nonunit_divisor"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.nonunit_divisor"
+file = "PolePrime.lean"
+line = 43
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L43"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.nonunit_divisor, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L43"] }
+
+[externals."221c9607124194c6aa5c"]
+statement = "98cb2f1804020069420d"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PolePrime.lean#L43"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."3d5e8b9894d8b9732acc"]
+title = "GKDivisor.affine_nonunit_divisor"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.affine_nonunit_divisor"
+file = "AffineNormalization.lean"
+line = 107
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffineNormalization.lean#L107"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.affine_nonunit_divisor, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffineNormalization.lean#L107"] }
+
+[externals."1a0a17e654457c43db30"]
+statement = "3d5e8b9894d8b9732acc"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffineNormalization.lean#L107"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."fd48cb290e1e0442415a"]
+title = "GKDivisor.finite_affine_normalization"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.finite_affine_normalization"
+file = "AffineNormalization.lean"
+line = 77
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffineNormalization.lean#L77"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.finite_affine_normalization, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffineNormalization.lean#L77"] }
+
+[externals."10b839c2989ed9379bd1"]
+statement = "fd48cb290e1e0442415a"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffineNormalization.lean#L77"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."601af20bb069c8960e00"]
+title = "GKDivisor.heightOne_under"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.heightOne_under"
+file = "HeightContract.lean"
+line = 10
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/HeightContract.lean#L10"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.heightOne_under, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/HeightContract.lean#L10"] }
+
+[externals."7d3c86dcd68f2d98e54a"]
+statement = "601af20bb069c8960e00"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/HeightContract.lean#L10"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."5337a7a775588cef8b2f"]
+title = "DVRMinimal.exact_order_precision"
+origin = "lin-gerstenhaber"
+decl = "DVRMinimal.exact_order_precision"
+file = "PrecisionRepair.lean"
+line = 46
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L46"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DVRMinimal.exact_order_precision, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L46"] }
+
+[externals."9fbfb2ea256a3c799acd"]
+statement = "5337a7a775588cef8b2f"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L46"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."7b7bf6bb0e9e2a24a839"]
+title = "DVRMinimal.repairLeft"
+origin = "lin-gerstenhaber"
+decl = "DVRMinimal.repairLeft"
+file = "PrecisionRepair.lean"
+line = 16
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L16"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DVRMinimal.repairLeft, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L16"] }
+
+[externals."a99f041e1be1e3f7768c"]
+statement = "7b7bf6bb0e9e2a24a839"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L16"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."2bb3c69211558da5b1dd"]
+title = "DVRMinimal.repairSix"
+origin = "lin-gerstenhaber"
+decl = "DVRMinimal.repairSix"
+file = "PrecisionRepair.lean"
+line = 31
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L31"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DVRMinimal.repairSix, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L31"] }
+
+[externals."be5a85f3f96049585d92"]
+statement = "2bb3c69211558da5b1dd"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PrecisionRepair.lean#L31"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."a69025b209bb93f75f6e"]
+title = "DVRMinimal.order_injective_map"
+origin = "lin-gerstenhaber"
+decl = "DVRMinimal.order_injective_map"
+file = "ActualClosedJet.lean"
+line = 14
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualClosedJet.lean#L14"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DVRMinimal.order_injective_map, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualClosedJet.lean#L14"] }
+
+[externals."db1c65a26991f7a92b34"]
+statement = "a69025b209bb93f75f6e"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualClosedJet.lean#L14"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."8b51669a455900ff634d"]
+title = "GKGauge.eval_genericMatrix"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.eval_genericMatrix"
+file = "RationalGauge.lean"
+line = 32
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L32"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.eval_genericMatrix, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L32"] }
+
+[externals."70abea351895e78208b4"]
+statement = "8b51669a455900ff634d"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L32"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."6af5cc8a3e001068c53a"]
+title = "GKGauge.exists_base_eval"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.exists_base_eval"
+file = "RationalGauge.lean"
+line = 15
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L15"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.exists_base_eval, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L15"] }
+
+[externals."dac4e406b0ff30c13690"]
+statement = "6af5cc8a3e001068c53a"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L15"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."bdbae16a2f56753bf561"]
+title = "GKGauge.exists_base_invertible"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.exists_base_invertible"
+file = "RationalGauge.lean"
+line = 38
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L38"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.exists_base_invertible, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L38"] }
+
+[externals."244761478075e04d8d07"]
+statement = "bdbae16a2f56753bf561"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RationalGauge.lean#L38"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."e83ccbc2f3630522d5fa"]
+title = "GKGauge.exists_chart"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.exists_chart"
+file = "CoordinateChart.lean"
+line = 15
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/CoordinateChart.lean#L15"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.exists_chart, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/CoordinateChart.lean#L15"] }
+
+[externals."462e7ece24e7b1400ade"]
+statement = "e83ccbc2f3630522d5fa"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/CoordinateChart.lean#L15"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."422d7841615d988b28b6"]
+title = "GKGauge.gauge_parameters"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.gauge_parameters"
+file = "GaugeParameters.lean"
+line = 16
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GaugeParameters.lean#L16"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.gauge_parameters, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GaugeParameters.lean#L16"] }
+
+[externals."f7d94624d55e804fa6d5"]
+statement = "422d7841615d988b28b6"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GaugeParameters.lean#L16"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."f14f21b88cc5fc2808ff"]
+title = "GKGauge.recovery_mem"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.recovery_mem"
+file = "GaugeParameters.lean"
+line = 38
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GaugeParameters.lean#L38"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.recovery_mem, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GaugeParameters.lean#L38"] }
+
+[externals."30d7329d5705a0db4ae1"]
+statement = "f14f21b88cc5fc2808ff"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GaugeParameters.lean#L38"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."a0213eddc0b0f064a11b"]
+title = "GKGauge.finset_to_list"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.finset_to_list"
+file = "FiniteList.lean"
+line = 12
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FiniteList.lean#L12"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.finset_to_list, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FiniteList.lean#L12"] }
+
+[externals."22226709333c6eaa8f54"]
+statement = "a0213eddc0b0f064a11b"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FiniteList.lean#L12"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."6b1a7f338fac4c09f61b"]
+title = "GKGauge.subregular_pair_parameters"
+origin = "lin-gerstenhaber"
+decl = "GKGauge.subregular_pair_parameters"
+file = "ActualPairParameters.lean"
+line = 16
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualPairParameters.lean#L16"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKGauge.subregular_pair_parameters, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualPairParameters.lean#L16"] }
+
+[externals."db01530556121dc24973"]
+statement = "6b1a7f338fac4c09f61b"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualPairParameters.lean#L16"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."2c0ae61f2da2beef6319"]
+title = "DVRMinimal.cyc_of_dim_one"
+origin = "lin-gerstenhaber"
+decl = "DVRMinimal.cyc_of_dim_one"
+file = "RegularEnds.lean"
+line = 45
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RegularEnds.lean#L45"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DVRMinimal.cyc_of_dim_one, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RegularEnds.lean#L45"] }
+
+[externals."90e8a372ab8993c84a81"]
+statement = "2c0ae61f2da2beef6319"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/RegularEnds.lean#L45"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."8062db5fff1bfb23138c"]
+title = "DVRMinimal.ker_pos"
+origin = "lin-gerstenhaber"
+decl = "DVRMinimal.ker_pos"
+file = "ActualMinimalEnds.lean"
+line = 23
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualMinimalEnds.lean#L23"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DVRMinimal.ker_pos, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualMinimalEnds.lean#L23"] }
+
+[externals."7ffc2e277c5971e3421b"]
+statement = "8062db5fff1bfb23138c"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ActualMinimalEnds.lean#L23"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."8ae1682b2580442ca7de"]
+title = "GKDivisor.affine_heightOne_dimension"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.affine_heightOne_dimension"
+file = "ResidueDimension.lean"
+line = 46
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L46"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.affine_heightOne_dimension, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L46"] }
+
+[externals."c22b5f34d03e9028caba"]
+statement = "8ae1682b2580442ca7de"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L46"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."779ef8f6f680e8fb6db9"]
+title = "GKDivisor.poly_trdeg"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.poly_trdeg"
+file = "ResidueDimension.lean"
+line = 17
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L17"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.poly_trdeg, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L17"] }
+
+[externals."8422bd08f668fc8d1eeb"]
+statement = "779ef8f6f680e8fb6db9"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L17"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."cac875f90430f7d4c2f3"]
+title = "GKDivisor.trdeg_polynomial_divisor"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.trdeg_polynomial_divisor"
+file = "ResidueDimension.lean"
+line = 21
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L21"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.trdeg_polynomial_divisor, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L21"] }
+
+[externals."03183ef5fb32d6887cf8"]
+statement = "cac875f90430f7d4c2f3"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ResidueDimension.lean#L21"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."61318a3414e5618d8edd"]
+title = "GKDivisor.trdeg_residueField"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.trdeg_residueField"
+file = "AffinePoleResidue.lean"
+line = 14
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffinePoleResidue.lean#L14"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.trdeg_residueField, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffinePoleResidue.lean#L14"] }
+
+[externals."5a2e40a3e57e1d7cf0c7"]
+statement = "61318a3414e5618d8edd"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AffinePoleResidue.lean#L14"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."044da7cbbfd2d7eba7ad"]
+title = "G3Scalar.finrank_adjoin_map"
+origin = "lin-gerstenhaber"
+decl = "G3Scalar.finrank_adjoin_map"
+file = "ScalarMatrixActor.lean"
+line = 71
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ScalarMatrixActor.lean#L71"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as G3Scalar.finrank_adjoin_map, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ScalarMatrixActor.lean#L71"] }
+
+[externals."0b91e4d5ed55815fe653"]
+statement = "044da7cbbfd2d7eba7ad"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/ScalarMatrixActor.lean#L71"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."c22368c516970d78c70a"]
+title = "G3Scalar.finrank_family_map"
+origin = "lin-gerstenhaber"
+decl = "G3Scalar.finrank_family_map"
+file = "FieldReduction.lean"
+line = 15
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FieldReduction.lean#L15"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as G3Scalar.finrank_family_map, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FieldReduction.lean#L15"] }
+
+[externals."2b284596f0da8aecfe46"]
+statement = "c22368c516970d78c70a"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FieldReduction.lean#L15"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."70533c732edbb6f81b00"]
+title = "DivisorG3.graph_lifts"
+origin = "lin-gerstenhaber"
+decl = "DivisorG3.graph_lifts"
+file = "GraphLifts.lean"
+line = 22
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GraphLifts.lean#L22"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DivisorG3.graph_lifts, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GraphLifts.lean#L22"] }
+
+[externals."6d4824bea9daa88275b7"]
+statement = "70533c732edbb6f81b00"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/GraphLifts.lean#L22"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."2d5d539fe216f629a49c"]
+title = "DivisorG3.minimal_cover"
+origin = "lin-gerstenhaber"
+decl = "DivisorG3.minimal_cover"
+file = "MinimalCover.lean"
+line = 14
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/MinimalCover.lean#L14"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DivisorG3.minimal_cover, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/MinimalCover.lean#L14"] }
+
+[externals."1f8c248311fa1bd5144b"]
+statement = "2d5d539fe216f629a49c"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/MinimalCover.lean#L14"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."d7312c52b398f094a497"]
+title = "DivisorG3.triples_comm"
+origin = "lin-gerstenhaber"
+decl = "DivisorG3.triples_comm"
+file = "TripleFamily.lean"
+line = 21
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/TripleFamily.lean#L21"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as DivisorG3.triples_comm, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/TripleFamily.lean#L21"] }
+
+[externals."117602960ef7b5400138"]
+statement = "d7312c52b398f094a497"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/TripleFamily.lean#L21"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."d564639347420c6f771d"]
+title = "GKDivisor.trdeg_center_eq"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.trdeg_center_eq"
+file = "PoleCenter.lean"
+line = 13
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PoleCenter.lean#L13"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.trdeg_center_eq, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PoleCenter.lean#L13"] }
+
+[externals."6cf0d2ba7e31f992bc9c"]
+statement = "d564639347420c6f771d"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/PoleCenter.lean#L13"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."8f2b506be77d32dc9003"]
+title = "GKDivisor.strict_value_of_nonunit_mul"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.strict_value_of_nonunit_mul"
+file = "TrueMinorTransfer.lean"
+line = 30
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/TrueMinorTransfer.lean#L30"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.strict_value_of_nonunit_mul, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/TrueMinorTransfer.lean#L30"] }
+
+[externals."7b43dc021c1f0cc4abf4"]
+statement = "8f2b506be77d32dc9003"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/TrueMinorTransfer.lean#L30"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."b6979cc5a24318af7016"]
+title = "GKDivisor.Jet.count_extension"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.Jet.count_extension"
+file = "JetBaseChange.lean"
+line = 30
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/JetBaseChange.lean#L30"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.Jet.count_extension, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/JetBaseChange.lean#L30"] }
+
+[externals."c6a38a471e13097cac92"]
+statement = "b6979cc5a24318af7016"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/JetBaseChange.lean#L30"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."e5237d73d1c2fcf40121"]
+title = "GKDivisor.Jet.series_value"
+origin = "lin-gerstenhaber"
+decl = "GKDivisor.Jet.series_value"
+file = "JetBaseChange.lean"
+line = 13
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/JetBaseChange.lean#L13"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as GKDivisor.Jet.series_value, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/JetBaseChange.lean#L13"] }
+
+[externals."12193f3b941d7755d189"]
+statement = "e5237d73d1c2fcf40121"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/JetBaseChange.lean#L13"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."3bf23c306a5c0fc6c2fa"]
+title = "G3Assembly.matrix_triple_bound"
+origin = "lin-gerstenhaber"
+decl = "G3Assembly.matrix_triple_bound"
+file = "FullG3.lean"
+line = 22
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FullG3.lean#L22"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as G3Assembly.matrix_triple_bound, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FullG3.lean#L22"] }
+
+[externals."30bad18955f2b422a03b"]
+statement = "3bf23c306a5c0fc6c2fa"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/FullG3.lean#L22"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[statements."21ed998ed79f74f9b29c"]
+title = "G3Scalar.field_triple_bound"
+origin = "lin-gerstenhaber"
+decl = "G3Scalar.field_triple_bound"
+file = "AllFieldMatrices.lean"
+line = 16
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AllFieldMatrices.lean#L16"]
+solved = { note = "Proved in Three commuting matrices (Y.-c. Lin) as G3Scalar.field_triple_bound, which builds there on Lean v4.36.0-rc2 with Mathlib 07977d292163.", by = ["Yan-cheng Lin"], date = "2026", references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AllFieldMatrices.lean#L16"] }
+
+[externals."a229108cd444b0ed1cb1"]
+statement = "21ed998ed79f74f9b29c"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/AllFieldMatrices.lean#L16"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
+
+[externals."801dfb0fd6484ac52fc1"]
+statement = "13e0458e0e6e321565c9"
+by = ["Yan-cheng Lin"]
+date = "2026"
+license = "MIT"
+copyright = "Copyright (c) 2026 Yan-cheng Lin"
+references = ["https://github.com/lin522026298/three-commuting-matrices/blob/54c3e27589c55fa18f8679ef01b1e30feb2a9915/Solution.lean#L7"]
+changes = "Ported by the arginf importer: comments, docstrings and # commands removed; @[expose] dropped and public sections made plain sections; set_option kept only within arginf's caps; upstream modules grouped into attempt files that import each other."
