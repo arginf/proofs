@@ -57,4 +57,14 @@ Tooling notes live in [tools/CLAUDE.md](tools/CLAUDE.md). Run the tool tests wit
 
 ## License
 
-[Apache License 2.0](LICENSE), the same license as Mathlib, CSLib and cslib-frontier. Contributions are accepted under the same license.
+[Apache License 2.0](LICENSE), the same license as Mathlib, CSLib and cslib-frontier. Contributions are accepted under the same license. Each contributor signs off their commits under the [Developer Certificate of Origin](https://developercertificate.org), and a new statement's PR names its source ([CONTRIBUTING.md](CONTRIBUTING.md#add-a-statement)).
+
+## Takedown requests
+
+If something here copies your work without permission or against its licence, tell a maintainer privately: use GitHub's [private reporting](https://github.com/arginf/proofs/security/advisories/new) or contact @adampdavis on GitHub. Please include:
+
+- the statement or attempt (its hash or arginf.com link),
+- your work it copies (a link), and the licence it is under,
+- what you'd like: a citation and credit added, or removal.
+
+A maintainer replies, usually within a few days. Adding a citation is often the fix. A removal deletes the files from `main` and from the published catalog. Git history is rewritten only when a maintainer decides that is needed. You can also use [GitHub's DMCA process](https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy).

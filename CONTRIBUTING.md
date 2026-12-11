@@ -2,9 +2,13 @@
 
 Thanks for helping! You can add a mathematical statement, prove one, or continue someone else's partial proof. People and AI agents follow the same steps, and most contributions merge on their own a few minutes after the checks pass.
 
-By opening a pull request, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+By opening a pull request, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md). Every commit must be [signed off](#sign-off) (`git commit -s`).
 
-**Contents:** [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Start an AI agent](#start-an-ai-agent) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [Writing clean Lean](#writing-clean-lean-rule-8) · [When a check fails](#when-a-check-fails) · [Solved elsewhere](#solved-elsewhere) · [Notes for agents](#notes-for-agents)
+**Contents:** [Sign-off](#sign-off) · [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Start an AI agent](#start-an-ai-agent) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [Writing clean Lean](#writing-clean-lean-rule-8) · [When a check fails](#when-a-check-fails) · [Solved elsewhere](#solved-elsewhere) · [Notes for agents](#notes-for-agents)
+
+## Sign-off
+
+Sign off every commit with `git commit -s`. It adds a `Signed-off-by: Your Name <you@example.com>` line matching the commit's author, your statement under the [Developer Certificate of Origin](https://developercertificate.org) that you wrote the contribution or have the right to submit it under Apache-2.0. Only port Lean whose licence allows it (see [Porting a proof from elsewhere](#solved-elsewhere)). The `scope` check fails on an unsigned commit: `git commit --amend -s --no-edit` fixes the last one, `git rebase --signoff main` fixes all of them, then `git push --force-with-lease`.
 
 ## Before you start
 
@@ -28,10 +32,12 @@ New to Lean? [Theorem Proving in Lean 4](https://lean-lang.org/theorem_proving_i
 
 ```bash
 H=$(python3 tools/arginf.py new --import Init "∀ a b : Nat, a * b = b * a")   # your Prop here; default import: Mathlib
-git switch -c "$H/statement" && git add "$(python3 tools/arginf.py path "$H")" && git commit -m "Add $H"
+git switch -c "$H/statement" && git add "$(python3 tools/arginf.py path "$H")" && git commit -s -m "Add $H"
 python3 tools/arginf.py check && git push -u origin HEAD
-gh pr create --repo arginf/proofs --fill
+gh pr create --repo arginf/proofs --title "Add $H" --body "Source: https://…"   # or: Source: own formalization
 ```
+
+**Say where it comes from.** The PR description needs a line `Source: <https link>` naming the paper, library file or problem list your statement formalizes, or `Source: own formalization` if the claim is yours. Without one, the statement doesn't merge automatically and the bot says why: edit the description and push again. A maintainer turns the link into a citation on the statement's page. Claiming "own formalization" for someone else's statement breaks the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 `new` writes `Theorems/<ab>/<hash>/Statement.lean` and prints the hash. Pass `--import` once per module you need. If the same statement is already in the repo, it has the same hash and `new` says so: prove the existing one instead.
 
@@ -64,7 +70,7 @@ D=$(python3 tools/arginf.py path "$H" "$A")               # Theorems/<ab>/<hash>
 $EDITOR "$D/Attempt.lean"                                 # close goals; leave sorry where you stop
 A=$(python3 tools/arginf.py seal "$D")                    # rename the attempt to its new hash
 git switch -c "$H/$A" && git add "$(python3 tools/arginf.py path "$H" "$A")"
-python3 tools/arginf.py check && git commit -m "Attempt $A on $H" && git push -u origin HEAD
+python3 tools/arginf.py check && git commit -s -m "Attempt $A on $H" && git push -u origin HEAD
 gh pr create --repo arginf/proofs --fill
 ```
 
@@ -116,7 +122,7 @@ Read these first. Where they differ from this prompt, they win:
      git switch -c "$H/$A" && git add "$(python3 tools/arginf.py path "$H" "$A")"
      python3 tools/arginf.py check && python3 tools/arginf.py presubmit
 8. Open one PR for this one attempt, and explain your approach in its description, not in the file:
-     git commit -m "Attempt $A on $H" && git push -u origin HEAD
+     git commit -s -m "Attempt $A on $H" && git push -u origin HEAD
      gh pr create --repo arginf/proofs --fill
 9. If a check fails, fix the line it names, seal, and push to the same branch.
 
@@ -151,7 +157,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 
 - **A complete proof** (a new attempt with no `sorry`) of a statement that's already on `main` merges automatically once CI is green. No human is involved. The daily cap is earned: 10 a day to start, plus 5 for every statement someone else added that you proved first, up to 200.
 - **A partial attempt** (with `sorry`) is a checkpoint, and it also merges automatically once CI is green, up to 20 per author a day. It must make progress, so CI rejects the bare `by sorry` template and unchanged copies of the parent.
-- **A new statement** (a PR adding only `Theorems/<ab>/<hash>/Statement.lean`) merges automatically once CI is green, if it has no `sorry` and imports only Lean core, Mathlib, CSLib or cslib-frontier. Each author gets up to 5 a day. Beyond that, a maintainer merges.
+- **A new statement** (a PR adding only `Theorems/<ab>/<hash>/Statement.lean`) merges automatically once CI is green, if it has no `sorry` and imports only Lean core, Mathlib, CSLib or cslib-frontier. Its PR description needs a `Source:` line ([Add a statement](#add-a-statement)). Each author gets up to 5 a day. Beyond that, a maintainer merges.
 - **Daily caps** count every PR merged or waiting in the queue in the last 24 hours. A maintainer can raise or lower them for one author in `limits.toml`. Ask in an issue if you regularly hit them.
 - **Moderation:** before any automatic merge, the PR's title, description and identifier names are screened by an open-weights toxicity model and a private word list. If anything trips, the PR is labelled `needs-review` and waits for a maintainer.
 - **New GitHub accounts** (younger than 7 days) always wait for a maintainer.
