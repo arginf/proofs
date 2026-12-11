@@ -338,11 +338,24 @@ jobs:
           branch="infra/import-$ORIGIN-$((BATCH + 1))"
           git config user.name "arginf importer"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
-          git add -A Theorems sources.toml NOTICE
-          git commit -q -m "Import $ORIGIN, batch $((BATCH + 1))" -m "Requested in #$ISSUE."
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -q "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
+          remote() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" "$@"; }
+          if remote ls-remote --exit-code --heads "https://github.com/$REPO.git" "refs/heads/$branch" > /dev/null; then
+            echo "::error::Branch $branch already exists. Delete it (or merge its PR), then relabel the issue."; exit 1
+          fi
+          # The batch was written on the main commit the run started from. Main may have moved since;
+          # if a newer commit changed a workflow, a branch on the old base would look like a workflow
+          # change, which the app may not push. So the batch's diff is replayed on main as it is now.
+          git add -A Theorems sources.toml NOTICE
+          git diff --cached --binary > "$RUNNER_TEMP/batch.diff"
+          git reset -q --hard
+          remote fetch -q --depth=1 "https://github.com/$REPO.git" main
+          git switch -q -c "$branch" FETCH_HEAD
+          if ! git apply --3way --index "$RUNNER_TEMP/batch.diff"; then
+            echo "::error::The batch no longer applies to main (main changed sources.toml, NOTICE or the same Theorems files). Relabel the issue to rerun on the current main."; exit 1
+          fi
+          git commit -q -m "Import $ORIGIN, batch $((BATCH + 1))" -m "Requested in #$ISSUE."
+          remote push -q "https://github.com/$REPO.git" "HEAD:refs/heads/$branch"
           { echo "Requested in #$ISSUE. Draft: a maintainer reviews the items below and the build before marking it ready."; echo; cat "$RUNNER_TEMP/summary.md"; } > "$RUNNER_TEMP/body.md"
           url=$(gh api "repos/$REPO/pulls" -f title="Import $ORIGIN, batch $((BATCH + 1))" -f head="$branch" -f base=main -F draft=true -F body=@"$RUNNER_TEMP/body.md" --jq .html_url)
           GH_TOKEN="$COMMENT_TOKEN" gh api "repos/$REPO/issues/$ISSUE/comments" -f body="Draft PR for batch $((BATCH + 1)): $url" > /dev/null
