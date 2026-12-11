@@ -1,9 +1,10 @@
 """Declaration-level slicing of upstream Lean modules (pure: no I/O, no Lean).
 
-An import gives every chosen statement its own attempt: its theorem, plus the upstream commands
-its proof needs that no earlier statement owns, with the namespaces, sections, `open`s and
-`variable`s around them replayed. Proof-step promotion reuses `closure` (keyed by declaration
-name) to copy a step's local dependencies.
+An import turns every upstream command a chosen statement's proof reaches into its own support
+module (stress-test decision, 2026-12-11): a definition, a structure with its projections, a
+`mutual` block or a helper lemma, with the namespaces, sections, `open`s and `variable`s
+around it replayed. A statement's attempt holds only its own theorem. Proof-step promotion
+reuses `closure` (keyed by declaration name) to copy a step's local dependencies.
 
 Inputs are the extractor's rows (`Node`: name, module, deps, range; Extract.lean) and the raw
 module text. Lines are 1-based and inclusive everywhere.
@@ -38,27 +39,39 @@ class Command:
 
 
 @dataclass(frozen=True)
-class Slice:
-    """What one statement's attempt holds: commands in module order, and the statements whose
-    attempts it imports (always earlier in `Plan.order`)."""
+class Unit:
+    """One support module (or, for a statement, its attempt): a single upstream command and the
+    other units it imports directly."""
 
-    statement: str
-    commands: tuple[Command, ...]
-    imports: tuple[str, ...]
+    command: Command
+    deps: tuple[Command, ...]  # in `Graph.order`
+    statement: str | None = None  # set when this command declares a chosen statement
 
 
 @dataclass(frozen=True)
-class Plan:
-    order: tuple[str, ...]  # statements, each after every statement it imports
-    slices: Mapping[str, Slice]
+class Graph:
+    """Every command the statements' proofs reach, each its own unit, deps first."""
+
+    order: tuple[Command, ...]
+    units: Mapping[Command, Unit]
+    statements: Mapping[str, Command]
     errors: tuple[str, ...] = field(default=())
-    # `private` declarations used from another statement's attempt: the importer drops their
+    # `private` declarations used outside their own command: the importer drops their
     # `private` (a private name is invisible outside its file). Mangled names, sorted.
     publicize: tuple[str, ...] = ()
 
 
 class SliceError(ValueError):
     pass
+
+
+def origin_namespace(origin: str) -> str:
+    """The namespace every declaration imported from `origin` lives in (Adam, 2026-12-11: one
+    namespace per origin, so dot notation works across support modules). The only place the
+    scheme is written: if an origin later names exactly one upstream commit, change it here."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", origin):  # sources.toml's origin keys
+        raise SliceError("bad origin key")
+    return f"Imported.«{origin}»"
 
 
 # Masking: comments and string/char literal bodies become spaces, newlines stay, so line and
@@ -208,8 +221,7 @@ def commands(module: str, text: str) -> tuple[Command, ...]:
     for k, (first, start) in enumerate(starts):
         nxt = starts[k + 1][0] if k + 1 < len(starts) else len(lines) + 1
         last = nxt - 1
-        while last > first and not raw[last - 1].strip():
-            last -= 1
+        last = _trim_trailing_comments(raw, lines, first, last)
         kind = "decl" if start in ("prefixed", "mutual") else start
         name = None
         if kind in ("namespace", "section"):
@@ -220,6 +232,21 @@ def commands(module: str, text: str) -> tuple[Command, ...]:
             name = rest[0] if rest else None
         out.append(Command(module, first, last, kind, name))
     return tuple(out)
+
+
+def _trim_trailing_comments(raw: list[str], masked: list[str], first: int, last: int) -> int:
+    """Drop the comment-only and blank lines at a command's end (a doc comment there belongs to
+    the next command), but only where the kept part still closes every comment it opens."""
+    j = last
+    while j > first and not masked[j - 1].strip():
+        j -= 1
+    for cut in range(j, last + 1):
+        try:
+            mask("\n".join(raw[first - 1 : cut]))
+        except SliceError:
+            continue
+        return cut
+    return last  # pragma: no cover - the whole span always closes its comments
 
 
 def _command_at(index: Sequence[Command], line: int) -> Command | None:
@@ -306,38 +333,41 @@ def commands_for(
     return tuple(sorted(got, key=lambda c: (rank[c.module], c.first)))
 
 
-def plan(
+def graph(
     nodes: Mapping[str, Node],
     sources: Mapping[str, str],
     module_order: Sequence[str],
     statements: Sequence[str],
-) -> Plan:
-    """Give each upstream command one owner: the first statement (in dependency order) whose
-    proof reaches it without passing through another statement. Commands nobody reaches are
-    left out. A statement whose proof reaches another statement imports that one's attempt."""
+) -> Graph:
+    """The support graph: every command a statement's proof reaches becomes one unit that
+    imports the units it uses. A statement's own command is its attempt; units that use it
+    import the statement (through its pointer), never its attempt. Commands nobody reaches are
+    left out.
+
+    A global `attribute [..] a b` command is its own unit importing what it tags; a later unit
+    (in module order, then line) that uses a tagged name also imports it, so attributes reach
+    exactly the code that saw them upstream."""
     rank = {m: i for i, m in enumerate(module_order)}
+
+    def pos(c: Command) -> tuple[int, int]:
+        return (rank.get(c.module, len(rank)), c.first)
+
     cmd_of, errs = locate(nodes, sources)
     errors = list(errs)
     roots: dict[str, Command] = {}
-    for s in statements:
-        c = cmd_of.get(s)
+    for st in statements:
+        c = cmd_of.get(st)
         if c is None:
-            raise SliceError(f"statement {s} has no source range")
-        roots[s] = c
-    by_cmd: dict[Command, list[str]] = {}
-    for s, c in roots.items():
-        by_cmd.setdefault(c, []).append(s)
-    for c, ss in by_cmd.items():
-        if len(ss) > 1:
-            raise SliceError(f"statements {', '.join(ss)} share one command ({c.module}:{c.first})")
-    # Command graph: names → commands, regenerated names followed through.
+            raise SliceError(f"statement {st} has no source range")
+        if c in roots.values():
+            raise SliceError(f"statement {st} shares a command with another statement")
+        roots[st] = c
     names_in: dict[Command, list[str]] = {}
     for name, c in cmd_of.items():
         names_in.setdefault(c, []).append(name)
+    uses: dict[Command, set[str]] = {}
 
-    uses_names: dict[Command, set[str]] = {}
-
-    def cmd_deps(c: Command) -> list[Command]:
+    def direct(c: Command) -> list[Command]:
         out: list[Command] = []
         seen: set[str] = set()
         named: set[str] = set()
@@ -354,79 +384,53 @@ def plan(
                 named.add(d)
                 if dc not in out:
                     out.append(dc)
-        uses_names[c] = named
+        uses[c] = named
         return out
 
-    deps_of: dict[Command, list[Command]] = {}
-
-    def deps(c: Command) -> list[Command]:
-        if c not in deps_of:
-            deps_of[c] = cmd_deps(c)
-        return deps_of[c]
-
-    root_of = {c: s for s, c in roots.items()}
-
-    def reach(s: str) -> tuple[list[Command], list[str]]:
-        """Commands s's attempt needs, and the statements it reaches."""
-        seen: set[Command] = {roots[s]}
-        got: list[Command] = []
-        used: list[str] = []
-        todo = [roots[s]]
-        while todo:
-            c = todo.pop()
-            got.append(c)
-            for d in deps(c):
-                if d in seen:
-                    continue
-                seen.add(d)
-                if d in root_of:
-                    used.append(root_of[d])
-                else:
-                    todo.append(d)
-        return got, used
-
-    reached = {s: reach(s) for s in statements}
-    order = _topo(statements, {s: reached[s][1] for s in statements})
-    owner: dict[Command, str] = {}
-    for s in order:
-        for c in reached[s][0]:
-            owner.setdefault(c, s)
-    extra: dict[str, set[str]] = {s: set() for s in order}
-    attached: dict[str, list[Command]] = {s: [] for s in order}
-    for m, text in sources.items():
-        for c in commands(m, text):
-            if c.kind != "attribute":
-                continue
-            targets = _attribute_targets(nodes, cmd_of, text, c)
-            owners = [owner[cmd_of[t]] for t in targets if cmd_of[t] in owner]
-            if not owners:
-                continue  # nobody needs what it tags
-            last = max(owners, key=order.index)
-            attached[last].append(c)
-            owner[c] = last
-            extra[last] |= set(owners) - {last}
-    publicize: set[str] = set()
-    for c, used in uses_names.items():
-        if c not in owner:
+    deps: dict[Command, list[Command]] = {}
+    todo = list(roots.values())
+    while todo:
+        c = todo.pop()
+        if c in deps:
             continue
+        deps[c] = direct(c)
+        todo += [d for d in deps[c] if d not in deps]
+    # Global attribute commands.
+    for m, text in sources.items():
+        for a in commands(m, text):
+            if a.kind != "attribute":
+                continue
+            tagged = [t for t in _attribute_targets(nodes, cmd_of, text, a) if cmd_of[t] in deps]
+            if not tagged:
+                continue
+            tagged_cmds = {cmd_of[t] for t in tagged}
+            users = [
+                c
+                for c in deps
+                if pos(c) > pos(a) and any(cmd_of.get(n) in tagged_cmds for n in uses[c])
+            ]
+            if not users:
+                continue  # nothing after it needs what it tags
+            deps[a] = sorted(tagged_cmds, key=pos)
+            for u in users:
+                deps[u].append(a)
+    order = _topo_cmds(sorted(deps, key=pos), deps)
+    publicize: set[str] = set()
+    for c, used in uses.items():
         for n in used:
-            if n.startswith("_private.") and owner.get(cmd_of[n]) not in (None, owner[c]):
+            if n.startswith("_private.") and cmd_of[n] != c:
                 publicize.add(_home(nodes, n) or n)
     for n in sorted(publicize):
-        plain = unmangle(n)
-        if plain in nodes:
+        if unmangle(n) in nodes:
             errors.append(
-                f"{plain}: a private declaration used from another attempt has the "
+                f"{unmangle(n)}: a private declaration used from another module has the "
                 "name of a public one; rename one"
             )
-    slices: dict[str, Slice] = {}
-    for s in order:
-        mine = [c for c in reached[s][0] if owner[c] == s] + attached[s]
-        others = {owner[c] for c in reached[s][0] if owner[c] != s} | set(reached[s][1]) | extra[s]
-        mine.sort(key=lambda c: (rank.get(c.module, len(rank)), c.first))
-        imports = tuple(x for x in order if x in others)
-        slices[s] = Slice(s, tuple(mine), imports)
-    return Plan(tuple(order), slices, tuple(errors), tuple(sorted(publicize)))
+    stmt_of = {c: st for st, c in roots.items()}
+    units = {
+        c: Unit(c, tuple(sorted(set(deps[c]), key=order.index)), stmt_of.get(c)) for c in order
+    }
+    return Graph(tuple(order), units, roots, tuple(errors), tuple(sorted(publicize)))
 
 
 def unmangle(name: str) -> str:
@@ -459,23 +463,31 @@ def _attribute_targets(
     return tuple(dict.fromkeys(out))
 
 
-def _topo(items: Sequence[str], uses: Mapping[str, Sequence[str]]) -> list[str]:
-    out: list[str] = []
-    state: dict[str, int] = {}
-
-    def visit(x: str, path: list[str]) -> None:
-        if state.get(x) == 2:
-            return
-        if state.get(x) == 1:
-            raise SliceError("statements use each other: " + " -> ".join([*path, x]))
-        state[x] = 1
-        for y in uses.get(x, ()):
-            visit(y, [*path, x])
-        state[x] = 2
-        out.append(x)
-
-    for x in items:
-        visit(x, [])
+def _topo_cmds(
+    items: Sequence[Command], deps: Mapping[Command, Sequence[Command]]
+) -> list[Command]:
+    out: list[Command] = []
+    state: dict[Command, int] = {}
+    for root in items:
+        if root in state:
+            continue
+        stack: list[tuple[Command, int]] = [(root, 0)]
+        state[root] = 1
+        while stack:
+            c, i = stack[-1]
+            ds = deps.get(c, ())
+            if i < len(ds):
+                stack[-1] = (c, i + 1)
+                d = ds[i]
+                if state.get(d) == 1:
+                    raise SliceError(f"commands depend on each other ({d.module}:{d.first})")
+                if d not in state:
+                    state[d] = 1
+                    stack.append((d, 0))
+                continue
+            stack.pop()
+            state[c] = 2
+            out.append(c)
     return out
 
 
@@ -513,12 +525,18 @@ def _unprivate(lines: list[str]) -> list[str]:
 
 
 def render(
-    module: str, text: str, selected: Iterable[Command], publicize: Iterable[Command] = ()
+    module: str,
+    text: str,
+    selected: Iterable[Command],
+    publicize: Iterable[Command] = (),
+    namespace: str | None = None,
 ) -> str:
     """The selected commands of `module`, in file order, each inside the namespaces and
     sections it was written in (commands in `publicize` lose their `private`), with the
     `open`, `variable`, `universe`, `include`, `omit`, `set_option`, `export` and local
-    `attribute` commands in force at that point replayed."""
+    `attribute` commands in force at that point replayed. With `namespace` (an import's
+    `Imported.«origin»`), everything sits inside it: upstream names resolve relative to it as
+    they did at the root, and dot notation keeps working across support modules."""
     want = {(c.first, c.last) for c in selected if c.module == module}
     public = {(c.first, c.last) for c in publicize if c.module == module}
     lines = text.split("\n")
@@ -562,4 +580,8 @@ def render(
     for f, _ in reversed(emitted):
         if f.header is not None:
             out += [_closer(f), ""]
-    return "\n".join(out).rstrip("\n") + "\n" if out else ""
+    if not out:
+        return ""
+    if namespace is not None:
+        out = [f"namespace {namespace}", "", *out, f"end {namespace}"]
+    return "\n".join(out).rstrip("\n") + "\n"

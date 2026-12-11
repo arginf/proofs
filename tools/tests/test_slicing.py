@@ -73,7 +73,7 @@ class CommandTests(unittest.TestCase):
                 (1, 1, "namespace", "Foo"),
                 (2, 2, "scope", None),
                 (3, 3, "scope", None),
-                (5, 7, "decl", None),  # the doc comment rides with the previous command
+                (5, 5, "decl", None),  # the doc comment below is not part of `twice`
                 (8, 11, "decl", None),  # `@[simp]` on its own line belongs to the theorem
                 (13, 13, "section", "Bar"),
                 (14, 14, "scope", None),
@@ -107,6 +107,13 @@ class CommandTests(unittest.TestCase):
         self.assertEqual((c.kind, c.name), ("section", "Q"))
 
 
+class TrimTests(unittest.TestCase):
+    def test_a_comment_opened_on_a_code_line_is_kept_whole(self) -> None:
+        text = "def x := 1 /- a\n b -/\n\n/-- doc -/\ntheorem y : True := trivial\n"
+        got = [(c.first, c.last) for c in slicing.commands("M", text)]
+        self.assertEqual(got, [(1, 2), (5, 5)])
+
+
 class ClosureTests(unittest.TestCase):
     def test_closure_lists_dependencies_first(self) -> None:
         got = slicing.closure(nodes(), ["Foo.target"])
@@ -125,8 +132,13 @@ class ClosureTests(unittest.TestCase):
         self.assertEqual(set(slicing.closure(ns, ["a"])), {"a", "b"})
 
 
-def cmds(sl: slicing.Slice) -> list[int]:
-    return [c.first for c in sl.commands]
+def firsts(g: slicing.Graph) -> list[int]:
+    return [c.first for c in g.order]
+
+
+def deps_of(g: slicing.Graph, first: int) -> list[int]:
+    (c,) = [c for c in g.order if c.first == first]
+    return [d.first for d in g.units[c].deps]
 
 
 class CommandsForTests(unittest.TestCase):
@@ -136,27 +148,28 @@ class CommandsForTests(unittest.TestCase):
         self.assertEqual([c.first for c in got], [5, 8, 18])
 
 
-class PlanTests(unittest.TestCase):
-    def test_each_command_has_one_owner_and_imports_point_back(self) -> None:
-        p = slicing.plan(nodes(), {"Up": UP}, ["Up"], ["Foo.target", "Foo.twice_eq"])
-        self.assertEqual(p.order, ("Foo.twice_eq", "Foo.target"))
-        self.assertEqual(cmds(p.slices["Foo.twice_eq"]), [5, 8])
-        self.assertEqual(cmds(p.slices["Foo.target"]), [18])
-        self.assertEqual(p.slices["Foo.target"].imports, ("Foo.twice_eq",))
-        self.assertEqual(p.slices["Foo.twice_eq"].imports, ())
-        self.assertEqual(p.errors, ())
+class GraphTests(unittest.TestCase):
+    def test_every_reached_command_is_one_unit_deps_first(self) -> None:
+        g = slicing.graph(nodes(), {"Up": UP}, ["Up"], ["Foo.target", "Foo.twice_eq"])
+        self.assertEqual(firsts(g), [5, 8, 18])
+        self.assertEqual(deps_of(g, 5), [])
+        self.assertEqual(deps_of(g, 8), [5])
+        self.assertEqual(deps_of(g, 18), [5, 8])
+        self.assertEqual(g.statements["Foo.target"].first, 18)
+        self.assertEqual(g.units[g.statements["Foo.twice_eq"]].statement, "Foo.twice_eq")
+        self.assertIsNone(g.units[g.order[0]].statement)
+        self.assertEqual(g.errors, ())
 
-    def test_a_helper_goes_to_the_first_statement_that_needs_it(self) -> None:
-        ns = nodes(**{"Foo.unused": Node("Foo.unused", "Up", ("Foo.twice",), (15, 15))})
-        p = slicing.plan(ns, {"Up": UP}, ["Up"], ["Foo.unused", "Foo.target"])
-        self.assertEqual(p.order, ("Foo.unused", "Foo.target"))
-        self.assertEqual(cmds(p.slices["Foo.unused"]), [5, 15])
-        self.assertEqual(cmds(p.slices["Foo.target"]), [8, 18])
-        self.assertEqual(p.slices["Foo.target"].imports, ("Foo.unused",))
+    def test_units_do_not_depend_on_which_statements_are_chosen(self) -> None:
+        one = slicing.graph(nodes(), {"Up": UP}, ["Up"], ["Foo.target"])
+        two = slicing.graph(nodes(), {"Up": UP}, ["Up"], ["Foo.target", "Foo.twice_eq"])
+        self.assertEqual(one.order, two.order)
+        self.assertEqual({c: u.deps for c, u in one.units.items()},
+                         {c: u.deps for c, u in two.units.items()})  # fmt: skip
 
     def test_unreached_commands_are_left_out(self) -> None:
-        p = slicing.plan(nodes(), {"Up": UP}, ["Up"], ["Foo.target"])
-        self.assertEqual(cmds(p.slices["Foo.target"]), [5, 8, 18])
+        g = slicing.graph(nodes(), {"Up": UP}, ["Up"], ["Foo.twice_eq"])
+        self.assertEqual(firsts(g), [5, 8])
 
     def test_regenerated_names_are_followed_through(self) -> None:
         ns = nodes(
@@ -165,10 +178,10 @@ class PlanTests(unittest.TestCase):
                 "Foo.target": Node("Foo.target", "Up", ("Up._auxLemma.1",), (18, 21)),
             }
         )
-        p = slicing.plan(ns, {"Up": UP}, ["Up"], ["Foo.target"])
-        self.assertEqual(cmds(p.slices["Foo.target"]), [5, 8, 18])
+        g = slicing.graph(ns, {"Up": UP}, ["Up"], ["Foo.target"])
+        self.assertEqual(deps_of(g, 18), [8])
 
-    def test_commands_order_by_module_then_line(self) -> None:
+    def test_order_is_by_module_then_line(self) -> None:
         a = "def a := 1\n"
         b = "def b := a\n\ntheorem t : b = 1 := rfl\n"
         ns = {
@@ -176,20 +189,19 @@ class PlanTests(unittest.TestCase):
             "b": Node("b", "B", ("a",), (1, 1)),
             "t": Node("t", "B", ("b",), (3, 3)),
         }
-        p = slicing.plan(ns, {"A": a, "B": b}, ["A", "B"], ["t"])
-        self.assertEqual([(c.module, c.first) for c in p.slices["t"].commands],
-                         [("A", 1), ("B", 1), ("B", 3)])  # fmt: skip
+        g = slicing.graph(ns, {"A": a, "B": b}, ["A", "B"], ["t"])
+        self.assertEqual([(c.module, c.first) for c in g.order], [("A", 1), ("B", 1), ("B", 3)])
 
     def test_statement_without_range_is_an_error(self) -> None:
         ns = nodes(**{"Foo.target": Node("Foo.target", "Up", ())})
         with self.assertRaises(slicing.SliceError):
-            slicing.plan(ns, {"Up": UP}, ["Up"], ["Foo.target"])
+            slicing.graph(ns, {"Up": UP}, ["Up"], ["Foo.target"])
 
     def test_range_outside_any_command_is_reported(self) -> None:
         ns = nodes(**{"Foo.unused": Node("Foo.unused", "Up", (), (900, 900))})
-        p = slicing.plan(ns, {"Up": UP}, ["Up"], ["Foo.target"])
-        self.assertEqual(len(p.errors), 1)
-        self.assertIn("Foo.unused", p.errors[0])
+        g = slicing.graph(ns, {"Up": UP}, ["Up"], ["Foo.target"])
+        self.assertEqual(len(g.errors), 1)
+        self.assertIn("Foo.unused", g.errors[0])
 
 
 class RenderTests(unittest.TestCase):
@@ -260,32 +272,35 @@ class AttributeAndPrivateTests(unittest.TestCase):
         self.assertEqual(slicing.unmangle("_private.A.B.0.x"), "x")
         self.assertEqual(slicing.unmangle("Baz.f"), "Baz.f")
 
-    def test_a_global_attribute_goes_with_what_it_tags(self) -> None:
-        p = slicing.plan(nodes2(), {"Up2": UP2}, ["Up2"], ["Baz.g", "Baz.f_eq"])
-        self.assertEqual(p.order, ("Baz.f_eq", "Baz.g"))
-        self.assertEqual(cmds(p.slices["Baz.f_eq"]), [3, 5, 7, 9])
-        self.assertEqual(cmds(p.slices["Baz.g"]), [11])
+    def test_a_global_attribute_is_a_unit_that_later_users_import(self) -> None:
+        g = slicing.graph(nodes2(), {"Up2": UP2}, ["Up2"], ["Baz.g", "Baz.f_eq"])
+        self.assertEqual(firsts(g), [3, 5, 7, 9, 11])
+        self.assertEqual(deps_of(g, 9), [7])
+        self.assertEqual(deps_of(g, 11), [5, 7, 9])
 
     def test_an_attribute_nobody_needs_is_dropped(self) -> None:
         ns = nodes2()
         ns["Baz.g"] = Node("Baz.g", "Up2", (), (11, 12))
-        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.g"])
-        self.assertEqual(cmds(p.slices["Baz.g"]), [11])
+        g = slicing.graph(ns, {"Up2": UP2}, ["Up2"], ["Baz.g"])
+        self.assertEqual(firsts(g), [11])
 
-    def test_private_names_used_across_attempts_are_publicized(self) -> None:
-        ns = nodes2()
-        ns["Baz.g"] = Node("Baz.g", "Up2", ("Baz.f", AUX), (11, 12))
-        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.f_eq", "Baz.g"])
-        self.assertEqual(p.publicize, (AUX,))
-        p2 = slicing.plan(nodes2(), {"Up2": UP2}, ["Up2"], ["Baz.f_eq", "Baz.g"])
-        self.assertEqual(p2.publicize, ())
+    def test_an_attribute_never_reaches_code_before_it(self) -> None:
+        text = UP2.replace("attribute [simp] f_eq\n", "\n").replace(
+            "end Baz\n", "attribute [simp] f_eq\n\nend Baz\n"
+        )
+        g = slicing.graph(nodes2(), {"Up2": text}, ["Up2"], ["Baz.g"])
+        self.assertEqual(deps_of(g, 11), [5, 7])
+        self.assertEqual(firsts(g), [3, 5, 7, 11])
+
+    def test_private_names_used_outside_their_command_are_publicized(self) -> None:
+        g = slicing.graph(nodes2(), {"Up2": UP2}, ["Up2"], ["Baz.g"])
+        self.assertEqual(g.publicize, (AUX,))
 
     def test_a_publicized_name_clashing_with_a_public_one_is_an_error(self) -> None:
         ns = nodes2()
-        ns["Baz.g"] = Node("Baz.g", "Up2", ("Baz.f", AUX), (11, 12))
         ns["Baz.aux"] = Node("Baz.aux", "Up2", (), (5, 5))
-        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.f_eq", "Baz.g"])
-        self.assertTrue(any("Baz.aux" in e for e in p.errors), p.errors)
+        g = slicing.graph(ns, {"Up2": UP2}, ["Up2"], ["Baz.g"])
+        self.assertTrue(any("Baz.aux" in e for e in g.errors), g.errors)
 
     def test_render_drops_private_only_where_asked(self) -> None:
         index = slicing.commands("Up2", UP2)
@@ -297,31 +312,77 @@ class AttributeAndPrivateTests(unittest.TestCase):
         self.assertEqual(slicing.render("M", attrs, [c], [c]), "@[simp] protected def x := 1\n")
 
 
+UP3 = """\
+structure Foo where
+  n : Nat
+
+def Foo.double (x : Foo) : Nat := 2 * x.n
+
+theorem Foo.double_eq (x : Foo) : x.double = x.n + x.n := by
+  unfold Foo.double
+  omega
+
+theorem uses_root (x : Foo) : x.double = 2 * x.n := rfl
+"""
+
+
+def nodes3() -> dict[str, Node]:
+    return {
+        "Foo": Node("Foo", "Up3", (), (1, 2)),
+        "Foo.mk": Node("Foo.mk", "Up3", ("Foo",), (1, 2)),
+        "Foo.n": Node("Foo.n", "Up3", ("Foo",), (2, 2)),
+        "Foo.double": Node("Foo.double", "Up3", ("Foo", "Foo.n"), (4, 4)),
+        "Foo.double_eq": Node("Foo.double_eq", "Up3", ("Foo", "Foo.double", "Foo.n"), (6, 8)),
+        "uses_root": Node("uses_root", "Up3", ("Foo", "Foo.double", "Foo.n"), (10, 10)),
+    }
+
+
+class RenderNamespaceTests(unittest.TestCase):
+    def test_origin_namespace(self) -> None:
+        self.assertEqual(
+            slicing.origin_namespace("lin-gerstenhaber"), "Imported.«lin-gerstenhaber»"
+        )
+        for bad in ("", "Lin", "a»b", "a b", "-x"):
+            with self.subTest(bad=bad), self.assertRaises(slicing.SliceError):
+                slicing.origin_namespace(bad)
+
+    def test_render_wraps_in_the_origin_namespace(self) -> None:
+        (c,) = [c for c in slicing.commands("Up3", UP3) if c.first == 4]
+        self.assertEqual(
+            slicing.render("Up3", UP3, [c], namespace=slicing.origin_namespace("lin")),
+            "namespace Imported.«lin»\n\ndef Foo.double (x : Foo) : Nat := 2 * x.n\n\n"
+            "end Imported.«lin»\n",
+        )
+
+
 @unittest.skipUnless(shutil.which("lean"), "needs lean on PATH (core only)")
 class LeanRenderTests(unittest.TestCase):
-    def test_every_slice_compiles_against_its_imports(self) -> None:
-        p = slicing.plan(nodes(), {"Up": UP}, ["Up"], ["Foo.target", "Foo.twice_eq"])
-        self._compile(p, nodes(), "Up", UP)
+    def test_dot_notation_works_across_units_in_the_origin_namespace(self) -> None:
+        g = slicing.graph(nodes3(), {"Up3": UP3}, ["Up3"], ["Foo.double_eq", "uses_root"])
+        self.assertEqual(firsts(g), [1, 4, 6, 10])
+        self._compile(g, nodes3(), "Up3", UP3, slicing.origin_namespace("lin"))
+
+    def test_every_unit_compiles_against_its_deps(self) -> None:
+        g = slicing.graph(nodes(), {"Up": UP}, ["Up"], ["Foo.target", "Foo.twice_eq"])
+        self._compile(g, nodes(), "Up", UP, slicing.origin_namespace("lin"))
 
     def test_global_attributes_and_publicized_privates_compile(self) -> None:
-        ns = nodes2()
-        ns["Baz.g"] = Node("Baz.g", "Up2", ("Baz.f", "Baz.f_eq", AUX), (11, 12))
-        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.g", "Baz.f_eq"])
-        self.assertEqual(p.publicize, (AUX,))
-        self.assertEqual(cmds(p.slices["Baz.f_eq"]), [3, 5, 7, 9])
-        self._compile(p, ns, "Up2", UP2)
+        g = slicing.graph(nodes2(), {"Up2": UP2}, ["Up2"], ["Baz.g", "Baz.f_eq"])
+        self.assertEqual(g.publicize, (AUX,))
+        self._compile(g, nodes2(), "Up2", UP2, slicing.origin_namespace("lin"))
 
-    def _compile(self, p: slicing.Plan, ns: dict[str, Node], module: str, text: str) -> None:
-        public = slicing.commands_for(ns, {module: text}, p.publicize)
+    def _compile(
+        self, g: slicing.Graph, ns: dict[str, Node], module: str, text: str, space: str
+    ) -> None:
+        public = slicing.commands_for(ns, {module: text}, g.publicize)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            for i, s in enumerate(p.order):
-                sl = p.slices[s]
-                head = "".join(f"import S{p.order.index(x)}\n" for x in sl.imports)
-                body = slicing.render(module, text, sl.commands, public)
-                (root / f"S{i}.lean").write_text(head + "\n" + body, encoding="utf-8")
+            for i, c in enumerate(g.order):
+                head = "".join(f"import U{g.order.index(x)}\n" for x in g.units[c].deps)
+                body = slicing.render(module, text, [c], public, space)
+                (root / f"U{i}.lean").write_text(head + "\n" + body, encoding="utf-8")
                 run = subprocess.run(
-                    ["lean", "-o", f"S{i}.olean", f"S{i}.lean"],
+                    ["lean", "-o", f"U{i}.olean", f"U{i}.lean"],
                     cwd=root, capture_output=True, text=True, check=False,
                     env={"LEAN_PATH": str(root) + ":" + _libdir(), "PATH": _path()},
                 )  # fmt: skip
