@@ -104,8 +104,9 @@ class ScopeTests(unittest.TestCase):
 
     def test_rejects_outside_two_folders_two_attempts_branch_and_paths(self) -> None:
         self.assertTrue(arginf.check_scope([layout.statement_path(H), "lakefile.toml"], f"{H}/x"))
-        self.assertTrue(
-            arginf.check_scope([layout.statement_path(H), layout.statement_path(A)], f"{H}/x")
+        # Two statements are a bundle: allowed here, reachability is branch_errors' job.
+        self.assertEqual(
+            arginf.check_scope([layout.statement_path(H), layout.statement_path(A)], f"{H}/x"), []
         )
         two = [layout.attempt_path(H, A, "Attempt.lean"), layout.attempt_path(H, H, "Attempt.lean")]
         self.assertTrue(arginf.check_scope(two, f"{H}/x"))
@@ -114,6 +115,22 @@ class ScopeTests(unittest.TestCase):
         self.assertTrue(arginf.check_scope([f"Theorems/{H[:2]}/{H}/Proof.lean"], f"{H}/x"))
         trick = f"Theorems/{H[:2]}/{H}/../../../lakefile.toml"
         self.assertTrue(arginf.check_scope([trick], f"{H}/x"))
+
+    def test_bundles_are_statements_only_and_branch_on_a_member(self) -> None:
+        both = [layout.statement_path(H), layout.statement_path(A)]
+        self.assertEqual(arginf.check_scope(both, f"{A}/x"), [])
+        errs = arginf.check_scope(both, f"{'f' * 20}/x")
+        self.assertTrue(any("branch" in e for e in errs), errs)
+        with_attempt = [*both, layout.attempt_path(H, A, "Attempt.lean")]
+        errs = arginf.check_scope(with_attempt, f"{H}/x")
+        self.assertTrue(any("one folder" in e for e in errs), errs)
+
+    def test_bundle_size_cap(self) -> None:
+        many = [f"{i:020x}" for i in range(1, arginf.MAX_BUNDLE + 2)]
+        paths = [layout.statement_path(h) for h in many]
+        self.assertEqual(arginf.check_scope(paths[:-1], f"{many[0]}/x"), [])
+        errs = arginf.check_scope(paths, f"{many[0]}/x")
+        self.assertTrue(any(str(arginf.MAX_BUNDLE) in e for e in errs), errs)
 
     def test_curation_is_maintainer_only(self) -> None:
         errs = arginf.check_scope(["curation.toml"], f"{H}/x")
@@ -324,3 +341,41 @@ class JunkCheckpointTests(unittest.TestCase):
         cf.write_text(cf.read_text().replace("intro n\n  sorry", "intro n\n  rfl"))
         c = arginf.seal_attempt(cf.parent)
         self.assertEqual(arginf.check_attempt((root / layout.attempt_path(h, c)).parent), [])
+
+
+class BundleTests(unittest.TestCase):
+    """A bundle is one PR: a root statement and the new statements it imports (plan §2.1)."""
+
+    @staticmethod
+    def stmt(*parts: str) -> str:
+        imports = "".join(f"import {layout.statement_module(x)}\n" for x in parts)
+        return imports + "def statement : Prop := True\n"
+
+    def test_every_member_is_reachable_from_the_root(self) -> None:
+        r, p, q, z = "1" * 20, "2" * 20, "3" * 20, "4" * 20
+        texts = {r: self.stmt(p), p: self.stmt(q), q: self.stmt(), z: self.stmt()}
+        self.assertEqual(arginf.bundle_errors(r, {r, p, q}, texts.__getitem__), [])
+        errs = arginf.bundle_errors(r, {r, p, q, z}, texts.__getitem__)
+        self.assertEqual(len(errs), 1)
+        self.assertIn(z, errs[0])
+        # Reached only through a statement outside the bundle: not reachable.
+        texts[r] = self.stmt(z)
+        self.assertTrue(arginf.bundle_errors(r, {r, q}, texts.__getitem__))
+
+    def test_import_cycles_terminate(self) -> None:
+        r, p = "1" * 20, "2" * 20
+        texts = {r: self.stmt(p), p: self.stmt(r)}
+        self.assertEqual(arginf.bundle_errors(r, {r, p}, texts.__getitem__), [])
+
+    def test_branch_errors_on_a_real_tree(self) -> None:
+        root = repo()
+        p = arginf.new_theorem(root, "1 = 1", imports=("Init",))
+        q = arginf.new_theorem(root, "2 = 2", imports=("Init",))
+        r = arginf.compose_statement(root, f"{p} -> {q}")
+        z = arginf.new_theorem(root, "3 = 3", imports=("Init",))
+        good = [layout.statement_path(x) for x in (r, p, q)]
+        self.assertEqual(arginf.branch_errors(root, good, f"{r}/x"), [])
+        errs = arginf.branch_errors(root, [*good, layout.statement_path(z)], f"{r}/x")
+        self.assertTrue(any(z in e and "root" in e for e in errs), errs)
+        # The branch names the root: a part as branch doesn't reach the others.
+        self.assertTrue(arginf.branch_errors(root, good, f"{p}/x"))

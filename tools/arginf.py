@@ -102,8 +102,13 @@ def statement_hash(text: str) -> str:
 # Scope checks (used by CI on every PR) -------------------------------------
 
 
+MAX_BUNDLE = 50  # statements in one bundle PR (integrity plan §2.1)
+
+
 def check_scope(changed: list[str], branch: str) -> list[str]:
-    """A PR touches one theorem folder and at most one attempt inside it.
+    """A PR touches one theorem folder and at most one attempt inside it, or is a bundle:
+    Statement.lean files only, at most MAX_BUNDLE, the branch named after one of them (the
+    root). That every one is reachable from the root is `bundle_errors`' job.
 
     Paths must have the exact sharded shape (layout.parse_path): right shard, fixed depth,
     20-digit hashes."""
@@ -118,19 +123,51 @@ def check_scope(changed: list[str], branch: str) -> list[str]:
         folders.add(parsed.statement)
         if parsed.attempt is not None:
             attempts.add(parsed.attempt)
-    if len(folders) > 1:
+    bundle = len(folders) > 1 and not attempts
+    if len(folders) > 1 and not bundle:
         errors.append(f"a PR may change one folder only, found {sorted(folders)}")
+    if bundle and len(folders) > MAX_BUNDLE:
+        errors.append(f"a bundle may add at most {MAX_BUNDLE} statements, found {len(folders)}")
     if len(attempts) > 1:
         errors.append(f"a PR may add one attempt only, found {sorted(attempts)}")
     if len(folders) == 1:
         (h,) = folders
         if not branch.startswith(f"{h}/"):
             errors.append(f"branch must start with '{h}/' (got '{branch}')")
+    elif bundle and ("/" not in branch or branch.split("/", 1)[0] not in folders):
+        errors.append(f"a bundle's branch must start with '<root hash>/' (got '{branch}')")
     elif not changed:
         errors.append("no changes")
     if not folders and changed and not any("branch" in e for e in errors):
         errors.append("branch must start with '<hash>/' of the folder it changes")
     return errors
+
+
+def bundle_errors(root_hash: str, members: set[str], read: Callable[[str], str]) -> list[str]:
+    """Every statement in a bundle is imported by its root, directly or through other members.
+
+    `read(h)` is a member's Statement.lean text. Imports of statements outside the bundle are
+    not followed: catalog statements are reused, never part of the bundle."""
+    if root_hash not in members:
+        return [f"the bundle's root {root_hash} is not one of its statements"]
+    seen: set[str] = set()
+    stack = [root_hash]
+    while stack:
+        h = stack.pop()
+        if h in seen:
+            continue
+        seen.add(h)
+        for module in _imports(read(h)):
+            dep = layout.module_statement(module)
+            if dep in members and dep not in seen:
+                stack.append(dep)
+    loose = sorted(members - seen)
+    if loose:
+        return [
+            f"not imported by the root {root_hash}, directly or through other new statements: "
+            f"{', '.join(loose)} (a bundle is one statement and the new statements it uses)"
+        ]
+    return []
 
 
 # Folders ---------------------------------------------------------------------
@@ -210,6 +247,11 @@ COMPOSED_HELP = (
 
 def _imports(text: str) -> list[str]:
     return _IMPORT_LINE_RE.findall(strip_comments(text))
+
+
+def imports_of(text: str) -> list[str]:
+    """The modules a Lean file imports (comments ignored)."""
+    return _imports(text)
 
 
 def composed_formula(text: str) -> compose.Formula | None:
@@ -849,8 +891,17 @@ def _lean_version() -> str | None:
 
 
 def branch_errors(root: Path, changed: list[str], branch: str) -> list[str]:
-    """CI's scope job: one folder, matching hash and branch, folder and safety checks."""
+    """CI's scope job: one folder (or one bundle), matching hash and branch, folder and safety
+    checks."""
     errors = check_scope(changed, branch)
+    parsed_all = [p for p in map(layout.parse_path, changed) if not isinstance(p, str)]
+    members = {p.statement for p in parsed_all}
+    if len(members) > 1 and all(p.kind == "statement" for p in parsed_all):
+        texts: dict[str, str] = {}
+        for h in members:
+            path = root / layout.statement_path(h)
+            texts[h] = path.read_text(encoding="utf-8") if path.is_file() else ""
+        errors += bundle_errors(branch.split("/", 1)[0], members, texts.__getitem__)
     for c in changed:
         parsed = layout.parse_path(c)
         if isinstance(parsed, str):

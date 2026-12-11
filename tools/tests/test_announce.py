@@ -296,3 +296,18 @@ class SettledBadgeTests(unittest.TestCase):
         self.assertIn(
             announce.FIRST, announce.merged_body(ENTRIES[1], ENTRIES, INFO, settled=frozenset({S2}))
         )
+
+
+class BundleBodyTests(unittest.TestCase):
+    def test_a_bundle_says_how_many_statements_and_links_its_root(self) -> None:
+        en = ledger.Entry(7, "alice", "statement", S, None, "2026-11-27T00:00:00Z", (S2,))
+        body = announce.merged_body(en, [en], INFO)
+        self.assertIn("2 new statements", body)
+        self.assertIn(announce.statement_url(S), body)
+
+    def test_the_bundle_author_gets_no_credit_for_proving_a_part(self) -> None:
+        bundle = ledger.Entry(7, "alice", "statement", S, None, "2026-11-27T00:00:00Z", (S2,))
+        proof = e(8, "alice", "proof", S2, A1, "2026-11-27T05:00:00Z")
+        body = announce.merged_body(proof, [bundle, proof], INFO)
+        self.assertIn(announce.FIRST, body)
+        self.assertNotIn(announce.CREDIT, body)
