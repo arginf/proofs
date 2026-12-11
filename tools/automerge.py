@@ -79,6 +79,53 @@ def _decide_statement(
     return Decision(True, "new Lean-only statement, checks passed", h, kind="statement")
 
 
+def _decide_bundle(
+    statements: set[str],
+    statement_exists: Callable[[str], bool],
+    read: Callable[[str], str],
+    recent_statements: Callable[[], int],
+    caps: limits.Caps,
+) -> Decision:
+    """A root statement and the new statements it imports: one PR, one of the daily statements.
+
+    The root is the one member no other member imports (exactly one, or the bundle is refused);
+    CI's scope check also tied it to the branch."""
+    if len(statements) > arginf.MAX_BUNDLE:
+        return Decision(
+            False,
+            f"a bundle may add at most {arginf.MAX_BUNDLE} statements, found {len(statements)}",
+            kind="statement",
+        )
+    texts = {h: read(layout.statement_path(h)) for h in sorted(statements)}
+    imported = {
+        dep
+        for t in texts.values()
+        for m in arginf.imports_of(t)
+        if (dep := layout.module_statement(m)) is not None
+    }
+    roots = sorted(statements - imported)
+    if len(roots) != 1:
+        return Decision(False, f"a bundle has one root statement, found {roots}", kind="statement")
+    (h,) = roots
+    errors = arginf.bundle_errors(h, statements, texts.__getitem__)
+    for x in sorted(statements):
+        if statement_exists(x):
+            errors.append(f"statement {x} already exists")
+        errors += safety.statement_errors(layout.statement_path(x), texts[x], x)
+    if errors:
+        return Decision(False, "; ".join(errors), h, kind="statement")
+    if recent_statements() >= caps.statements:
+        return Decision(
+            False, f"author reached {caps.statements} new statements in 24 h", h, kind="statement"
+        )
+    return Decision(
+        True,
+        f"new bundle of {len(statements)} Lean-only statements, checks passed",
+        h,
+        kind="statement",
+    )
+
+
 _ENQUEUE = (
     "mutation($id: ID!, $sha: GitObjectID!) { enqueuePullRequest(input: "
     "{pullRequestId: $id, expectedHeadOid: $sha}) { mergeQueueEntry { position } } }"
@@ -212,9 +259,9 @@ def _decide(
         names.add(parsed.name)
     if statements and folders:
         return Decision(False, "a new statement and an attempt together: a maintainer merges")
+    if len(statements) > 1:
+        return _decide_bundle(statements, statement_exists, attempt_lean, recent_statements, caps)
     if statements:
-        if len(statements) != 1:
-            return Decision(False, "one new statement per PR")
         (h,) = statements
         return _decide_statement(h, statement_exists, attempt_lean, recent_statements, caps)
     if len(folders) != 1 or names != expected:
@@ -405,7 +452,8 @@ def main(argv: list[str] | None = None) -> int:
         names = [str(f["filename"]) for f in all_pages(files_page)]
         if int(merged_pr.get("changed_files", -1)) != len(names):
             continue
-        en = ledger.entry_from_pr(n, login, labels, merged_pr.get("merged_at"), names)
+        head = str((merged_pr.get("head") or {}).get("ref", "")).split("/", 1)[0]
+        en = ledger.entry_from_pr(n, login, labels, merged_pr.get("merged_at"), names, root=head)
         if en is not None:
             gap.append(en)
 

@@ -41,7 +41,7 @@ jobs:
       - name: Tool tests
         run: python3 -m unittest discover -s tools/tests -t .
       - id: scope
-        name: One folder, matching hash and branch
+        name: One folder or bundle, matching hash and branch
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -82,9 +82,11 @@ jobs:
           python3 tools/arginf.py check --base "$BASE_SHA" --branch "$HEAD_REF"
           # Every commit signed off by its author (DCO, tools/attest.py; merge commits exempt).
           python3 -m tools.attest signoff --base "$BASE_SHA"
+          # The branch's folder, or a bundle's root (its branch) and every statement it adds.
+          FOLDERS=$(git diff --name-only "$BASE_SHA...HEAD" | sed -nE 's#^Theorems/[0-9a-f]{2}/([0-9a-f]{20})/.*#\1#p' | sort -u | tr '\n' ' ')
           echo "hash=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
-          echo "statements=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
-          echo "new=$(python3 -m tools.fingerprint new --base "$BASE_SHA" "${HEAD_REF%%/*}")" >> "$GITHUB_OUTPUT"
+          echo "statements=$FOLDERS" >> "$GITHUB_OUTPUT"
+          echo "new=$(python3 -m tools.fingerprint new --base "$BASE_SHA" $FOLDERS)" >> "$GITHUB_OUTPUT"
           ATTEMPT=$(git diff --name-only "$BASE_SHA...HEAD" | sed -nE 's#^Theorems/[0-9a-f]{2}/[0-9a-f]{20}/attempts/[0-9a-f]{2}/([0-9a-f]{20})/.*#\1#p' | sort -u | head -1)
           echo "attempt=$ATTEMPT" >> "$GITHUB_OUTPUT"
   lean:
@@ -153,8 +155,10 @@ jobs:
             # Not provable by one cheap tactic (tools/probe.py; curation.toml trivial_ok excepted).
             python3 -m tools.probe check --fast $NEW
           fi
-          # The PR's own file compiles with no warnings but sorry (tools/proof_lint.py).
-          python3 tools/arginf.py lint "$HASH" ${ATTEMPT:+--attempt "$ATTEMPT"}
+          # The PR's own files compile with no warnings but sorry (tools/proof_lint.py): its
+          # attempt, or each statement it adds (a bundle adds several).
+          if [ -n "$ATTEMPT" ]; then python3 tools/arginf.py lint "$HASH" --attempt "$ATTEMPT"
+          else for s in $STATEMENTS; do python3 tools/arginf.py lint "$s"; done; fi
       # Full path: restore the dependency build (Mathlib, CSLib, cslib-frontier) saved by main.
       - name: Restore dependency cache
         if: steps.fast.outputs.full == 'true'
@@ -234,7 +238,7 @@ jobs:
           elif [ -n "$NEW" ]; then python3 -m tools.probe check --report-only $NEW
           elif [ "$FULL" == "true" ]; then python3 -m tools.probe canary
           else echo "no new statements"; fi
-      # Contributor PRs: the one file the PR adds compiles with no warnings but sorry. Merged
+      # Contributor PRs: the files the PR adds compile with no warnings but sorry. Merged
       # files it imports are never linted. Builds with no new file (toolchain, Mathlib or linter
       # changes) run the canary alone, so a renamed linter fails here, not on contributors.
       - name: Lint the new file (no warnings but sorry)
@@ -242,6 +246,7 @@ jobs:
         env:
           S: ${{ steps.what.outputs.statements }}
         run: |
-          if [ -n "$HASH" ]; then python3 tools/arginf.py lint "$HASH" ${ATTEMPT:+--attempt "$ATTEMPT"}
+          if [ -n "$HASH" ] && [ -n "$ATTEMPT" ]; then python3 tools/arginf.py lint "$HASH" --attempt "$ATTEMPT"
+          elif [ -n "$HASH" ]; then for s in $STATEMENTS; do python3 tools/arginf.py lint "$s"; done
           elif [ "$FULL" == "true" ]; then python3 tools/arginf.py lint-canary $S
           else echo "no contributor file to lint"; fi

@@ -7,7 +7,7 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 1. Get the statement hash `H` from arginf.com or `python3 tools/arginf.py index`.
 2. `A=$(python3 tools/arginf.py attempt "$H")`, then edit the file `python3 tools/arginf.py path "$H" "$A"` prints.
 3. `A=$(python3 tools/arginf.py seal "$D")` after every edit (the attempt's name is its hash).
-4. Branch `"$H/$A"`, one folder and one attempt per PR. Commit with `git commit -s` (sign-off is required).
+4. Branch `"$H/$A"`, one folder and one attempt per PR (or a bundle: a root statement and the new statements it imports, up to 50, on branch `"<root>/…"`). Commit with `git commit -s` (sign-off is required).
 5. `python3 tools/arginf.py check`, then `python3 tools/arginf.py presubmit` if you have Lean. Presubmit compiles, kernel-checks, audits and lints, in CI's order.
 
 ## What a theorem file may contain

@@ -58,6 +58,8 @@ python3 tools/arginf.py compose "~<hash> -> <hash>"   # ¬ ~, ∧ &, ∨ |, → 
 
 `compose` writes the one canonical `Statement.lean` for that formula: `¬Theorems.«<hash>».statement → Theorems.«<hash>».statement`, importing exactly those two Statement modules. It refuses a formula that's true or false by logic alone, that equals one of its parts, that doesn't use one of its parts, or that is the same as a composed statement already in the catalog up to logic (`B ∧ A` for `A ∧ B`, `¬¬A` for `A`). Write xor as `~(A <-> B)`. A composed statement joins at most 8 parts, and at most 12 statements once composed parts are expanded.
 
+**Bundles.** The new parts and the statement that joins them go in one PR, a bundle: up to 50 new `Statement.lean` files and no attempts. Name the branch after the root, the statement that imports the others (`<root hash>/<anything>`). Every new statement must be imported by the root, directly or through other new ones, so CI refuses a loose extra. Parts already in the catalog are imported, not added, and don't count. A bundle needs one `Source:` line and counts as one of your 5 statement PRs a day.
+
 A composed statement that its parts' proofs already decide is **settled**: `A ∨ X` once A is proved, or `A → B` once B is. If it was settled when its first proof merged, that proof gets no 💡 and no daily-cap credit, and its page says it's settled. Only proofs that merged strictly before count, and only of statements inside the composition. A reduction like `A → B` proved while neither part is settled keeps its credit, whatever is proved later.
 
 CI decides atomic or composed from the term Lean elaborates, not from your text, so notation, `≠`, `∉` or if-then-else can't hide a composition. If yours mixes the two, CI lists each whole claim to pull out.
@@ -159,7 +161,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 
 - **A complete proof** (a new attempt with no `sorry`) of a statement that's already on `main` merges automatically once CI is green. No human is involved. The daily cap is earned: 10 a day to start, plus 5 for every statement someone else added that you proved first, up to 200. A [settled](#atomic-or-composed) composition earns nothing.
 - **A partial attempt** (with `sorry`) is a checkpoint, and it also merges automatically once CI is green, up to 20 per author a day. It must make progress, so CI rejects the bare `by sorry` template and unchanged copies of the parent.
-- **A new statement** (a PR adding only `Theorems/<ab>/<hash>/Statement.lean`) merges automatically once CI is green, if it has no `sorry` and imports only Lean core, Mathlib, CSLib or cslib-frontier. Its PR description needs a `Source:` line ([Add a statement](#add-a-statement)). Each author gets up to 5 a day. Beyond that, a maintainer merges.
+- **A new statement** (a PR adding only `Theorems/<ab>/<hash>/Statement.lean`, or a [bundle](#atomic-or-composed) of them) merges automatically once CI is green, if it has no `sorry` and imports only Lean core, Mathlib, CSLib or cslib-frontier. Its PR description needs a `Source:` line ([Add a statement](#add-a-statement)). Each author gets up to 5 such PRs a day (a bundle counts once). Beyond that, a maintainer merges.
 - **Daily caps** count every PR merged or waiting in the queue in the last 24 hours. A maintainer can raise or lower them for one author in `limits.toml`. Ask in an issue if you regularly hit them.
 - **Moderation:** before any automatic merge, the PR's title, description and identifier names are screened by an open-weights toxicity model and a private word list. If anything trips, the PR is labelled `needs-review` and waits for a maintainer.
 - **New GitHub accounts** (younger than 7 days) always wait for a maintainer.
@@ -167,7 +169,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 
 ## The rules CI enforces
 
-1. **One folder per PR.** A PR changes exactly one statement folder `Theorems/<ab>/<hash>/`: either `Statement.lean`, or at most one `attempts/<cd>/<attempt>/` (`Attempt.lean` and `attempt.toml`). `<ab>` and `<cd>` are the first two digits of the hash. `arginf.py` writes the folders for you, and `arginf.py path <hash> [<attempt>]` prints them.
+1. **One folder per PR.** A PR changes exactly one statement folder `Theorems/<ab>/<hash>/`: either `Statement.lean`, or at most one `attempts/<cd>/<attempt>/` (`Attempt.lean` and `attempt.toml`). The exception is a [bundle](#atomic-or-composed): up to 50 new `Statement.lean` files, all imported by the root the branch is named after. `<ab>` and `<cd>` are the first two digits of the hash. `arginf.py` writes the folders for you, and `arginf.py path <hash> [<attempt>]` prints them.
 2. **Branch name.** Your branch is named `<hash>/<anything>`.
 3. **Names are hashes.** Folder and attempt names equal their hashes (20 hex digits), in the shard their first two digits name. A different statement is a different folder, and merged files never change.
 4. **Lean only.** No comments, no string literals, no other files. `attempt.toml` holds only `parent`.
@@ -237,7 +239,7 @@ Splitting a long proof into several lemmas gives each its own budget, and keeps 
 | `guard` fails | Your PR changes a file outside `Theorems/`. Remove that change; open an issue for tooling or docs ideas. |
 | `scope` fails on the branch name | Rename the branch to `<hash>/<anything>`: `git branch -m "$H/<name>"`, push it, and open a new PR from it. |
 | `scope` fails on a folder or name | Use the folder `arginf.py path` prints, and run `arginf.py seal` after every edit to an attempt. |
-| `scope` fails on more than one folder | Split the work: one statement or one attempt per PR. |
+| `scope` fails on more than one folder | Split the work: one attempt per PR, or one statement or bundle per PR. In a bundle, the branch starts with the root's hash and the root imports every new statement. |
 | `lean` fails on safety | The message names the line and the rule (see rule 6). Comments are the most common cause: delete them and explain in the PR description instead. |
 | `lean` fails to build | Run `python3 tools/arginf.py presubmit` to see Lean's error locally. |
 | `lean` fails the lint | Lean printed a warning or a `Try this:`. The message names the line and the linter: see [Writing clean Lean](#writing-clean-lean-rule-8). |

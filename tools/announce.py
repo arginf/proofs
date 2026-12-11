@@ -147,7 +147,7 @@ def _badges(
     ):
         out.append(FIRST)
         creator = next(
-            (x.author for x in entries if x.kind == "statement" and x.statement == en.statement),
+            (x.author for x in entries if x.kind == "statement" and en.statement in x.statements()),
             None,
         )
         if creator != en.author:
@@ -175,7 +175,13 @@ def merged_body(
     statement (a composition its parts already decided) isn't first and earns no credit."""
     url = statement_url(en.statement)
     if en.kind == "statement":
-        text = f"📌 **Merged: new statement.** It's on [its page]({url}), open for proofs."
+        if en.parts:
+            text = (
+                f"📌 **Merged: {len(en.statements())} new statements.** The root is on "
+                f"[its page]({url}), with links to its parts, all open for proofs."
+            )
+        else:
+            text = f"📌 **Merged: new statement.** It's on [its page]({url}), open for proofs."
     elif en.kind == "checkpoint":
         goals = info.get(str(en.attempt), (0, 0))[1]
         text = (

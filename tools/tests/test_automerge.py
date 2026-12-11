@@ -2,7 +2,7 @@
 
 import unittest
 
-from tools import automerge, layout
+from tools import arginf, automerge, layout
 
 H = "0123456789abcdef0123"
 A = "ba98765432100123abcd"
@@ -315,3 +315,88 @@ class StatusTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BundleDecideTests(unittest.TestCase):
+    """A bundle (root statement plus the new statements it imports) merges as one statement PR:
+    one Source line, one of the author's 5 a day, at most 50 statements (plan §2.1)."""
+
+    R, P, Q = "1" * 20, "2" * 20, "3" * 20
+
+    def text(self, h: str, *parts: str) -> str:
+        imports = (
+            "".join(f"import {layout.statement_module(x)}\n" for x in parts) or "import Init\n"
+        )
+        ns = f"Theorems.«{h}»"
+        return f"{imports}\nnamespace {ns}\n\ndef statement : Prop :=\n  True\n\nend {ns}\n"
+
+    def decide(
+        self,
+        texts: dict[str, str],
+        existing: frozenset[str] = frozenset(),
+        recent: int = 0,
+        body: str = "Source: own formalization",
+    ) -> automerge.Decision:
+        by_path = {layout.statement_path(h): t for h, t in texts.items()}
+        fs = files(*by_path)
+        return automerge.decide(
+            fs,
+            statement_exists=lambda h: h in existing,
+            attempt_lean=lambda path: by_path[path],
+            recent_statements=lambda: recent,
+            recent_checkpoints=lambda: 0,
+            recent_proofs=lambda: 0,
+            changed_files=len(fs),
+            account_age_days=lambda: 365.0,
+            body=body,
+        )
+
+    def tree(self) -> dict[str, str]:
+        return {
+            self.R: self.text(self.R, self.P, self.Q),
+            self.P: self.text(self.P),
+            self.Q: self.text(self.Q),
+        }
+
+    def test_a_tree_merges_with_its_root_as_the_theorem(self) -> None:
+        d = self.decide(self.tree())
+        self.assertTrue(d.merge, d.reason)
+        self.assertEqual((d.kind, d.theorem), ("statement", self.R))
+
+    def test_one_bundle_counts_once_against_the_daily_cap(self) -> None:
+        self.assertTrue(self.decide(self.tree(), recent=automerge.DAILY_STATEMENTS - 1).merge)
+        self.assertFalse(self.decide(self.tree(), recent=automerge.DAILY_STATEMENTS).merge)
+
+    def test_a_loose_statement_is_refused(self) -> None:
+        texts = self.tree()
+        texts[self.R] = self.text(self.R, self.P)
+        d = self.decide(texts)
+        self.assertFalse(d.merge)
+        self.assertIn(self.Q, d.reason)
+
+    def test_two_roots_are_refused(self) -> None:
+        d = self.decide({self.P: self.text(self.P), self.Q: self.text(self.Q)})
+        self.assertFalse(d.merge)
+
+    def test_an_existing_member_is_refused(self) -> None:
+        d = self.decide(self.tree(), existing=frozenset({self.P}))
+        self.assertFalse(d.merge)
+        self.assertIn(self.P, d.reason)
+
+    def test_every_member_passes_the_safety_checks(self) -> None:
+        texts = self.tree()
+        texts[self.Q] = texts[self.Q].replace("True", "sorry")
+        self.assertFalse(self.decide(texts).merge)
+
+    def test_a_bundle_needs_a_source_line(self) -> None:
+        self.assertFalse(self.decide(self.tree(), body="").merge)
+
+    def test_size_cap(self) -> None:
+        parts = [f"{i:020x}" for i in range(2, 2 + arginf.MAX_BUNDLE)]
+        texts = {self.R: self.text(self.R, *parts), **{p: self.text(p) for p in parts}}
+        d = self.decide(texts)
+        self.assertFalse(d.merge)
+        self.assertIn(str(arginf.MAX_BUNDLE), d.reason)
+        del texts[parts[-1]]
+        texts[self.R] = self.text(self.R, *parts[:-1])
+        self.assertTrue(self.decide(texts).merge)

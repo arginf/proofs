@@ -97,7 +97,8 @@ class ScopeTests(unittest.TestCase):
 
     def test_one_folder_one_attempt_and_branch(self) -> None:
         other = "ab" + H[2:]
-        self.assertTrue(arginf.check_scope([st(), st(other)], f"{H}/x"))
+        self.assertEqual(arginf.check_scope([st(), st(other)], f"{H}/x"), [])  # a bundle
+        self.assertTrue(arginf.check_scope([st(), at(h=other)], f"{H}/x"))
         self.assertTrue(arginf.check_scope([at(), at(a="00" + A[2:])], f"{H}/x"))
         self.assertTrue(arginf.check_scope([st()], "main"))
 

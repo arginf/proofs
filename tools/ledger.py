@@ -31,7 +31,7 @@ from typing import Any
 
 from tools import compose, https, layout
 
-VERSION = 1
+VERSION = 2  # 2 added `parts` (bundles); version 1 files still load
 KINDS = ("statement", "checkpoint", "proof")
 LABEL_PREFIX = "arginf:"
 RENAME_FILE = "migrations/2026-11-hash20.json"
@@ -60,6 +60,11 @@ class Entry:
     statement: str
     attempt: str | None  # None for statements
     merged_at: str  # UTC, YYYY-MM-DDTHH:MM:SSZ
+    parts: tuple[str, ...] = ()  # a bundle's other new statements (sorted); statements only
+
+    def statements(self) -> tuple[str, ...]:
+        """Every statement this entry adds (a bundle's root and parts) or works on."""
+        return (self.statement, *self.parts)
 
 
 def label_for(kind: str) -> str:
@@ -75,9 +80,17 @@ def kind_from_labels(labels: Iterable[str]) -> str | None:
 
 
 def entry_from_pr(
-    number: int, login: str, labels: Iterable[str], merged_at: str | None, filenames: list[str]
+    number: int,
+    login: str,
+    labels: Iterable[str],
+    merged_at: str | None,
+    filenames: list[str],
+    root: str | None = None,
 ) -> Entry | None:
-    """An entry for a merged PR whose label and files agree, else None (never guessed)."""
+    """An entry for a merged PR whose label and files agree, else None (never guessed).
+
+    A statement PR may add a bundle (several Statement.lean files): one entry, its `statement`
+    the root named by the branch (`root`), or the smallest hash when the branch names none."""
     kind = kind_from_labels(labels)
     if kind is None or merged_at is None or not filenames:
         return None
@@ -86,6 +99,11 @@ def entry_from_pr(
         return None
     ps = [p for p in parsed if not isinstance(p, str)]
     targets = {(p.kind, p.statement, p.attempt) for p in ps}
+    if kind == "statement" and len(targets) > 1 and all(p.kind == "statement" for p in ps):
+        hashes = sorted({p.statement for p in ps})
+        top = root if root in hashes else hashes[0]
+        rest = tuple(x for x in hashes if x != top)
+        return Entry(number, login.lower(), kind, top, None, merged_at, rest)
     if len(targets) != 1:
         return None
     ((pkind, h, a),) = targets
@@ -130,10 +148,12 @@ def dumps(entries: list[Entry]) -> str:
     return json.dumps({"version": VERSION, "entries": [asdict(en) for en in entries]}, indent=1)
 
 
-def _entry(raw: Any) -> Entry:
-    if not isinstance(raw, dict) or set(raw) != {f for f in Entry.__slots__}:
+def _entry(raw: Any, version: int) -> Entry:
+    keys = set(Entry.__slots__) - ({"parts"} if version == 1 else set())
+    if not isinstance(raw, dict) or set(raw) != keys:
         raise LedgerError(f"bad entry {raw!r}")
-    pr, author, kind, h, a, t = (raw[k] for k in Entry.__slots__)
+    pr, author, kind, h, a, t = (raw[k] for k in Entry.__slots__ if k != "parts")
+    parts = raw.get("parts", [])
     ok = (
         type(pr) is int
         and pr > 0
@@ -145,10 +165,15 @@ def _entry(raw: Any) -> Entry:
         and (a is None if kind == "statement" else isinstance(a, str) and bool(_HEX_RE.match(a)))
         and isinstance(t, str)
         and _TIME_RE.match(t)
+        and isinstance(parts, list)
+        and all(isinstance(x, str) and _HEX_RE.match(x) for x in parts)
+        and parts == sorted(set(parts))
+        and h not in parts
+        and (kind == "statement" or not parts)
     )
     if not ok:
         raise LedgerError(f"bad entry {raw!r}")
-    return Entry(pr, author, kind, h, a, t)
+    return Entry(pr, author, kind, h, a, t, tuple(parts))
 
 
 def loads(text: str) -> list[Entry]:
@@ -156,12 +181,13 @@ def loads(text: str) -> list[Entry]:
         data = json.loads(text)
     except json.JSONDecodeError as err:
         raise LedgerError(f"ledger is not JSON: {err}") from err
-    if not isinstance(data, dict) or data.get("version") != VERSION:
+    version = data.get("version") if isinstance(data, dict) else None
+    if version not in (1, VERSION) or type(version) is not int:
         raise LedgerError("unknown ledger version")
     entries = data.get("entries")
     if not isinstance(entries, list):
         raise LedgerError("ledger has no entries list")
-    return merge([_entry(r) for r in entries])
+    return merge([_entry(r, version) for r in entries])
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,7 +256,8 @@ def earned(
     first: dict[str, Entry] = {}
     for en in sorted(entries, key=lambda x: (x.merged_at, x.pr)):
         if en.kind == "statement":
-            creator.setdefault(en.statement, en.author)
+            for h in en.statements():
+                creator.setdefault(h, en.author)
         elif en.kind == "proof":
             first.setdefault(en.statement, en)
     landed = external_landed(externals)
@@ -392,6 +419,7 @@ def merged_since(repo: str, token: str, since: str) -> list[Entry]:
                     [str(lab["name"]) for lab in pr.get("labels", [])],
                     pr.get("merged_at"),
                     [str(f["filename"]) for f in files],
+                    root=str(pr.get("head", {}).get("ref", "")).split("/", 1)[0],
                 )
                 if en is not None:
                     out.append(en)

@@ -210,3 +210,85 @@ class SettledCreditTests(unittest.TestCase):
         en = self.entries("2026-11-27T00:00:00Z", "2026-11-28T00:00:00Z")
         en[3] = e(4, "bob", "checkpoint", S1, A1, "2026-11-27T00:00:00Z")
         self.assertEqual(ledger.settled_statements(en, (), self.FORMULAS), frozenset())
+
+
+class BundleLedgerTests(unittest.TestCase):
+    """A bundle PR is one ledger entry (one of the 5 a day) that records every statement it adds,
+    so proving a part of your own bundle never counts as someone else's statement."""
+
+    def bundle_files(self) -> list[str]:
+        return [layout.statement_path(h) for h in (S1, S2, S3)]
+
+    def test_entry_from_a_bundle_pr(self) -> None:
+        labels = [ledger.label_for("statement")]
+        en = ledger.entry_from_pr(9, "Alice", labels, "2026-11-26T00:00:00Z", self.bundle_files())
+        assert en is not None
+        self.assertEqual(en.statement, S1)  # without the branch, the smallest hash stands in
+        self.assertEqual(set(en.statements()), {S1, S2, S3})
+
+    def test_the_root_is_the_entry_statement_when_known(self) -> None:
+        labels = [ledger.label_for("statement")]
+        en = ledger.entry_from_pr(
+            9, "alice", labels, "2026-11-26T00:00:00Z", self.bundle_files(), root=S3
+        )
+        assert en is not None
+        self.assertEqual((en.statement, en.parts), (S3, (S1, S2)))
+        # A branch that names no member (a maintainer's branch) falls back: never drop an entry.
+        other = ledger.entry_from_pr(
+            9, "alice", labels, "2026-11-26T00:00:00Z", self.bundle_files(), root="f" * 20
+        )
+        assert other is not None
+        self.assertEqual(other.statement, S1)
+
+    def test_attempts_never_bundle(self) -> None:
+        labels = [ledger.label_for("proof")]
+        fs = [layout.attempt_path(S1, A1), layout.attempt_path(S2, A2)]
+        self.assertIsNone(ledger.entry_from_pr(9, "al", labels, "2026-11-26T00:00:00Z", fs))
+        mixed = [layout.statement_path(S1), layout.attempt_path(S2, A2)]
+        labels = [ledger.label_for("statement")]
+        self.assertIsNone(ledger.entry_from_pr(9, "al", labels, "2026-11-26T00:00:00Z", mixed))
+
+    def test_parts_count_as_the_authors_own(self) -> None:
+        bundle = ledger.Entry(1, "alice", "statement", S1, None, "2026-11-26T00:00:00Z", (S2,))
+        entries = [
+            bundle,
+            e(2, "alice", "proof", S2, A1, "2026-11-27T00:00:00Z"),
+            e(3, "bob", "proof", S1, A2, "2026-11-27T00:00:00Z"),
+        ]
+        self.assertEqual(ledger.earned(entries, "alice"), 0)
+        self.assertEqual(ledger.earned(entries, "bob"), 1)
+        self.assertEqual(ledger.recent(entries, "alice", "statement", "2026-11-25T00:00:00Z"), 1)
+
+    def test_round_trip_and_old_files(self) -> None:
+        bundle = ledger.Entry(1, "alice", "statement", S1, None, "2026-11-26T00:00:00Z", (S2, S3))
+        self.assertEqual(ledger.loads(ledger.dumps([bundle])), [bundle])
+        old = json.dumps(
+            {
+                "version": 1,
+                "entries": [
+                    {
+                        "pr": 1,
+                        "author": "al",
+                        "kind": "statement",
+                        "statement": S1,
+                        "attempt": None,
+                        "merged_at": "2026-11-26T00:00:00Z",
+                    }
+                ],
+            }
+        )
+        self.assertEqual(ledger.loads(old)[0].parts, ())
+
+    def test_bad_parts_are_refused(self) -> None:
+        good = json.loads(
+            ledger.dumps(
+                [ledger.Entry(1, "al", "statement", S1, None, "2026-11-26T00:00:00Z", (S2,))]
+            )
+        )
+        raw = good["entries"][0]
+        for parts in (["zz"], [S1], [S2, S2], "x", [1]):
+            with self.subTest(parts=parts), self.assertRaises(ledger.LedgerError):
+                ledger.loads(json.dumps({**good, "entries": [{**raw, "parts": parts}]}))
+        proof = {**raw, "kind": "proof", "attempt": A1, "parts": [S2]}
+        with self.assertRaises(ledger.LedgerError):
+            ledger.loads(json.dumps({**good, "entries": [proof]}))

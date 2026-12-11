@@ -463,7 +463,7 @@ def published_prs(ledger_text: str, affected: Iterable[str]) -> list[int]:
     except (ledger.LedgerError, ValueError, KeyError, TypeError):
         return []
     wanted = set(affected)
-    return sorted({e.pr for e in entries if e.statement in wanted})
+    return sorted({e.pr for e in entries if wanted.intersection(e.statements())})
 
 
 # Git: the data branch -----------------------------------------------------------------------
