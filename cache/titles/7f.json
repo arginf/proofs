@@ -1,13 +1,13 @@
 [
 {
 "hash": "7fa67d8457ab6ffea866",
-"title": "Polynomial evaluation in submodules",
-"raw": "Polynomial evaluation in submodules",
+"title": "Polynomial evaluation in submodule span",
+"raw": "Polynomial evaluation in submodule span",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "493d38857debc89cdcb11102a463b5630b61e3ea61d63a5a7a22910e7bd797e6",
-"seconds": 61.5
+"promptSha256": "3d23d3ba6310d951873010497bff1423baddc136a64256dc795f46297b892818",
+"seconds": 61.4
 }
 ]

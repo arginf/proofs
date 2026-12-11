@@ -1,13 +1,13 @@
 [
 {
 "hash": "f8c87bb1d47458f07e18",
-"title": null,
+"title": "Kernel of Pi Map Equals Span of X^n",
 "raw": "Kernel of Pi Map Equals Span of X^n",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "0c1663ae382a6fd737b4bb4da61ded2cd58a4eb53dd7ed4a343f5bbe713d8703",
-"seconds": 17.4
+"promptSha256": "fc11d560301e0e6a7fed21d77c445deb2a49a263c2911ee8b9b541860331b775",
+"seconds": 16.9
 }
 ]

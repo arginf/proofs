@@ -1,13 +1,13 @@
 [
 {
 "hash": "1b56a3de073aee86afee",
-"title": "Roots raised to power vanish",
-"raw": "Roots raised to power vanish",
+"title": "Roots of unity vanish in adjoin root fields",
+"raw": "Roots of unity vanish in adjoin root fields",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "55061fde77a1818a0e2b359aa0bc9dde3926ab4e64140665d57a97595c2144f8",
-"seconds": 21.9
+"promptSha256": "a4ec77d925e635a79f855280d57f4861641ee714b035802cf849287cbde092ad",
+"seconds": 22.8
 }
 ]

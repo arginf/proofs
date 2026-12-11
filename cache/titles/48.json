@@ -1,13 +1,13 @@
 [
 {
 "hash": "4839fc36034fcff5effd",
-"title": "Block minor determinant non-zero condition",
-"raw": "Block minor determinant non-zero condition",
+"title": null,
+"raw": "<think>\n\nBlock minor determinant non-zero condition",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "1c8d0a3886730eaf208372cf8a1e1a99bbd7c04ba8bef51d0c6512efef58b3c7",
-"seconds": 22.2
+"promptSha256": "5e0032600e1496c153fff476b9fc51cfa237b65895b7b071944b3e8e6f5ba87f",
+"seconds": 22.3
 }
 ]

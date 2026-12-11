@@ -2,12 +2,12 @@
 {
 "hash": "331f46568475be27ee7e",
 "title": null,
-"raw": "<think>\nOkay, let's see. The user wants a short title for a Lean statement, similar to how theorems are named in math papers. The",
+"raw": "<think>\n\nPowers of commuting endomorphisms",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "ffbffc06a273d720ff34edef3f1f966100cbbdec4c315a2375ade86d5f415151",
-"seconds": 25.2
+"promptSha256": "af0f271deabdac0b592028827aa72ecef2f638f2240f2e0ebde2376868f5809f",
+"seconds": 21.8
 }
 ]

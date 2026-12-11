@@ -1,14 +1,14 @@
 [
 {
 "hash": "2a3a25513e1f57c7650d",
-"title": "Center belongs to adjoint field",
-"raw": "Center belongs to adjoint field",
+"title": null,
+"raw": "<think>\n\nCenter belongs to adjoint field",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "47bbda79c1a207549ced604f099eee2fd7ca5bced3a961aeb3977bedcaaee119",
-"seconds": 19.6
+"promptSha256": "c12db45a0d1d7a4389eb2f7a6cf44a5194359185aae374d216a79468cef41d98",
+"seconds": 19.4
 },
 {
 "hash": "2a84b76389c524cee77a",
@@ -18,7 +18,7 @@
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "d9fdd103ca3b7c42f12ca0a96fda5406c7b476f6a16fa242ebcf7397944b8a23",
-"seconds": 35.0
+"promptSha256": "3e5dfe9bba8a2b262918280bcc50dd6626da2a36169c6c8b559cdee4c38c1ad4",
+"seconds": 35.1
 }
 ]

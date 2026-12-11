@@ -2,12 +2,12 @@
 {
 "hash": "2d2facdfe36f65cd82f4",
 "title": null,
-"raw": "<think>\nOkay, let's see. The user wants a short title for a Lean statement, similar to how theorems are named in math papers. The",
+"raw": "<think>\n\nNontrivial homomorphisms preserve nonzeroness",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "7b244bd54b25c67ef97cdac56c720499ce655dee7aa2d5e2b8eb9ad84e033621",
-"seconds": 19.0
+"promptSha256": "2321de9c63b8b1a99ff92d6f2bb5f5bbb1cf31d1698a293b8f4e08064b912625",
+"seconds": 16.0
 }
 ]

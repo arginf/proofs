@@ -1,13 +1,13 @@
 [
 {
 "hash": "15af0fa359915e5791d0",
-"title": "Uniformizer Jet Isomorphism",
-"raw": "Uniformizer Jet Isomorphism",
+"title": null,
+"raw": "<think>\n\nUniformizer Jet Isomorphism",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "a20dbd55023310baa5052bdcc4e4194e89c1864d0be3edbef16fb9f698d42108",
-"seconds": 30.3
+"promptSha256": "9191a2febfb6f87685a8963b62c5910aa69b922246c8ede714ccf7f563016ed3",
+"seconds": 30.1
 }
 ]

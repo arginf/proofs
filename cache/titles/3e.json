@@ -1,13 +1,13 @@
 [
 {
 "hash": "3e5a1096eb9e0a8ac02b",
-"title": "Residue field map is surjective",
-"raw": "Residue field map is surjective",
+"title": null,
+"raw": "<think>\n\nAlgebra map surjective in residue fields",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "d5e5d933d8e676b4f54a17dd779ddb1e49d6c5c4aa7b330dec5eb5fc886664c6",
-"seconds": 17.3
+"promptSha256": "ce5c55b9a9967200c396f31803899c2fbba858194d2f5efd1c766836b04fcbc5",
+"seconds": 17.0
 }
 ]

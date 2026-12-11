@@ -1,13 +1,13 @@
 [
 {
 "hash": "36911d2830d7db7a7495",
-"title": "Surjective power series coefficients map",
-"raw": "Surjective power series coefficients map",
+"title": "Surjective Coefficients Map in Power Series",
+"raw": "Surjective Coefficients Map in Power Series",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "4a05cf904e610fd92e7a16c49ea3adb73ce71f3d8ae8058ae4ca77bcac1fe7c1",
-"seconds": 17.4
+"promptSha256": "4a9492c159449622bad34d5d4d5397ee1a525abfac0431f4b0d9560c3a87f263",
+"seconds": 18.3
 }
 ]

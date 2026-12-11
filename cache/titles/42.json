@@ -1,13 +1,13 @@
 [
 {
 "hash": "424bf75f43d746f2ddfb",
-"title": null,
-"raw": "<think>\nOkay, let's try to figure out a good title for this Lean statement. The user wants a short title, like a theorem or lemma from a",
+"title": "Joint space internal direct sum",
+"raw": "Joint space internal direct sum",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "e1709393b85ec6c0459f7eb951b3034cade01310b84e4441956c1d89686cfa29",
-"seconds": 88.9
+"promptSha256": "e878882228ae1510ff2bb9c3f2602abb402336626790938248f38982873454ae",
+"seconds": 84.7
 }
 ]

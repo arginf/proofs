@@ -2,12 +2,12 @@
 {
 "hash": "7695511b18c09aca2089",
 "title": null,
-"raw": "<think>\nMatrix module rank equals sum of squares of dimensions",
+"raw": "<think>\n\nMatrix Module Rank Equals Sum of Squares",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "61de4446a36d9cdf06d6611cb4471ea1b9691de39a9ec07e42409a1c9e1e5a1e",
-"seconds": 19.1
+"promptSha256": "f174f055181cd7c3861bb78cdde502ba8021ba2da2bad983b673d36cdeb5891f",
+"seconds": 19.3
 }
 ]

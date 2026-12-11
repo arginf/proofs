@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["311cd5f70b71efb355d1","proved","∀ {V ι : Type} [inst : CommRing V] [inst_1 : Fintype ι] [inst_2 : DecidableEq ι] (P : Matrix ι ι V), Ideal.span (Set.range fun (s : ι → ι) => (P.submatrix id s…",1,1,[4,5,0],["7054f18351ec05bf636a"],2,0,"e34e1011a3"]]}

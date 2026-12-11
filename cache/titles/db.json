@@ -1,13 +1,13 @@
 [
 {
 "hash": "db26e4bfbcf89710af9d",
-"title": "Matrix map commutes with block diagonal and powers",
-"raw": "Matrix map commutes with block diagonal and powers",
+"title": null,
+"raw": "<think>\n\nMatrix map commutes with block diagonal and powers",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "bc14862bb40bc130c6512ae4d45bd6d97d492df4b2ea0d9dd32d2789da8e9441",
-"seconds": 34.0
+"promptSha256": "17cda85a7c9efa9677268ffb98bdbba4b758df2883a1f05b04854e57cd336692",
+"seconds": 33.8
 }
 ]

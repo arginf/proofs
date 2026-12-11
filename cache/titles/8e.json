@@ -1,13 +1,13 @@
 [
 {
 "hash": "8eb02dabd40b8a604a39",
-"title": "Injective Integral Extension from Hypersurface",
-"raw": "Injective Integral Extension from Hypersurface",
+"title": null,
+"raw": "<think>\n\nInjective Integral Extension from Hypersurface",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "f99854e9707a422484d380c86a903ea88756ba383a0c6cfb2c5e843af7e8993e",
-"seconds": 20.7
+"promptSha256": "28b28bc7e07afa7732fb8fb0a354ebbd5839e8c2e0bd437b5ed6b0c690e36edb",
+"seconds": 20.1
 }
 ]

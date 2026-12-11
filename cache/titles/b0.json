@@ -1,13 +1,13 @@
 [
 {
 "hash": "b02212e3e6b5d2a0a523",
-"title": "Restricted Commute Preserves Commutativity",
-"raw": "Restricted Commute Preserves Commutativity",
+"title": null,
+"raw": "<think>\n\nRestricted Commute Under Submodule Invariance",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "3b2fdd0fab5ec2af4b29a51cad6b317b10ecbc65a5f685d939e6583214ad4aed",
-"seconds": 25.4
+"promptSha256": "ec73b707d592c91c15cbf9295fd5157a61a0220ee96efc97784ee071426bce67",
+"seconds": 25.5
 }
 ]

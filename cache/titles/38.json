@@ -7,7 +7,7 @@
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "8c82824c9956d865c47a239198e5be4da979a327746079b0ef67a45a2062e3b7",
-"seconds": 18.9
+"promptSha256": "bc4d64a43167df1e8dc35964c047da57d40535961858bc81076be1b471f18767",
+"seconds": 19.0
 }
 ]

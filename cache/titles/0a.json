@@ -2,12 +2,12 @@
 {
 "hash": "0a69c47c7c9fb821c642",
 "title": null,
-"raw": "A Unique Ring Isomorphism from a Quotient of a Polynomial Ring",
+"raw": "<think>\n\nJet ring equivalence for nilpotent elements",
 "model": "Qwen3-8B-Q4_K_M",
 "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
 "runtime": "llama.cpp b12292",
 "cpu": "AMD EPYC 9V74 80-Core Processor",
-"promptSha256": "3796a6146b31098f7cc27256bcd80f45691fb3457c8ad4b572a0a98541c39910",
-"seconds": 28.8
+"promptSha256": "8b691b0e518294ff36a4f971c01a3279ed5baa926e439339e58aefe82dfd547b",
+"seconds": 27.3
 }
 ]
