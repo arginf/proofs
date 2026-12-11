@@ -293,7 +293,7 @@ python3 -c "from tools import readings; from pathlib import Path; print(readings
 
 ### Short titles
 
-Every statement shows a short title. A title is **cited** when `sources.toml` gives one (a maintainer wrote it, or the importer took it from the leading bold phrase of upstream's docstring, `/-- **Name**: … -/`, Mathlib's convention for named theorems). For every other atomic statement (yours included, and imports whose entry's `title` is only the upstream declaration name, such as `DivisorG3.pow_reduce`), CI asks the same pinned model for a short title instead (`tools/titles.py`). A composed statement's title is built from its parts' titles. That one is marked generated and unverified, and is published with the model, prompt hash and runtime. To give a statement a real title, a maintainer edits its `title` in `sources.toml`: a cited title always wins.
+Every statement shows a short title. A title is **cited** when `sources.toml` gives one (a maintainer wrote it, or the importer took it from the leading bold phrase of upstream's docstring, `/-- **Name**: … -/`, Mathlib's convention for named theorems). For every other atomic statement (yours included, and imports whose entry's `title` is only the upstream declaration name, such as `DivisorG3.pow_reduce`), CI asks the same pinned model for a short title instead (`tools/titles.py`). A composed statement's title is built from its parts' titles. That one is marked generated and unverified, and is published with the model, prompt hash and runtime. Generated titles are put in sentence case by Python, keeping acronyms and the proper names listed in `titles.PROPER_NAMES`. To give a statement a real title, a maintainer edits its `title` in `sources.toml`: a cited title always wins.
 
 ## Revoked badges
 
