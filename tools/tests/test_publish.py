@@ -300,7 +300,7 @@ class IncrementalTests(unittest.TestCase):
         tag = {
             "hash": h,
             "title": "Reflexivity of equality",
-            "raw": "x",
+            "raw": "Reflexivity of equality",
             "model": "M",
             "modelSha256": sha,
             "runtime": "r",

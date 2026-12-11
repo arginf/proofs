@@ -50,6 +50,7 @@ PUBLISHED = ("model", "modelSha256", "runtime", "cpu", "promptSha256")
 _TITLE_RE = re.compile(r"[^\W_](?:[^\W_]|[ \-–'’,:()/+^=])*")
 _CAMEL_RE = re.compile(r"(?<![^\W\d_])[a-z]+[A-Z]")  # columnVolume: a Lean name, not a word
 _NAME_TITLE_RE = re.compile(r"[\w.'«»!?]+")
+_THINK_TAG_RE = re.compile(r"</?think>")
 _LABEL_RE = re.compile(r"(?i)^(?:short )?title\s*:\s*")
 _BOLD_RE = re.compile(r"\s*\*\*(.+?)\*\*", re.S)
 # Lines Lean allows between a docstring and its declaration.
@@ -71,7 +72,9 @@ def valid_title(text: str) -> str | None:
 
 def parse_title(reply: str) -> str | None:
     """The title in a model reply: its first line without markdown, quotes or a label."""
-    text = readings.clean_output(reply)
+    # The second run (with /no_think) opened 20 of 50 replies with a bare <think>: llama.cpp
+    # doesn't print the closing tag, a special token, so clean_output can't pair it.
+    text = _THINK_TAG_RE.sub("", readings.clean_output(reply))
     line = next((ln for ln in text.splitlines() if ln.strip()), "")
     prev = None
     while prev != line:
@@ -173,13 +176,18 @@ def merge(existing: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dic
 
 def embed(index: dict[str, Any], tags: list[dict[str, Any]], allowed: set[str]) -> dict[str, Any]:
     """Set `shortTitle` on every statement: cited, else generated (first allowlisted model with
-    a valid title, re-checked here so a hand-edited titles.json can't publish anything else),
-    else null. Raw replies and timings stay in titles.json."""
+    a valid title), else null. The title is parsed again from the cached raw reply, so a parser
+    fix reaches old replies without the model, and a hand-edited `title` can't publish anything
+    else. Raw replies and timings stay in titles.json."""
     by_hash: dict[str, dict[str, Any]] = {}
     for t in tags:
         if t.get("modelSha256") not in allowed or t.get("hash") in by_hash:
             continue
-        text = valid_title(t["title"]) if isinstance(t.get("title"), str) else None
+        raw, title = t.get("raw"), t.get("title")
+        if isinstance(raw, str):
+            text = parse_title(raw)
+        else:
+            text = valid_title(title) if isinstance(title, str) else None
         if text is not None:
             pub = {k: t[k] for k in PUBLISHED if k in t}
             by_hash[t["hash"]] = {"text": text, "kind": "generated"} | pub
