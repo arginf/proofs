@@ -38,6 +38,15 @@ other), so others can import it or continue it. It is labelled with its authors,
 to a contributor, and contributors' badges are measured against it: no "first proof" or credit
 after it landed, and "shortest" only for a strictly shorter proof (tools/ledger.py, provenance.py).
 
+    [revoked."<attempt hash>"]      # a maintainer withdraws that proof's 💡 and credit
+    statement = "<hash>"
+    reason = "Copied from an earlier source."   # shown on the site in place of the badge
+    date = "2026-12-11"             # when it was revoked
+
+A revoked proof stays a proof (it still counts for Verified and can be imported); only its 💡
+and its cap credit go, and the next earliest proof is first (tools/provenance.py, ledger.py).
+External proofs are never revoked: remove the `externals` entry instead.
+
 A statement without `origin` is our own formalization of the cited references. Prose from
 sources under share-alike or all-rights-reserved terms is never copied here: only links.
 """
@@ -96,6 +105,7 @@ _SOLVED_KEYS = _SOLVED_REQUIRED | {"by", "date"}
 MAX_AUTHORS = 30
 _EXTERNAL_REQUIRED = frozenset({"statement", "by", "license", "copyright", "references", "changes"})
 _EXTERNAL_KEYS = _EXTERNAL_REQUIRED | {"date"}
+_REVOKED_KEYS = frozenset({"statement", "reason", "date"})
 _DATE_RE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
 MAX_NOTE = 500
 
@@ -200,10 +210,25 @@ class External:
 
 
 @dataclass(frozen=True, slots=True)
+class Revoked:
+    """A maintainer's withdrawal of one proof's 💡 and credit (copied work, spam)."""
+
+    attempt: str
+    statement: str
+    reason: str
+    date: str
+
+    def record(self) -> dict[str, Any]:
+        """What index.json shows on the attempt, in place of the badge."""
+        return {"reason": self.reason, "date": self.date}
+
+
+@dataclass(frozen=True, slots=True)
 class Sources:
     origins: dict[str, Origin] = field(default_factory=dict)
     citations: dict[str, Citation] = field(default_factory=dict)
     externals: dict[str, External] = field(default_factory=dict)  # by attempt hash
+    revoked: dict[str, Revoked] = field(default_factory=dict)  # by attempt hash
 
 
 def _text_error(value: object, limit: int = MAX_TEXT) -> str | None:
@@ -346,6 +371,35 @@ def _parse_external(
     )
 
 
+def _parse_revoked(
+    root: Path, a: str, raw: object, externals: dict[str, External]
+) -> tuple[Revoked | None, list[str]]:
+    where = f"{SOURCES_FILE}: revoked.{a}"
+    if not layout.HASH_RE.match(a):
+        return None, [f"{where}: not an attempt hash"]
+    if not isinstance(raw, dict):
+        return None, [f"{where}: must be a table"]
+    errors = [f"{where}: unknown key {k!r}" for k in raw if k not in _REVOKED_KEYS]
+    errors += [f"{where}: missing key {k!r}" for k in sorted(_REVOKED_KEYS - raw.keys())]
+    if errors:
+        return None, errors
+    h = raw["statement"]
+    if not isinstance(h, str) or not layout.HASH_RE.match(h):
+        return None, [f"{where}: statement must be a statement hash"]
+    if not (layout.attempt_dir(root, h, a) / "Attempt.lean").is_file():
+        errors.append(f"{where}: no attempt {a} on statement {h}")
+    if a in externals:
+        errors.append(f"{where}: an external proof is never revoked (edit its externals entry)")
+    if err := _text_error(raw["reason"]):
+        errors.append(f"{where}: reason {err}")
+    date = raw["date"]
+    if (err := _date_error(date)) or not isinstance(date, str) or len(date) != 10:
+        errors.append(f"{where}: date {err or 'must be YYYY-MM-DD'}")
+    if errors:
+        return None, errors
+    return Revoked(attempt=a, statement=h, reason=raw["reason"], date=date), []
+
+
 def _date_error(value: object) -> str | None:
     """YYYY, YYYY-MM or YYYY-MM-DD, a real calendar date from 1600 on."""
     m = _DATE_RE.match(value) if isinstance(value, str) else None
@@ -470,7 +524,7 @@ def parse(root: Path, text: str) -> tuple[Sources, list[str]]:
         raw: dict[str, Any] = tomllib.loads(text)
     except tomllib.TOMLDecodeError as err:
         return Sources(), [f"{SOURCES_FILE}: {err}"]
-    tables = {"origins", "statements", "externals"}
+    tables = {"origins", "statements", "externals", "revoked"}
     errors = [f"{SOURCES_FILE}: unknown table {k!r}" for k in raw if k not in tables]
     origins: dict[str, Origin] = {}
     raw_origins = raw.get("origins", {})
@@ -502,7 +556,17 @@ def parse(root: Path, text: str) -> tuple[Sources, list[str]]:
         errors += errs
         if x is not None:
             externals[a] = x
-    return Sources(origins, citations, externals), errors
+    revoked: dict[str, Revoked] = {}
+    raw_revoked = raw.get("revoked", {})
+    if not isinstance(raw_revoked, dict):
+        errors.append(f"{SOURCES_FILE}: revoked must be a table")
+        raw_revoked = {}
+    for a, value in raw_revoked.items():
+        r, errs = _parse_revoked(root, a, value, externals)
+        errors += errs
+        if r is not None:
+            revoked[a] = r
+    return Sources(origins, citations, externals, revoked), errors
 
 
 def load(root: Path) -> tuple[Sources, list[str]]:
@@ -515,6 +579,11 @@ def load(root: Path) -> tuple[Sources, list[str]]:
 def external_record(srcs: Sources, a: str) -> dict[str, Any] | None:
     x = srcs.externals.get(a)
     return x.record() if x is not None else None
+
+
+def revoked_record(srcs: Sources, a: str) -> dict[str, Any] | None:
+    r = srcs.revoked.get(a)
+    return r.record() if r is not None else None
 
 
 def record(srcs: Sources, h: str) -> dict[str, Any] | None:

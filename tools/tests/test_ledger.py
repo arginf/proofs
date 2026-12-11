@@ -292,3 +292,72 @@ class BundleLedgerTests(unittest.TestCase):
         proof = {**raw, "kind": "proof", "attempt": A1, "parts": [S2]}
         with self.assertRaises(ledger.LedgerError):
             ledger.loads(json.dumps({**good, "entries": [proof]}))
+
+
+class RevokedCreditTests(unittest.TestCase):
+    ENTRIES = (
+        e(1, "alice", "statement", S1, None, "2026-11-26T00:00:00Z"),
+        e(2, "mallory", "proof", S1, A1, "2026-11-27T00:00:00Z"),
+        e(3, "bob", "proof", S1, A2, "2026-11-28T00:00:00Z"),
+    )
+
+    def test_a_revoked_first_proof_earns_nothing_and_the_next_one_counts(self) -> None:
+        entries = list(self.ENTRIES)
+        self.assertEqual(ledger.earned(entries, "mallory"), 1)
+        self.assertEqual(ledger.earned(entries, "bob"), 0)
+        gone = frozenset({A1})
+        self.assertEqual(ledger.earned(entries, "mallory", revoked=gone), 0)
+        self.assertEqual(ledger.earned(entries, "bob", revoked=gone), 1)
+
+
+class CollusionTests(unittest.TestCase):
+    """Pairs where one account's first proofs are mostly of one other account's statements."""
+
+    @staticmethod
+    def h(i: int) -> str:
+        return f"{i:020x}"
+
+    def entries(self, mine: int, others: int) -> list[ledger.Entry]:
+        out: list[ledger.Entry] = []
+        pr = 1
+        for i in range(mine + others):
+            who = "sock" if i < mine else f"other{i}"
+            out.append(e(pr, who, "statement", self.h(i), None, "2026-11-26T00:00:00Z"))
+            out.append(e(pr + 1, "puppet", "proof", self.h(i), A1, "2026-11-27T00:00:00Z"))
+            pr += 2
+        return out
+
+    def test_a_pair_is_flagged_past_both_thresholds(self) -> None:
+        flags = ledger.collusion(self.entries(5, 1))
+        self.assertEqual(len(flags), 1)
+        f = flags[0]
+        self.assertEqual((f.prover, f.author, f.count, f.total), ("puppet", "sock", 5, 6))
+        self.assertIn("@puppet", f.describe())
+
+    def test_below_either_threshold_nothing_is_flagged(self) -> None:
+        self.assertEqual(ledger.collusion(self.entries(4, 0)), [])  # too few
+        self.assertEqual(ledger.collusion(self.entries(5, 3)), [])  # 5 of 8 < 75%
+
+    def test_proving_your_own_statements_is_not_collusion(self) -> None:
+        en = [
+            e(i * 2 + 1, "solo", "statement", self.h(i), None, "2026-11-26T00:00:00Z")
+            for i in range(6)
+        ] + [e(i * 2 + 2, "solo", "proof", self.h(i), A1, "2026-11-27T00:00:00Z") for i in range(6)]
+        self.assertEqual(ledger.collusion(en), [])
+
+    def test_second_proofs_and_bundle_parts_count_by_who_added_them(self) -> None:
+        bundle = ledger.Entry(
+            1,
+            "sock",
+            "statement",
+            self.h(0),
+            None,
+            "2026-11-26T00:00:00Z",
+            tuple(self.h(i) for i in range(1, 6)),
+        )
+        proofs = [
+            e(10 + i, "puppet", "proof", self.h(i), A1, "2026-11-27T00:00:00Z") for i in range(6)
+        ]
+        late = e(30, "late", "proof", self.h(0), A2, "2026-11-28T00:00:00Z")
+        flags = ledger.collusion([bundle, *proofs, late])
+        self.assertEqual([(f.prover, f.author, f.count) for f in flags], [("puppet", "sock", 6)])

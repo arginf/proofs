@@ -36,6 +36,27 @@ Examples of unacceptable behavior include:
 * Other conduct which could reasonably be considered inappropriate in a
   professional setting
 
+## Contributions to arginf
+
+arginf is a shared catalog, and credit on it is public. These are also
+violations of this Code of Conduct, whatever CI accepts:
+
+* Spam: statements or proofs added to fill the catalog or the daily limits
+  rather than to state or prove something, such as padded variants of one claim
+  or statements split up only to multiply credit
+* Using more than one GitHub account to add statements and prove them, or
+  otherwise coordinating accounts to collect credit or raise daily limits
+* Copying a statement or proof from elsewhere without saying where it came
+  from, or writing `Source: own formalization` for work that isn't yours
+* Submitting material whose licence doesn't allow it to be shared here
+* Working around a check, a limit or a ban, for example with a new account
+
+Maintainers may close such pull requests, revoke a proof's 💡 and the credit
+that came with it (recorded with the reason in `sources.toml`, and shown on the
+site), lower or remove a person's daily limits (`limits.toml`), and ban
+accounts as described below. Merged Lean stays in the catalog unless a
+takedown request says otherwise: a revoked proof is still a proof.
+
 ## Enforcement Responsibilities
 
 Community leaders are responsible for clarifying and enforcing our standards of

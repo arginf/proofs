@@ -773,6 +773,7 @@ def statement_record(
     tree = _attempt_tree(folder)
     for a in tree:
         a["external"] = sources.external_record(srcs, a["hash"])
+        a["revoked"] = sources.revoked_record(srcs, a["hash"])
     proofs = [a["hash"] for a in tree if a["complete"]]
     dep_text = stmt_text + "".join("\n" + a["lean"] for a in tree if a["complete"])
     deps = sorted({d for d in theorem_imports(dep_text) if d != h})
@@ -978,8 +979,9 @@ def presubmit(
     """Run CI's checks in CI's order, stopping before any Lean compiles if a cheap check fails.
 
     After the compile, kernel re-check and audit pass, a new statement is compared with the
-    others for the same elaborated term (`dupes`), then the PR's own file (its attempt,
-    checkpoint or not, else its statement) is linted, as in pr.yml."""
+    others for the same elaborated term (`dupes`), then the PR's own files (its attempt,
+    checkpoint or not, else its statement, or each statement of a bundle) are linted, as in
+    pr.yml."""
     toolchain = (root / "lean-toolchain").read_text(encoding="utf-8")
     errors = toolchain_errors(toolchain, lean_version_output) + branch_errors(root, changed, branch)
     if errors:
@@ -998,9 +1000,19 @@ def presubmit(
         attempt = None
     result = fast(root, h, attempt)
     errors = full(root, h) if result is None else result
-    if not errors and dupes is not None and layout.statement_path(h) in changed:
-        errors = dupes(root, h, result is not None)
-    return errors or lint(root, h, lint_attempt)
+    # The new statements: the branch's, or every one in a bundle (the root's build covers them).
+    added = sorted(
+        {p.statement for p in parsed if not isinstance(p, str) and p.kind == "statement"},
+        key=lambda x: (x != h, x),
+    )
+    if not errors and dupes is not None:
+        for s in added:
+            errors += dupes(root, s, result is not None)
+    if errors:
+        return errors
+    if lint_attempt is not None or not added:
+        return lint(root, h, lint_attempt)
+    return [e for s in added for e in lint(root, s, None)]
 
 
 # CLI ---------------------------------------------------------------------------

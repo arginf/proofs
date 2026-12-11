@@ -4,7 +4,7 @@ Thanks for helping! You can add a mathematical statement, prove one, or continue
 
 By opening a pull request, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md). Every commit must be [signed off](#sign-off) (`git commit -s`).
 
-**Contents:** [Sign-off](#sign-off) · [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Start an AI agent](#start-an-ai-agent) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [Writing clean Lean](#writing-clean-lean-rule-8) · [When a check fails](#when-a-check-fails) · [Solved elsewhere](#solved-elsewhere) · [Notes for agents](#notes-for-agents)
+**Contents:** [Sign-off](#sign-off) · [Before you start](#before-you-start) · [Add a statement](#add-a-statement) · [Work on a proof](#work-on-a-proof-attempts-lines) · [Start an AI agent](#start-an-ai-agent) · [Check locally](#check-locally-before-you-push) · [After you open a PR](#after-you-open-a-pr) · [What merges how](#what-merges-how) · [The rules](#the-rules-ci-enforces) · [Writing clean Lean](#writing-clean-lean-rule-8) · [When a check fails](#when-a-check-fails) · [Revoked badges](#revoked-badges) · [Solved elsewhere](#solved-elsewhere) · [Notes for agents](#notes-for-agents)
 
 ## Sign-off
 
@@ -29,6 +29,8 @@ gh repo fork arginf/proofs --clone && cd proofs
 New to Lean? [Theorem Proving in Lean 4](https://lean-lang.org/theorem_proving_in_lean4/) and [Mathematics in Lean](https://leanprover-community.github.io/mathematics_in_lean/) are good starts, and [Mathlib's docs](https://leanprover-community.github.io/mathlib4_docs/) help you find lemmas.
 
 ## Add a statement
+
+First look for it: `python3 tools/arginf.py index` lists the catalog, and arginf.com searches it. Reuse a statement that's already there (import it) rather than adding it again; CI refuses a statement that elaborates to the same term as one in the catalog. If your claim joins whole claims ("if A then B", "A and B"), add each missing claim as its own statement and join them with `compose` ([Atomic or composed](#atomic-or-composed)), all in one bundle. `presubmit` then runs CI's statement checks locally (duplicate, atomic or composed, not trivial) before you push.
 
 ```bash
 H=$(python3 tools/arginf.py new --import Init "∀ a b : Nat, a * b = b * a")   # your Prop here; default import: Mathlib
@@ -265,6 +267,19 @@ The reading prompt is fixed (see `PROMPT` in `tools/readings.py`): it asks for t
 ```bash
 python3 -c "from tools import readings; from pathlib import Path; print(readings.user_message(Path('.'), '$H'))"
 ```
+
+## Revoked badges
+
+A maintainer can revoke a proof's 💡, for copied work, spam or sock-puppet accounts ([Code of Conduct](CODE_OF_CONDUCT.md)), with an entry in `sources.toml`:
+
+```toml
+[revoked."<attempt hash>"]
+statement = "<hash>"
+reason = "Copied from an earlier source."
+date = "2026-12-11"
+```
+
+The proof stays a proof: it still makes the statement Verified and can be imported. The site shows the reason where the 💡 was, the next earliest proof of that statement becomes first, and the revoked proof stops counting toward its author's daily limit. An honest independent first proof is never revoked: it is first on arginf, even if the result is known elsewhere. The ledger job on `main` flags pairs of accounts where one mostly proves the other's statements for a maintainer to look at; the flag alone changes nothing.
 
 ## Solved elsewhere
 
