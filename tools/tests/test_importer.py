@@ -565,6 +565,39 @@ Gerstenhaber.finrank_adjoin_triple_le
 """
 
 
+class StylizedTitleTests(unittest.TestCase):
+    """A stylized title upstream gives a declaration becomes the cited sources.toml title."""
+
+    H, A = "a" * 20, "b" * 20
+
+    def test_bold_docstring_titles_are_taken_and_others_keep_the_name(self) -> None:
+        texts = {
+            "Up.A": "/-- **Column volumes are minors**: more. -/\ntheorem cv : True := trivial\n",
+            "Up.B": "/-- A description. -/\ntheorem pr : True := trivial\n",
+        }
+        placed = (
+            importer.Placed("Up.cv", "Up.A", self.H, self.A, line=2),
+            importer.Placed("Up.pr", "Up.B", self.H, self.A, line=2),
+            importer.Placed("Up.nl", "Up.B", self.H, self.A),
+            importer.Placed("Up.gone", "Up.Missing", self.H, self.A, line=2),
+        )
+        got = importer.with_titles(placed, texts)
+        self.assertEqual([p.title for p in got], ["Column volumes are minors", None, None, None])
+        self.assertEqual([p.decl for p in got], [p.decl for p in placed])
+
+    def test_render_writes_the_stylized_title(self) -> None:
+        p = importer.Placed("Up.cv", "Up.A", self.H, self.A, line=2, title="Column volumes")
+        req, _ = importer.parse_request(request())
+        assert req is not None
+        from tools import sources
+
+        text, _issues = importer.render_sources(req, (p,), sources.Sources())
+        self.assertIn(
+            'title = "Column volumes"\ndecl = "Up.cv"',
+            text.replace("origin = " + importer._toml(req.origin) + "\n", ""),
+        )
+
+
 class IssueFormTests(unittest.TestCase):
     def body(self) -> str:
         return FORM.format(commit=COMMIT, mathlib=MATHLIB, h=H)

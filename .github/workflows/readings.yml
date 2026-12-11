@@ -34,9 +34,11 @@ jobs:
           nproc; free -g | head -2
           time python3 -m tools.readings generate --model "$MODEL" --out readings.json
           time python3 -m tools.areas generate --model "$MODEL" --out areas.json
+          time python3 -m tools.titles generate --model "$MODEL" --out titles.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: readings-${{ matrix.model }}
           path: |
             readings.json
             areas.json
+            titles.json

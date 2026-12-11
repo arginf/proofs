@@ -91,6 +91,18 @@ def first_reading(r: Record) -> str:
     return str(readings[0].get("text", "")) if readings else ""
 
 
+def short_title(r: Record) -> str:
+    """The statement's short title (cited or generated, tools/titles.py), or ""."""
+    t = r.get("shortTitle")
+    text = t.get("text") if isinstance(t, Mapping) else None
+    return text if isinstance(text, str) else ""
+
+
+def search_words(r: Record) -> str:
+    """Prose a statement is found by: its first reading and its short title."""
+    return f"{first_reading(r)} {short_title(r)}".strip()
+
+
 def area_codes(r: Record) -> list[str]:
     areas = r.get("areas")
     return [str(c) for c in areas.get("codes", [])] if isinstance(areas, Mapping) else []
@@ -194,7 +206,7 @@ def search_tokens(
 ) -> dict[int, dict[str, list[str] | None]]:
     postings: dict[str, list[str]] = defaultdict(list)
     for r in records:
-        for t in tokens(str(r.get("statement", "")), first_reading(r), area_codes(r), names):
+        for t in tokens(str(r.get("statement", "")), search_words(r), area_codes(r), names):
             postings[t].append(str(r["hash"]))
     shards: dict[int, dict[str, list[str] | None]] = defaultdict(dict)
     for t, hs in postings.items():
