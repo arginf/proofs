@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["c3da60920b6bbfbac8c7","proved","∀ {K V ι : Type} [inst : Field K] [inst_1 : AddCommGroup V] [inst_2 : Module K V] (T : ι → Module.End K V), (∀ (i j : ι), Commute (T i) (T j)) → iSupIndep fun …",1,1,[],["16953cdc654c9050078e"],0,0,"6e4b297261"]]}

@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["331f46568475be27ee7e","proved","∀ {K : Type} [inst : Field K] {M : Type} [inst_1 : AddCommGroup M] [inst_2 : Module K M] (P T : Module.End K M), Commute P T → (∀ (v : M), T v = (0 : M) → P v …",1,1,[],["7695511b18c09aca2089"],1,0,"59aca66912"]]}

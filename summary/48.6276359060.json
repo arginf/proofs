@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["4839fc36034fcff5effd","proved","∀ {ι β : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] {V : Type} [inst_2 : CommRing V] [inst_3 : IsDomain V] [IsDiscreteValuationRing V] (P : Matrix ι ι V…",1,1,[],["311cd5f70b71efb355d1","9a23730d233d704a178b"],2,0,"9cb4ad356e"]]}
