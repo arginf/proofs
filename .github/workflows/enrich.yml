@@ -70,3 +70,43 @@ jobs:
           # run's log only, and the next run (after the next publish) redoes the work.
           python3 -m tools.publish push --dir data --remote "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" --message "readings, areas and titles for $(echo $HASHES | wc -w) statement(s)" \
             || echo "::warning::the data branch moved; the next enrich run retries"
+  annotate:
+    # Per-step notes on merged proofs (tools/annotations.py), after the readings, areas and
+    # titles above so it never takes their time. A proof takes a few minutes on CPU: no proof
+    # starts after 40 minutes, and the backlog drains over the next runs.
+    needs: enrich
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # the data branch
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check out the data branch
+        run: python3 -m tools.publish checkout --remote "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" --dir data
+      - name: Annotations for merged proofs without them
+        id: gen
+        run: |
+          MODEL=$(python3 -c "import tomllib; print(tomllib.load(open('models.toml','rb'))['model'][0]['name'])")
+          python3 -m tools.publish cache-join --dir data/cache/annotations > existing-annotations.json
+          python3 -m tools.annotate generate --model "$MODEL" --existing existing-annotations.json --out annotations.json --limit 30 --budget-minutes 40
+          echo "hashes=$(python3 -m tools.publish cache-split --dir data/cache/annotations annotations.json)" >> "$GITHUB_OUTPUT"
+      - name: Publish those statements (6 minutes after the last publish)
+        if: steps.gen.outputs.hashes != ' ' && steps.gen.outputs.hashes != ''
+        env:
+          HASHES: ${{ steps.gen.outputs.hashes }}
+        run: |
+          python3 -m tools.publish wait --dir data
+          python3 -m tools.publish build --dir data --commit "$(git rev-parse HEAD)" --also $HASHES
+          git -C data config user.name "arginf-bot" && git -C data config user.email "actions@users.noreply.github.com"
+          python3 -m tools.publish push --dir data --remote "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" --message "annotations for $(echo $HASHES | wc -w) statement(s)" \
+            || echo "::warning::the data branch moved; the next enrich run retries"
