@@ -2,8 +2,9 @@
 
 import json
 import unittest
+from typing import ClassVar
 
-from tools import layout, ledger
+from tools import compose, layout, ledger
 
 S1 = "1" * layout.HASH_LEN
 S2 = "2" * layout.HASH_LEN
@@ -158,3 +159,54 @@ class EarnedAndRecentTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettledCreditTests(unittest.TestCase):
+    """A composed statement already decided by its parts' proofs when its first proof merges earns
+    no 💡 and no proof-cap credit (integrity plan §3.3)."""
+
+    C = "c" * layout.HASH_LEN  # S1 ∨ S2
+    FORMULAS: ClassVar[dict[str, compose.Formula]] = {
+        C: compose.Bin("or", compose.Ref(S1), compose.Ref(S2))
+    }
+
+    def entries(self, part_at: str, whole_at: str) -> list[ledger.Entry]:
+        return [
+            e(1, "alice", "statement", S1, None, "2026-11-26T00:00:00Z"),
+            e(2, "alice", "statement", S2, None, "2026-11-26T00:00:00Z"),
+            e(3, "alice", "statement", self.C, None, "2026-11-26T00:00:00Z"),
+            e(4, "bob", "proof", S1, A1, part_at),
+            e(5, "bob", "proof", self.C, A2, whole_at),
+        ]
+
+    def test_a_whole_proved_after_its_part_is_settled(self) -> None:
+        en = self.entries("2026-11-27T00:00:00Z", "2026-11-28T00:00:00Z")
+        self.assertEqual(ledger.settled_statements(en, (), self.FORMULAS), frozenset({self.C}))
+        self.assertEqual(ledger.earned(en, "bob", settled=frozenset({self.C})), 1)  # S1 only
+        self.assertEqual(ledger.earned(en, "bob"), 2)  # without the set: old behaviour
+
+    def test_a_whole_proved_first_is_not_settled(self) -> None:
+        en = self.entries("2026-11-28T00:00:00Z", "2026-11-27T00:00:00Z")
+        self.assertEqual(ledger.settled_statements(en, (), self.FORMULAS), frozenset())
+        # A later proof of the part never takes the credit back.
+        same = self.entries("2026-11-27T00:00:00Z", "2026-11-27T00:00:00Z")
+        self.assertEqual(ledger.settled_statements(same, (), self.FORMULAS), frozenset())
+
+    def test_external_proofs_of_parts_settle_too(self) -> None:
+        en = self.entries("2026-11-29T00:00:00Z", "2026-11-28T00:00:00Z")
+        before = ledger.ExternalProof(S2, "e" * 20, "2026-11-27T00:00:00Z", 10)
+        undated = ledger.ExternalProof(S2, "e" * 20, "", 10)
+        after = ledger.ExternalProof(S2, "e" * 20, "2026-11-28T00:00:01Z", 10)
+        for x, want in ((before, {self.C}), (undated, {self.C}), (after, set())):
+            with self.subTest(x=x):
+                self.assertEqual(ledger.settled_statements(en, [x], self.FORMULAS), want)
+
+    def test_unproved_and_atomic_statements_are_never_settled(self) -> None:
+        en = self.entries("2026-11-27T00:00:00Z", "2026-11-28T00:00:00Z")[:4]
+        self.assertEqual(ledger.settled_statements(en, (), self.FORMULAS), frozenset())
+        self.assertEqual(ledger.settled_statements(en, (), {}), frozenset())
+
+    def test_checkpoints_settle_nothing(self) -> None:
+        en = self.entries("2026-11-27T00:00:00Z", "2026-11-28T00:00:00Z")
+        en[3] = e(4, "bob", "checkpoint", S1, A1, "2026-11-27T00:00:00Z")
+        self.assertEqual(ledger.settled_statements(en, (), self.FORMULAS), frozenset())

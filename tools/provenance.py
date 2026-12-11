@@ -17,11 +17,11 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, TypeAlias
 
-from tools import arginf, https, layout
+from tools import arginf, compose, https, layout, ledger
 
 Commit: TypeAlias = tuple[str, str]  # (sha, ISO date)
 PR: TypeAlias = tuple[int, str, int]  # (number, author login, 👍)
@@ -111,6 +111,46 @@ def embed(index: dict[str, Any], prov: dict[str, dict[str, Any]]) -> dict[str, A
     return index
 
 
+def _proved_at(record: dict[str, Any]) -> str | None:
+    """When a statement's first proof reached main, in UTC; an undated external counts as "".
+    A contributor's proof without a date is unknown and ignored."""
+    done = set(record.get("proofs", []))
+    times: list[str] = []
+    for a in record.get("attempts", []):
+        if a.get("hash") not in done:
+            continue
+        at = ledger.utc(str(a.get("mergedAt") or ""))
+        if at or a.get("external"):
+            times.append(at)
+    return min(times, default=None)
+
+
+def withhold_settled(
+    theorems: Iterable[dict[str, Any]], get: Callable[[str], dict[str, Any] | None]
+) -> None:
+    """Clear firstProof, and set settled, on each composed statement that its parts' proofs had
+    already decided when its first proof merged (compose.settled). `get` finds any statement's
+    record with provenance embedded, so parts outside `theorems` count too."""
+
+    def lookup(h: str) -> tuple[compose.Formula | None, str | None]:
+        r = get(h)
+        if r is None:
+            return None, None
+        return compose.parse(str(r.get("statement", ""))), _proved_at(r)
+
+    for t in theorems:
+        first = t.get("firstProof")
+        if not first or compose.parse(str(t.get("statement", ""))) is None:
+            continue
+        at = next(
+            (ledger.utc(str(a.get("mergedAt") or "")) for a in t["attempts"] if a["hash"] == first),
+            "",
+        )
+        if at and compose.settled(str(t["hash"]), at, lookup):
+            t["firstProof"] = None
+            t["settled"] = True
+
+
 def _order(dated: list[dict[str, Any]], p: dict[str, Any]) -> int:
     ordered = sorted(dated, key=lambda x: x["mergedAt"])
     return next((i for i, x in enumerate(ordered) if x["hash"] == p["hash"]), len(ordered))
@@ -177,7 +217,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"warning: provenance unavailable ({err}); publishing without it", file=sys.stderr)
         prov = {}
     idx = json.loads(args.index.read_text(encoding="utf-8"))
-    args.index.write_text(json.dumps(embed(idx, prov), ensure_ascii=False, indent=1) + "\n")
+    embed(idx, prov)
+    by_hash = {str(t["hash"]): t for t in idx["theorems"]}
+    withhold_settled(idx["theorems"], by_hash.get)
+    args.index.write_text(json.dumps(idx, ensure_ascii=False, indent=1) + "\n")
     print(f"provenance for {len(prov)} attempt(s)")
     return 0
 

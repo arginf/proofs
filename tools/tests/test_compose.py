@@ -18,6 +18,7 @@ import itertools
 import shutil
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 
 from tools import arginf, compose, incremental, layout
@@ -263,3 +264,58 @@ class FolderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettledTests(unittest.TestCase):
+    """A composed statement is settled on arrival when its parts' proofs, merged before its first
+    proof, already decide it: that proof gets no 💡 and no credit (integrity plan §3.3)."""
+
+    A, B, C, X = "a" * 20, "b" * 20, "c" * 20, "d" * 20
+
+    def look(
+        self, formulas: Mapping[str, compose.Formula], proved: Mapping[str, str]
+    ) -> compose.Lookup:
+        return lambda h: (formulas.get(h), proved.get(h))
+
+    def test_a_proved_disjunct_settles_an_or(self) -> None:
+        f = {self.C: compose.Bin("or", compose.Ref(self.A), compose.Ref(self.X))}
+        look = self.look(f, {self.A: "2026-01-01T00:00:00Z"})
+        self.assertTrue(compose.settled(self.C, "2026-02-01T00:00:00Z", look))
+        # A proof of A merged after C's first proof doesn't count.
+        self.assertFalse(compose.settled(self.C, "2025-12-01T00:00:00Z", look))
+        # Same instant: not before.
+        self.assertFalse(compose.settled(self.C, "2026-01-01T00:00:00Z", look))
+
+    def test_a_real_reduction_is_not_settled(self) -> None:
+        f = {self.C: compose.Bin("implies", compose.Ref(self.A), compose.Ref(self.B))}
+        self.assertFalse(compose.settled(self.C, "2026-02-01T00:00:00Z", self.look(f, {})))
+        # A proved premise doesn't settle A → B; a proved conclusion does.
+        a = {self.A: "2026-01-01T00:00:00Z"}
+        self.assertFalse(compose.settled(self.C, "2026-02-01T00:00:00Z", self.look(f, a)))
+        b = {self.B: "2026-01-01T00:00:00Z"}
+        self.assertTrue(compose.settled(self.C, "2026-02-01T00:00:00Z", self.look(f, b)))
+
+    def test_composed_parts_count_as_their_formulas(self) -> None:
+        # P = A → B proved, A proved: then C = B ∨ X is settled through P.
+        p = "e" * 20
+        f = {
+            p: compose.Bin("implies", compose.Ref(self.A), compose.Ref(self.B)),
+            self.C: compose.Bin(
+                "and", compose.Ref(p), compose.Bin("or", compose.Ref(self.B), compose.Ref(self.X))
+            ),
+        }
+        t = "2026-01-01T00:00:00Z"
+        look = self.look(f, {p: t, self.A: t})
+        self.assertTrue(compose.settled(self.C, "2026-02-01T00:00:00Z", look))
+
+    def test_an_undated_external_counts_as_earlier(self) -> None:
+        f = {self.C: compose.Bin("or", compose.Ref(self.A), compose.Ref(self.X))}
+        self.assertTrue(compose.settled(self.C, "2026-02-01T00:00:00Z", self.look(f, {self.A: ""})))
+
+    def test_atoms_and_unknown_statements_are_never_settled(self) -> None:
+        look = self.look({}, {self.A: "2026-01-01T00:00:00Z"})
+        self.assertFalse(compose.settled(self.A, "2026-02-01T00:00:00Z", look))
+
+    def test_a_cycle_is_not_settled(self) -> None:
+        f = {self.C: compose.Not(compose.Ref(self.C))}
+        self.assertFalse(compose.settled(self.C, "2026-02-01T00:00:00Z", self.look(f, {})))

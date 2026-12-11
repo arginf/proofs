@@ -281,3 +281,18 @@ class StageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettledBadgeTests(unittest.TestCase):
+    def test_a_settled_proof_gets_no_first_or_credit_but_can_be_shortest(self) -> None:
+        body = announce.merged_body(ENTRIES[1], ENTRIES, INFO, settled=frozenset({S}))
+        self.assertNotIn(announce.FIRST, body)
+        self.assertNotIn(announce.CREDIT, body)
+        info = {A1: (10, 0), A2: (25, 0)}
+        self.assertIn(
+            announce.SHORTEST,
+            announce.merged_body(ENTRIES[1], ENTRIES, info, settled=frozenset({S})),
+        )
+        self.assertIn(
+            announce.FIRST, announce.merged_body(ENTRIES[1], ENTRIES, INFO, settled=frozenset({S2}))
+        )

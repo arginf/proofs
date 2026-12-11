@@ -425,7 +425,11 @@ def main(argv: list[str] | None = None) -> int:
     externals = ledger.external_proofs(
         root, ledger.api_added(lambda url: _api("GET", url, token), base)
     )
-    caps = limits.caps_for(limits.load(root), login, ledger.earned(entries, login, externals))
+    # Compositions their parts already decided when first proved earn no credit.
+    settled = ledger.settled_statements(entries, externals, arginf.composed_formulas(root))
+    caps = limits.caps_for(
+        limits.load(root), login, ledger.earned(entries, login, externals, settled)
+    )
     print(f"caps for @{login}: {caps}")
     d = decide(
         files,

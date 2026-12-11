@@ -289,6 +289,11 @@ def build(
         if missing:
             carried.update(prov_fn(h, missing))
         provenance.embed({"theorems": [r]}, carried)
+    # A composition its parts had already decided when first proved gets no 💡 (parts may be
+    # unaffected: their previous detail files carry their provenance).
+    provenance.withhold_settled(
+        [records[h] for h in affected], lambda n: records.get(n) or prev.detail(n)
+    )
 
     # Detail files and summary shards.
     area_list = areas.area_list()

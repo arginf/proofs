@@ -61,6 +61,16 @@ class Counting:
         }
 
 
+class Later(Counting):
+    """Provenance a day after `Counting`'s, with a git-style offset."""
+
+    def prov(self, h: str, attempts: list[str]) -> dict[str, dict[str, Any]]:
+        return {
+            a: {**v, "mergedAt": "2026-11-28T00:00:00+01:00"}
+            for a, v in super().prov(h, attempts).items()
+        }
+
+
 def build(
     root: Path, out: Path, changed: list[str] | None, spy: Counting, **kw: Any
 ) -> publish.Result:
@@ -184,6 +194,25 @@ class IncrementalTests(unittest.TestCase):
         self.assertEqual(spy.provenance, [a])
         self.assertEqual(len(detail(out, h)["attempts"]), 2)
         self.assertTrue(all(x.get("author") == "alice" for x in detail(out, h)["attempts"]))
+
+    def test_a_composition_settled_by_an_earlier_part_proof_gets_no_first_proof(self) -> None:
+        root, out = repo(2), Path(tempfile.mkdtemp())
+        r, _ = new_statement(root, "5 = 5")  # never proved
+        build(root, out, None, Counting())  # p and q proved 2026-11-27
+        p, q = sorted(set(summary_rows(out)) - {r})
+        for prop, settled in ((f"{p} | {r}", True), (f"{q} & {r}", False)):
+            with self.subTest(prop=prop):
+                c = arginf.compose_statement(root, prop)
+                a = arginf.start_attempt(root, c, None)
+                f = root / layout.attempt_path(c, a)
+                f.write_text(f.read_text().replace("by\n  sorry", "by\n  exact proof"))
+                a = arginf.seal_attempt(f.parent)
+                spy = Later()
+                build(root, out, [layout.statement_path(c), layout.attempt_path(c, a)], spy)
+                d = detail(out, c)
+                self.assertEqual(d["firstProof"], None if settled else a)
+                self.assertEqual(d.get("settled", False), settled)
+                self.assertIsNotNone(detail(out, p)["firstProof"])
 
     def test_curation_change_rebuilds_everything(self) -> None:
         root, out = repo(3), Path(tempfile.mkdtemp())

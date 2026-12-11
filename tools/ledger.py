@@ -23,13 +23,13 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from tools import https, layout
+from tools import compose, https, layout
 
 VERSION = 1
 KINDS = ("statement", "checkpoint", "proof")
@@ -193,11 +193,39 @@ def external_landed(externals: Iterable[ExternalProof]) -> dict[str, str]:
     return out
 
 
-def earned(entries: list[Entry], login: str, externals: Iterable[ExternalProof] = ()) -> int:
+def settled_statements(
+    entries: Iterable[Entry],
+    externals: Iterable[ExternalProof],
+    formulas: Mapping[str, compose.Formula],
+) -> frozenset[str]:
+    """Composed statements already decided by their parts' proofs when their first proof merged.
+
+    `formulas` holds every composed statement on main. A part counts as proved from its first
+    proof (an external one without a date counts as earliest)."""
+    proved: dict[str, str] = dict(external_landed(externals))
+    first: dict[str, str] = {}
+    for en in entries:
+        if en.kind == "proof":
+            first[en.statement] = min(first.get(en.statement, en.merged_at), en.merged_at)
+            proved[en.statement] = min(proved.get(en.statement, en.merged_at), en.merged_at)
+
+    def lookup(h: str) -> tuple[compose.Formula | None, str | None]:
+        return formulas.get(h), proved.get(h)
+
+    return frozenset(h for h, at in first.items() if compose.settled(h, at, lookup))
+
+
+def earned(
+    entries: list[Entry],
+    login: str,
+    externals: Iterable[ExternalProof] = (),
+    settled: frozenset[str] = frozenset(),
+) -> int:
     """Statements added by someone else where `login`'s proof merged first.
 
     Proving your own statement, or one that is already proved, earns nothing. A statement with an
-    external proof is already proved from when that proof landed; credit earned before stays."""
+    external proof is already proved from when that proof landed; credit earned before stays.
+    `settled` (from `settled_statements`) earn nothing either."""
     creator: dict[str, str] = {}
     first: dict[str, Entry] = {}
     for en in sorted(entries, key=lambda x: (x.merged_at, x.pr)):
@@ -212,6 +240,7 @@ def earned(entries: list[Entry], login: str, externals: Iterable[ExternalProof] 
         for h, en in first.items()
         if en.author == me
         and creator.get(h) != me
+        and h not in settled
         and not (h in landed and landed[h] <= en.merged_at)
     )
 
@@ -437,6 +466,7 @@ def _announce(
             i = arginf.attempt_info(a)
             info[a.name] = (int(i["size"]), int(i["openGoals"]))
     externals = external_proofs(root, git_added(root))
+    settled = settled_statements(entries, externals, arginf.composed_formulas(root))
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     base = f"https://api.github.com/repos/{repo}"
     for en in announce.to_announce(previous, entries, now):
@@ -444,7 +474,7 @@ def _announce(
             lambda method, url, body=None: _call(method, url, token, body),
             base,
             en.pr,
-            announce.merged_body(en, entries, info, externals),
+            announce.merged_body(en, entries, info, externals, settled),
         )
         print(f"announced #{en.pr}")
 

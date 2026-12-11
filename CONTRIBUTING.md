@@ -58,6 +58,8 @@ python3 tools/arginf.py compose "~<hash> -> <hash>"   # ¬ ~, ∧ &, ∨ |, → 
 
 `compose` writes the one canonical `Statement.lean` for that formula: `¬Theorems.«<hash>».statement → Theorems.«<hash>».statement`, importing exactly those two Statement modules. It refuses a formula that's true or false by logic alone, that equals one of its parts, that doesn't use one of its parts, or that is the same as a composed statement already in the catalog up to logic (`B ∧ A` for `A ∧ B`, `¬¬A` for `A`). Write xor as `~(A <-> B)`. A composed statement joins at most 8 parts, and at most 12 statements once composed parts are expanded.
 
+A composed statement that its parts' proofs already decide is **settled**: `A ∨ X` once A is proved, or `A → B` once B is. If it was settled when its first proof merged, that proof gets no 💡 and no daily-cap credit, and its page says it's settled. Only proofs that merged strictly before count, and only of statements inside the composition. A reduction like `A → B` proved while neither part is settled keeps its credit, whatever is proved later.
+
 CI decides atomic or composed from the term Lean elaborates, not from your text, so notation, `≠`, `∉` or if-then-else can't hide a composition. If yours mixes the two, CI lists each whole claim to pull out.
 
 ## Work on a proof: attempts ("lines")
@@ -155,7 +157,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 
 ## What merges how
 
-- **A complete proof** (a new attempt with no `sorry`) of a statement that's already on `main` merges automatically once CI is green. No human is involved. The daily cap is earned: 10 a day to start, plus 5 for every statement someone else added that you proved first, up to 200.
+- **A complete proof** (a new attempt with no `sorry`) of a statement that's already on `main` merges automatically once CI is green. No human is involved. The daily cap is earned: 10 a day to start, plus 5 for every statement someone else added that you proved first, up to 200. A [settled](#atomic-or-composed) composition earns nothing.
 - **A partial attempt** (with `sorry`) is a checkpoint, and it also merges automatically once CI is green, up to 20 per author a day. It must make progress, so CI rejects the bare `by sorry` template and unchanged copies of the parent.
 - **A new statement** (a PR adding only `Theorems/<ab>/<hash>/Statement.lean`) merges automatically once CI is green, if it has no `sorry` and imports only Lean core, Mathlib, CSLib or cslib-frontier. Its PR description needs a `Source:` line ([Add a statement](#add-a-statement)). Each author gets up to 5 a day. Beyond that, a maintainer merges.
 - **Daily caps** count every PR merged or waiting in the queue in the last 24 hours. A maintainer can raise or lower them for one author in `limits.toml`. Ask in an issue if you regularly hit them.
