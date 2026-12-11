@@ -848,11 +848,19 @@ def _keep_option(name: str, value: str) -> bool:
 _HARMLESS_OPTIONS = frozenset({"autoImplicit", "relaxedAutoImplicit"})
 
 
-def _port_line(line: str) -> str:
+def _port_line(line: str, floors: Mapping[str, int]) -> str:
+    """One upstream line: module-system markers dropped, options outside our caps dropped, and
+    budgets in `floors` raised to at least our section-wide value (upstream tuned them for its
+    own narrow imports; a carrier sees more instances and simp lemmas)."""
     line = line.replace("@[expose]", "").replace("public section", "section")
 
     def option(m: re.Match[str]) -> str:
-        return m.group(0) if _keep_option(m.group(1), m.group(2)) else ""
+        name, value = m.group(1), m.group(2)
+        if not _keep_option(name, value):
+            return ""
+        if name in floors and int(value) < floors[name]:
+            return m.group(0).replace(f" {value}", f" {floors[name]}", 1)
+        return m.group(0)
 
     return _OPTION_RE.sub(option, line).rstrip()
 
@@ -931,7 +939,16 @@ def port_module(module: str, text: str, budget: Mapping[str, int] = IMPORT_HEART
 
     `budget`: section-wide options set first (imports raise heartbeats; `port` sets none)."""
     code = safety.strip_comments(text)
-    lines = [_port_line(ln) for ln in code.splitlines() if not _SKIP_LINE_RE.match(ln)]
+    kept = [ln for ln in code.splitlines() if not _SKIP_LINE_RE.match(ln)]
+    lines = [_port_line(ln, budget) for ln in kept]
+    raised = [
+        f"{module}: raised set_option {m.group(1)} {m.group(2)} to {budget[m.group(1)]} "
+        "(our carriers see more instances than upstream did)"
+        for ln in kept
+        for m in _OPTION_RE.finditer(ln)
+        if m.group(1) in budget and _keep_option(m.group(1), m.group(2))
+        and int(m.group(2)) < budget[m.group(1)]
+    ]  # fmt: skip
     stack: list[str | None] = []  # namespace names, None for an anonymous section
     for ln in lines:
         if m := _NAMESPACE_RE.match(ln):
@@ -945,7 +962,7 @@ def port_module(module: str, text: str, budget: Mapping[str, int] = IMPORT_HEART
     options = [f"set_option {k} {v}" for k, v in budget.items()]
     src_lines = ["section", *options, "", *body.split("\n"), "", *closers, "end"]
     out_lines: list[str] = []
-    rewrites: list[str] = []
+    rewrites: list[str] = list(raised)
     used: set[str] = set()
     i = 0
     while i < len(src_lines):

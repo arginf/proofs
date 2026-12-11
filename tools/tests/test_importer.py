@@ -276,7 +276,7 @@ class PortTests(unittest.TestCase):
 
     def test_options_are_kept_only_within_our_caps(self) -> None:
         code = self.out.code
-        self.assertIn("set_option maxHeartbeats 800000 in", code)
+        self.assertIn("set_option maxHeartbeats 2000000 in", code)  # raised to our budget
         self.assertNotIn("autoImplicit", code)
         self.assertNotIn("linter", code)
 
@@ -288,6 +288,33 @@ class PortTests(unittest.TestCase):
                 self.assertIn(f"set_option {name} {value}", lines[1:4])
                 self.assertLessEqual(value, safety.OPTION_CAPS[name])
         self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + self.out.code), [])
+
+    def test_upstream_budgets_below_ours_are_raised(self) -> None:
+        # Lin batch 2: GKGraphTransport set synthInstance.maxHeartbeats 100000 for its file,
+        # undoing our larger section budget; with our wider imports an instance search timed out.
+        text = (
+            "set_option synthInstance.maxHeartbeats 100000\nset_option maxHeartbeats 3000000\n"
+            "set_option maxHeartbeats 45000 in\ntheorem t : True := trivial\n"
+            "set_option maxRecDepth 600 in\ntheorem u : True := trivial\n"
+        )
+        out = importer.port_module("M", text)
+        floor = importer.IMPORT_HEARTBEATS
+        self.assertIn(
+            f"set_option synthInstance.maxHeartbeats {floor['synthInstance.maxHeartbeats']}\n",
+            out.code,
+        )
+        self.assertNotIn("100000", out.code)
+        self.assertIn("set_option maxHeartbeats 3000000\n", out.code)  # above ours: kept
+        self.assertIn(f"set_option maxHeartbeats {floor['maxHeartbeats']} in", out.code)
+        self.assertIn("set_option maxRecDepth 600 in", out.code)  # not a budget we raise
+        self.assertTrue(any("raised" in r and "100000" in r for r in out.rewrites), out.rewrites)
+        self.assertEqual(safety.attempt_errors("x", "import Mathlib\n\n" + out.code), [])
+
+    def test_port_without_a_budget_keeps_upstream_values(self) -> None:
+        out = importer.port_module(
+            "M", "set_option maxHeartbeats 45000 in\ntheorem t : True := trivial\n", budget={}
+        )
+        self.assertIn("set_option maxHeartbeats 45000 in", out.code)
 
     def test_open_scopes_are_closed_at_the_end(self) -> None:
         lines = self.out.code.rstrip().splitlines()
@@ -302,9 +329,10 @@ class PortTests(unittest.TestCase):
         self.assertIn("@[reducible] def baz", self.out.code)
         self.assertNotIn("instance_reducible", self.out.code)
         self.assertEqual(self.out.issues, ())
-        self.assertEqual(len(self.out.rewrites), 1)
-        self.assertIn("Upstream.Mod", self.out.rewrites[0])  # names the module and line
-        self.assertIn("@[reducible]", self.out.rewrites[0])
+        attrs = [r for r in self.out.rewrites if "raised set_option" not in r]
+        self.assertEqual(len(attrs), 1)
+        self.assertIn("Upstream.Mod", attrs[0])  # names the module and line
+        self.assertIn("@[reducible]", attrs[0])
 
     def test_global_attribute_commands_become_local_and_are_listed(self) -> None:
         src = (
