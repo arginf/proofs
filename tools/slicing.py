@@ -516,8 +516,9 @@ def render(
     module: str, text: str, selected: Iterable[Command], publicize: Iterable[Command] = ()
 ) -> str:
     """The selected commands of `module`, in file order, each inside the namespaces and
-    sections it was written in (commands in `publicize` lose their `private`), with the `open`, `variable`, `universe`, `include`, `omit`,
-    `set_option`, `export` and local `attribute` commands in force at that point replayed."""
+    sections it was written in (commands in `publicize` lose their `private`), with the
+    `open`, `variable`, `universe`, `include`, `omit`, `set_option`, `export` and local
+    `attribute` commands in force at that point replayed."""
     want = {(c.first, c.last) for c in selected if c.module == module}
     public = {(c.first, c.last) for c in publicize if c.module == module}
     lines = text.split("\n")

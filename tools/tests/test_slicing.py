@@ -294,9 +294,7 @@ class AttributeAndPrivateTests(unittest.TestCase):
         self.assertIn("private theorem aux", slicing.render("Up2", UP2, aux))
         attrs = "@[simp] protected private def x := 1\n"
         (c,) = slicing.commands("M", attrs)
-        self.assertEqual(
-            slicing.render("M", attrs, [c], [c]), "@[simp] protected def x := 1\n"
-        )
+        self.assertEqual(slicing.render("M", attrs, [c], [c]), "@[simp] protected def x := 1\n")
 
 
 @unittest.skipUnless(shutil.which("lean"), "needs lean on PATH (core only)")
