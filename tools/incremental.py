@@ -48,6 +48,8 @@ LEXICAL_TRIGGERS = frozenset(
         "sources.toml",
         "repairs.toml",
         "tools/repairs.py",
+        "budgets.toml",
+        "tools/budgets.py",
     }
 )
 # The proof linter's names must match the pinned Lean and Mathlib, and the term fingerprint must

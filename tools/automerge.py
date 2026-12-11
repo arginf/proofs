@@ -27,13 +27,14 @@ import re
 import sys
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from tools import announce, arginf, attest, https, layout, ledger, limits, moderation, safety
+from tools import budgets as budgets_mod
 
 _SORRY = re.compile(r"\bsorry\b")
 
@@ -200,6 +201,7 @@ def decide(
     *,
     body: str,
     caps: limits.Caps = limits.DEFAULT,
+    budgets: Mapping[str, int] | None = None,
 ) -> Decision:
     """Merge a new statement (Statement.lean only) or a new attempt (proof or checkpoint).
 
@@ -214,6 +216,7 @@ def decide(
         recent_checkpoints,
         recent_proofs,
         caps,
+        budgets or {},
     )
     if d.merge and d.kind == "statement":
         missing = attest.source_errors(body)
@@ -238,6 +241,7 @@ def _decide(
     recent_checkpoints: Callable[[], int],
     recent_proofs: Callable[[], int],
     caps: limits.Caps,
+    budgets: Mapping[str, int],
 ) -> Decision:
     expected = {"Attempt.lean", "attempt.toml"}
     folders: set[tuple[str, str]] = set()
@@ -271,7 +275,7 @@ def _decide(
         return Decision(False, f"statement {h} is not on main yet")
     path = layout.attempt_path(h, a)
     text = attempt_lean(path)
-    errors = safety.attempt_errors(path, text)
+    errors = safety.attempt_errors(path, text, budgets_mod.cap(budgets, h))
     if errors:
         return Decision(False, "; ".join(errors), h, a)
     code = arginf.strip_comments(text)
@@ -492,6 +496,7 @@ def main(argv: list[str] | None = None) -> int:
         account_age_days,
         body=str(pr.get("body") or ""),
         caps=caps,
+        budgets=budgets_mod.load(root)[0],  # main's; an invalid file grants nothing
     )
     print(f"{'merge' if d.merge else 'skip'}: {d.reason}")
     if not d.merge:

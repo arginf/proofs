@@ -10,6 +10,8 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 4. Branch `"$H/$A"`, one folder and one attempt per PR (or a bundle: a root statement and the new statements it imports, up to 50, on branch `"<root>/…"`). Commit with `git commit -s` (sign-off is required).
 5. `python3 tools/arginf.py check`, then `python3 tools/arginf.py presubmit` if you have Lean. Presubmit compiles, kernel-checks, audits and lints, in CI's order.
 
+Already have a proof that compiles in your own project? `A=$(python3 tools/arginf.py port <file.lean> "$H" --decl <name>)` turns it into an attempt (comments and `#` commands dropped, the rest checked) and lists what you still must fix by hand.
+
 ## Adding statements
 
 1. Look first: `python3 tools/arginf.py similar <draft.lean>` shows the closest catalog statements, and `python3 tools/arginf.py index` lists them all. Import a statement that's already there instead of adding it again.
@@ -24,8 +26,9 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 - No comments of any kind (`--` or `/- -/`), no string literals, no `` ` `` quotations.
 - No `#` commands (`#eval`, `#check`, `#print`, `#exit`). Write `# s` with a space for `Finset.card`.
 - No `axiom`, `opaque`, `unsafe`, `partial`, `native_decide`, `macro`, `syntax`, `notation`, `elab`, `run_cmd`, `initialize`, `IO` or `Lean.Elab`/`Lean.Meta` names.
+  So you can't define custom tactics, macros or notation: write the proof with existing tactics.
 - `attribute` only local or scoped, and only in attempts: `attribute [local instance] f`, or `attribute [simp] f in` before one declaration. Attributes are `simp`, `reducible`, `irreducible` and `instance` (plus `local` inside `@[…]`).
-- `set_option` only for `maxHeartbeats` (at most 4000000, never 0), `synthInstance.maxHeartbeats` (at most 400000), `maxRecDepth` (at most 10000) and `synthInstance.maxSize` (at most 1000). Prefer `set_option … in` on the one declaration that needs it. Linter options can't be set.
+- `set_option` only for `maxHeartbeats` (at most 4000000, or the statement's reviewed entry in `budgets.toml`; never 0), `synthInstance.maxHeartbeats` (at most 400000), `maxRecDepth` (at most 10000) and `synthInstance.maxSize` (at most 1000). Prefer `set_option … in` on the one declaration that needs it. Linter options can't be set.
 
 ## Statements: atomic or composed
 
@@ -71,7 +74,7 @@ This fails four ways: `h` is unused, `exact` runs while two goals are open (`lin
 
 ## Big proofs
 
-Big and novel proofs are welcome. Each declaration gets up to 4,000,000 heartbeats with `set_option maxHeartbeats 4000000 in`, and the whole `lean` check has 60 minutes. Split a long proof into lemmas: each gets its own budget, and checkpoints let you merge progress along the way. Lemmas you want to reuse across statements can be their own statements, imported by their proofs.
+Big and novel proofs are welcome. Each declaration gets up to 4,000,000 heartbeats with `set_option maxHeartbeats 4000000 in`, and the whole `lean` check has 60 minutes. Split a long proof into lemmas: each gets its own budget, and checkpoints let you merge progress along the way. A declaration that still needs more (a large `decide`) can ask a maintainer for a `budgets.toml` entry, up to 40,000,000 (CONTRIBUTING, "Writing clean Lean"). Lemmas you want to reuse across statements can be their own statements, imported by their proofs.
 
 ## When CI fails
 

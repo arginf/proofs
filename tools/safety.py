@@ -280,7 +280,9 @@ def _attribute_command_errors(code: str) -> list[str]:
     return errors
 
 
-def _body_errors(code: str, attribute_commands: bool) -> list[str]:
+def _body_errors(
+    code: str, attribute_commands: bool, max_heartbeats: int = OPTION_CAPS["maxHeartbeats"]
+) -> list[str]:
     """Rules for everything after the imports, shared by statements and attempts."""
     errors: list[str] = []
     if attribute_commands:
@@ -326,7 +328,7 @@ def _body_errors(code: str, attribute_commands: bool) -> list[str]:
     if uses != len(found):
         errors.append("malformed set_option")
     for name, value in found:
-        cap = OPTION_CAPS.get(name)
+        cap = max_heartbeats if name == "maxHeartbeats" else OPTION_CAPS.get(name)
         if cap is None:
             errors.append(f"set_option {name}: only {', '.join(sorted(OPTION_CAPS))}")
         elif not value.isdigit() or not 0 < int(value) <= cap:
@@ -345,14 +347,18 @@ def _common_errors(text: str) -> tuple[str | None, list[str]]:
         return None, [str(err)]
 
 
-def attempt_errors(path: Path | str, text: str) -> list[str]:
-    """Errors for an Attempt.lean, or [] if it is plain Lean."""
+def attempt_errors(
+    path: Path | str, text: str, max_heartbeats: int = OPTION_CAPS["maxHeartbeats"]
+) -> list[str]:
+    """Errors for an Attempt.lean, or [] if it is plain Lean.
+
+    `max_heartbeats`: the statement's cap (a reviewed budgets.toml entry may raise it)."""
     code, errors = _common_errors(text)
     if code is None:
         return [f"{path}: {e}" for e in errors]
     imports, rest, errors = _split_imports(code)
     errors += _import_errors(imports)
-    errors += _body_errors(rest, attribute_commands=True)
+    errors += _body_errors(rest, attribute_commands=True, max_heartbeats=max_heartbeats)
     return [f"{path}: {e}" for e in errors]
 
 

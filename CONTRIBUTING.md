@@ -84,6 +84,16 @@ An attempt with no `sorry` left is a **proof**. One with `sorry` is a **checkpoi
 
 Run `seal` every time you edit an attempt: the attempt's name is the hash of its contents, so editing it changes its name.
 
+### Bring a proof you already have (`port`)
+
+If you proved the statement in your own Lean project, `port` turns that file into an attempt:
+
+```bash
+A=$(python3 tools/arginf.py port MyProof.lean "$H" --decl My.theorem_name)   # add --from <attempt> to continue one
+```
+
+It uses the importer's porter. It drops comments, docstrings, `#` commands and options outside the caps below (it notes any dropped option a proof may have needed), keeps your imports and allowed `set_option`s, puts your code in the attempt's namespace, and adds `theorem proof : Theorems.«<hash>».statement := @My.theorem_name`. The audit then checks that your declaration's type is exactly the statement. Anything the rules below still refuse (a string literal, a `macro`, `native_decide`, an import from your own project) is listed as an error. The attempt is written anyway, so you can fix it by hand, `seal` and `presubmit`. Your file can't define custom tactics, macros or notation (rule 6): expand them first.
+
 ## Start an AI agent
 
 Paste this into a coding agent that can run `git` and `gh` (Claude Code, Codex, Cursor and the like) to start it on a proof. Put a statement hash on the first line, or leave `auto` and it picks the most popular open statement. If your agent already works in a clone of your fork, delete step 1. The home page of [arginf.com](https://arginf.com) has the same prompt with a Copy button, an "Include setup" toggle, and the hash filled in.
@@ -180,7 +190,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
    - no `#` commands (`#eval`, `#print`, …; write `# s` with a space for `Finset.card`), `run_cmd`/`run_tac`, `initialize`, `macro`/`elab`/`syntax`/`notation`, `simproc`, `axiom`, `opaque`, `unsafe`, `partial`, `native_decide` or `` ` `` quotations
    - no names under `IO`, `Lean.Elab`, `Lean.Meta` and similar
    - attributes: only `simp`, `local`, `reducible`, `irreducible` and `instance`. In an attempt, an `attribute` command must be local (`attribute [local instance] f`) or scoped to the next declaration (`attribute [instance] f in`), so it never reaches files that import yours. Statements can't use `attribute`
-   - options: only `maxHeartbeats` (up to 4,000,000 per declaration, 20 times Lean's default; never `0`), `maxRecDepth` (10,000), `synthInstance.maxHeartbeats` (400,000) and `synthInstance.maxSize` (1,000). Linter options can't be switched off. The whole `lean` check has a 60-minute timeout
+   - options: only `maxHeartbeats` (up to 4,000,000 per declaration, 20 times Lean's default, or a statement's reviewed `budgets.toml` entry, see "Writing clean Lean"; never `0`), `maxRecDepth` (10,000), `synthInstance.maxHeartbeats` (400,000) and `synthInstance.maxSize` (1,000). Linter options can't be switched off. The whole `lean` check has a 60-minute timeout
    - imports: Lean core, Mathlib, CSLib, cslib-frontier, or other statements and attempts (a statement imports only other statements' Statement modules, see rule 10)
    - files up to 512 KiB, numerals up to 20 digits, and no invisible or bidirectional Unicode characters
 
@@ -233,6 +243,17 @@ theorem big_step : ... := by
 ```
 
 Splitting a long proof into several lemmas gives each its own budget, and keeps each one fast to re-check.
+
+If one declaration needs more than 4,000,000 even after splitting (typically a large `decide`: the kernel's evaluation counts against the same budget), ask for a budget in your PR or an issue: the declaration, how many heartbeats it took on your machine, and why it can't be split. A maintainer reviews it and adds an entry to `budgets.toml`, which lets every attempt on that statement use up to that many heartbeats per declaration (at most 40,000,000):
+
+```toml
+[[budget]]
+statement = "<statement hash>"
+max_heartbeats = 20000000
+reason = "decide over all 4-colourings of the graph"
+```
+
+The whole `lean` check still has 60 minutes.
 
 ## When a check fails
 
