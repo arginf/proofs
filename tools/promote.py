@@ -23,6 +23,7 @@ plus names that are checked identifiers.
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import os
@@ -31,14 +32,16 @@ import subprocess
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, TypeAlias
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import arginf, compose, importer, layout, safety
+    from tools import arginf, compose, guard, importer, layout, safety
 except ImportError:  # pragma: no cover
     import arginf  # type: ignore[no-redef, import-not-found]
     import compose  # type: ignore[no-redef, import-not-found]
+    import guard  # type: ignore[no-redef, import-not-found]
     import importer  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
@@ -51,6 +54,10 @@ MAX_STATEMENT = 20_000
 MAX_EXTRACT = 4_000_000  # bytes of extractor output
 MAX_ROWS = 20_000
 MARKER = "<!-- arginf-promote -->"
+LABEL = "promote"  # the issue form adds it; the workflow runs only on issues opened with it
+MAX_PER_PERSON = 5  # promotion requests one person may open per 24 h
+MAX_PER_DAY = 30  # requests everyone together may open per 24 h
+MIN_ACCOUNT_DAYS = 30  # a GitHub account this old, or with a merged PR here, may ask
 HYPOTHESIS = "hX"
 REDUCTION = "reduction"
 
@@ -90,6 +97,13 @@ REFUSALS: dict[str, str] = {
     "statement": "the step's statement isn't a valid statement file",
     "layout": "the step's proof is laid out in a way that can't be moved",
     "edit": "the extractor's positions don't fit the file",
+    "not-merged": "that attempt isn't on main; link to a merged attempt",
+    "cap": f"the daily number of promotion requests is reached ({MAX_PER_PERSON} per person, "
+    f"{MAX_PER_DAY} in all, per 24 hours); open it again tomorrow",
+    "busy": "a promotion of this step is already open",
+    "new-account": f"promotions are open to accounts older than {MIN_ACCOUNT_DAYS} days or with a "
+    "merged PR here",
+    "promoted": "this step was promoted already: every file it would write is on main",
     "invalid": "the request could not be handled",
 }
 
@@ -156,7 +170,27 @@ def parse_request(body: str) -> Request:
         raw = importer.parse_form(body, FORM_FIELDS)
     except ValueError as err:
         raise PromoteError("form") from err
-    link, source, step = raw.get("permalink"), raw.get("source"), raw.get("step")
+    return _request(raw.get("permalink"), raw.get("step"), raw.get("source"))
+
+
+def request_json(req: Request) -> dict[str, str | None]:
+    """The checked request as the workflow passes it between jobs (`load_request` reads it)."""
+    k = req.link
+    url = (
+        f"https://github.com/{REPO}/blob/{k.commit}/{layout.attempt_path(k.statement, k.attempt)}"
+        f"#L{k.first}-L{k.last}"
+    )
+    return {"permalink": url, "step": req.step, "source": req.source}
+
+
+def load_request(raw: object) -> Request:
+    """A request file, checked again in full: it crossed a job boundary."""
+    if not isinstance(raw, dict) or set(raw) != {"permalink", "step", "source"}:
+        raise PromoteError("form")
+    return _request(raw["permalink"], raw["step"], raw["source"])
+
+
+def _request(link: object, step: object, source: object) -> Request:
     if not isinstance(link, str) or not isinstance(source, str):
         raise PromoteError("form")
     if source != "own formalization" and not (
@@ -761,3 +795,251 @@ def refusal_comment(err: PromoteError) -> str:
     if err.names:
         lines.append("Steps on that line: " + ", ".join(f"`{n}`" for n in err.names) + ".")
     return "\n".join(lines) + "\n"
+
+
+# --- the workflow's commands ---------------------------------------------------------------
+
+_LOGIN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
+_TIME_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+MAX_ISSUES = 1_000  # issue rows one cap check reads; more fails closed
+
+
+def _issue_row(row: object) -> tuple[int, str, datetime, bool] | None:
+    """(number, login, created, labelled) for an issue, None for a pull request."""
+    if not isinstance(row, dict):
+        raise PromoteError("invalid")
+    if "pull_request" in row:
+        return None
+    number, user, created, labels = (row.get(k) for k in ("number", "user", "created_at", "labels"))
+    login = user.get("login") if isinstance(user, dict) else None
+    if not (
+        isinstance(number, int)
+        and not isinstance(number, bool)
+        and number > 0
+        and isinstance(login, str)
+        and _LOGIN_RE.fullmatch(login)
+        and isinstance(created, str)
+        and _TIME_RE.fullmatch(created)
+        and isinstance(labels, list)
+        and all(isinstance(lab, dict) and isinstance(lab.get("name"), str) for lab in labels)
+    ):
+        raise PromoteError("invalid")
+    when = datetime.strptime(created, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    return number, login.lower(), when, any(lab["name"] == LABEL for lab in labels)
+
+
+def check_cap(rows: Sequence[object], who: str, now: datetime) -> None:
+    """Refuse past `MAX_PER_PERSON` requests by `who`, or `MAX_PER_DAY` by everyone, in 24 h.
+
+    `rows` are the API's issues (the new one included); anything malformed fails closed."""
+    if not _LOGIN_RE.fullmatch(who) or len(rows) > MAX_ISSUES:
+        raise PromoteError("invalid")
+    since = now - timedelta(hours=24)
+    recent: dict[int, str] = {}
+    for row in rows:
+        got = _issue_row(row)
+        if got is not None and got[3] and got[2] >= since:
+            recent[got[0]] = got[1]
+    mine = sum(1 for login in recent.values() if login == who.lower())
+    if mine > MAX_PER_PERSON or len(recent) > MAX_PER_DAY:
+        raise PromoteError("cap")
+
+
+def check_eligible(created_at: str, merged: int, now: datetime) -> None:
+    """Free accounts make per-person caps weak: a new account needs a merged PR first."""
+    if not _TIME_RE.fullmatch(created_at) or merged < 0:
+        raise PromoteError("invalid")
+    created = datetime.strptime(created_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    if merged == 0 and now - created < timedelta(days=MIN_ACCOUNT_DAYS):
+        raise PromoteError("new-account")
+
+
+def branch(k: StepKey) -> str:
+    """One branch per step, so one step has at most one open promotion."""
+    digest = hashlib.sha256(f"{k.attempt}\0{k.decl}\0{k.ordinal}".encode()).hexdigest()
+    return f"{guard.PROMOTE_BRANCH}{k.attempt}-{digest[:12]}"
+
+
+def pr_body(
+    req: Request, p: str, pr: Promotion, issue: int, opener: str, existing: Sequence[str]
+) -> str:
+    """The draft PR's description: fixed sentences, hashes and checked names only."""
+    k = pr.key
+    lines = [
+        f"Requested in #{issue}. Draft: a maintainer reviews the new statement and the build "
+        "before marking it ready.",
+        "",
+        f"Promotes the step `{k.name}` (in `{k.decl}`) of attempt {k.attempt} of statement {p}.",
+        "",
+        f"- New statement {pr.statement}" + (" (open)." if pr.open else " (proved)."),
+    ]
+    if pr.x_attempt:
+        kind = "a checkpoint with the step's partial proof" if pr.open else "the step's proof"
+        lines.append(f"- Its attempt {pr.x_attempt}: {kind}.")
+    if pr.p_attempt:
+        lines.append(f"- {p} gets attempt {pr.p_attempt}, continuing {k.attempt} with it.")
+    if pr.reduction and pr.c_attempt:
+        lines.append(
+            f"- Composed statement {pr.reduction} ({pr.statement} → {p}), proved by attempt "
+            f"{pr.c_attempt}: the rest of the source proof."
+        )
+    for path in existing:
+        lines.append(f"- {path} is already in the catalog, unchanged.")
+    lines += [
+        "",
+        f"Step-key: {branch(k).removeprefix(guard.PROMOTE_BRANCH)}",
+        f"Promoted-by: {opener}",
+        f"Source: {req.source}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+@dataclass(frozen=True, slots=True)
+class Built:
+    promotion: Promotion
+    branch: str
+    body: str
+    existing: tuple[str, ...]  # files already on main with the same text
+
+
+def build(root: Path, req: Request, extract: str, issue: int, opener: str) -> Built:
+    """Every check, then the promotion's files written under `root` (nothing on a refusal)."""
+    if issue <= 0 or not _LOGIN_RE.fullmatch(opener):
+        raise PromoteError("invalid")
+    link = req.link
+    try:
+        text = (layout.attempt_dir(root, link.statement, link.attempt) / "Attempt.lean").read_text(
+            encoding="utf-8"
+        )
+    except OSError as err:
+        raise PromoteError("not-merged") from err
+    ex = parse_extract(extract)
+    step = select(ex, link, req.step)
+    pr = promote(link.statement, link.attempt, text, ex, step)
+    existing: list[str] = []
+    for path, content in pr.files:
+        f = root / path
+        if f.exists():
+            if f.read_text(encoding="utf-8") != content:
+                raise PromoteError("invalid", f"{path} differs from the catalog")
+            existing.append(path)
+    if len(existing) == len(pr.files):
+        raise PromoteError("promoted")
+    for path, content in pr.files:
+        f = root / path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(content, encoding="utf-8")
+    body = pr_body(req, link.statement, pr, issue, opener, existing)
+    return Built(pr, branch(pr.key), body, tuple(existing))
+
+
+def _pages(text: str) -> list[object]:
+    """`gh api` pages: JSON arrays one after another."""
+    rows: list[object] = []
+    dec = json.JSONDecoder()
+    i = 0
+    while True:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i == len(text):
+            return rows
+        try:
+            page, i = dec.raw_decode(text, i)
+        except ValueError as err:
+            raise PromoteError("invalid") from err
+        if not isinstance(page, list):
+            raise PromoteError("invalid")
+        rows += page
+
+
+def read_refusal(path: Path) -> PromoteError:
+    """A refusal file, whatever wrote it: anything unexpected is the generic refusal."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return PromoteError("invalid")
+    if not isinstance(raw, dict) or set(raw) != {"code", "names"}:
+        return PromoteError("invalid")
+    code, names = raw["code"], raw["names"]
+    if not isinstance(code, str) or not (
+        isinstance(names, list) and all(isinstance(n, str) for n in names)
+    ):
+        return PromoteError("invalid")
+    return PromoteError(code, names=names[:20])
+
+
+def _write_refusal(path: str, err: PromoteError) -> None:
+    Path(path).write_text(json.dumps({"code": err.code, "names": list(err.names)}), "utf-8")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Commands for .github/workflows/promote.yml. Exit 2 = refused (code in --refusal)."""
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(prog="promote")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("request", help="issue body -> checked request JSON; prints outputs")
+    r.add_argument("body")
+    r.add_argument("out")
+    r.add_argument("--root", required=True)
+    r.add_argument("--refusal", required=True)
+    c = sub.add_parser("cap", help="the API's recent promote issues -> refuse past the caps")
+    c.add_argument("issues")
+    for flag in ("--who", "--now", "--refusal", "--account-created"):
+        c.add_argument(flag, required=True)
+    c.add_argument("--merged", type=int, required=True, help="the opener's merged PRs here")
+    g = sub.add_parser("program", help="write the step extractor (Lean)")
+    g.add_argument("out")
+    b = sub.add_parser("build", help="write the promotion's files and the PR body")
+    for flag in ("--request", "--extract", "--root", "--opener", "--body", "--refusal"):
+        b.add_argument(flag, required=True)
+    b.add_argument("--issue", type=int, required=True)
+    m = sub.add_parser("comment", help="a refusal file -> the issue comment")
+    m.add_argument("refusal")
+    args = ap.parse_args(argv)
+    if args.cmd == "program":
+        Path(args.out).write_text(steps_source(), encoding="utf-8")
+        return 0
+    if args.cmd == "comment":
+        print(refusal_comment(read_refusal(Path(args.refusal))), end="")
+        return 0
+    try:
+        if args.cmd == "request":
+            req = parse_request(Path(args.body).read_text(encoding="utf-8"))
+            k = req.link
+            if not (layout.attempt_dir(Path(args.root), k.statement, k.attempt)).is_dir():
+                raise PromoteError("not-merged")
+            Path(args.out).write_text(json.dumps(request_json(req)), encoding="utf-8")
+            print(f"statement={k.statement}")
+            print(f"attempt={k.attempt}")
+            print(f"module={layout.attempt_module(k.statement, k.attempt)}")
+            print(f"namespace={layout.attempt_namespace(k.statement, k.attempt)}")
+            print(f"file={layout.attempt_path(k.statement, k.attempt)}")
+            return 0
+        if args.cmd == "cap":
+            if not _TIME_RE.fullmatch(args.now):
+                raise PromoteError("invalid")
+            now = datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+            check_eligible(args.account_created, args.merged, now)
+            check_cap(_pages(Path(args.issues).read_text(encoding="utf-8")), args.who, now)
+            return 0
+        req = load_request(json.loads(Path(args.request).read_text(encoding="utf-8")))
+        extract = Path(args.extract).read_text(encoding="utf-8")
+        built = build(Path(args.root), req, extract, args.issue, args.opener)
+        Path(args.body).write_text(built.body, encoding="utf-8")
+        print(f"branch={built.branch}")
+        print(f"statement={built.promotion.statement}")
+        return 0
+    except PromoteError as err:
+        _write_refusal(args.refusal, err)
+        print(f"promote: refused: {err.code}", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as err:
+        _write_refusal(args.refusal, PromoteError("invalid"))
+        print(f"promote: {type(err).__name__}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

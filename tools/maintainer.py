@@ -4,9 +4,10 @@
 `dependabot`: GitHub's dependabot[bot] (type Bot) on its own dependabot/* branch in this
 repository, changing nothing under Theorems/. `import`: the arginf app's bot on an
 infra/import-* branch here, changing only Theorems/, sources.toml and NOTICE (its multi-folder
-import is checked by the plan and check-all like a maintainer change). `refuse`: Dependabot
-touching Theorems/, or the import bot touching anything else. `contributor`: everyone else,
-checked by `arginf.py check`.
+import is checked by the plan and check-all like a maintainer change). `promote`: the same bot
+on an infra/promote-* branch here, changing only Theorems/ (tools/promote.py). `refuse`:
+Dependabot touching Theorems/, or the bot touching anything else. `contributor`: everyone
+else, checked by `arginf.py check`.
 
 This is convenience, not enforcement: pr.yml runs the PR's own copy of this file. The `guard`
 check (tools/guard.py, run from main) is what keeps non-maintainers out of everything but
@@ -24,6 +25,7 @@ from tools.guard import (
     IMPORT_FILES,
     MAINTAINER_ROLES,
     PREFIX,
+    PROMOTE_BRANCH,
     TRUSTED_BOTS,
 )
 
@@ -55,6 +57,13 @@ def classify(
     ):
         ok = all(p.startswith(PREFIX) or p in IMPORT_FILES for p in changed)
         return "import" if ok else "refuse"
+    if (
+        author == IMPORT_BOT
+        and author_type == "Bot"
+        and same_repo
+        and head_ref.startswith(PROMOTE_BRANCH)
+    ):
+        return "promote" if all(p.startswith(PREFIX) for p in changed) else "refuse"
     return "contributor"
 
 

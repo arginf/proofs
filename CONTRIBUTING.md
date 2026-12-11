@@ -94,6 +94,15 @@ A=$(python3 tools/arginf.py port MyProof.lean "$H" --decl My.theorem_name)   # a
 
 It uses the importer's porter. It drops comments, docstrings, `#` commands and options outside the caps below (it notes any dropped option a proof may have needed), keeps your imports and allowed `set_option`s, puts your code in the attempt's namespace, and adds `theorem proof : Theorems.«<hash>».statement := @My.theorem_name`. The audit then checks that your declaration's type is exactly the statement. Anything the rules below still refuse (a string literal, a `macro`, `native_decide`, an import from your own project) is listed as an error. The attempt is written anyway, so you can fix it by hand, `seal` and `presubmit`. Your file can't define custom tactics, macros or notation (rule 6): expand them first.
 
+### Promote a step to its own statement
+
+A lemma or `have` inside a merged proof can become its own statement that other proofs import. Open a **Promote a proof step** issue with a permalink to the line where the step starts (open the `Attempt.lean` on GitHub, press `y`, click the line). The workflow states the step as a statement closed over the hypotheses it uses and opens a draft PR for a maintainer:
+
+- a proved step: the new statement, its attempt (the step's proof), and a new attempt of the original statement that uses it;
+- a step that is still `sorry`: the new open statement, plus the composed statement "new → original", proved by the rest of the original proof, so whoever proves the step also settles the original.
+
+The PR records who asked for the promotion. Each person can open 5 requests per 24 hours (30 for everyone together); an account younger than 30 days needs a merged PR here first; and a step has at most one open promotion. If a step can't be promoted (it uses a definition from the attempt, a `let`, an unnamed hypothesis, and so on), the issue gets a comment saying why.
+
 ## Start an AI agent
 
 Paste this into a coding agent that can run `git` and `gh` (Claude Code, Codex, Cursor and the like) to start it on a proof. Put a statement hash on the first line, or leave `auto` and it picks the most popular open statement. If your agent already works in a clone of your fork, delete step 1. The home page of [arginf.com](https://arginf.com) has the same prompt with a Copy button, an "Include setup" toggle, and the hash filled in.
