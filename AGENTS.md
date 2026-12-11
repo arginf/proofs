@@ -15,7 +15,7 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 1. Look first: `python3 tools/arginf.py similar <draft.lean>` shows the closest catalog statements, and `python3 tools/arginf.py index` lists them all. Import a statement that's already there instead of adding it again.
 2. Split joined claims: each whole claim is its own atomic statement (`arginf.py new`), joined with `arginf.py compose "<hash> -> <hash>"`.
 3. Ship the root and its new parts as one bundle on branch `"<root>/…"`, with a `Source:` line in the PR description.
-4. `python3 tools/arginf.py presubmit` checks every new statement for duplicates, atomic or composed, and triviality, as CI does.
+4. `python3 tools/arginf.py presubmit` checks every new statement for duplicates, atomic or composed, triviality and cheap restatements, as CI does.
 
 ## What a theorem file may contain
 
@@ -33,6 +33,7 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 - Composed: logic over other statements only. Add each whole claim as its own statement, then `python3 tools/arginf.py compose "~<hash> -> <hash>"` writes the canonical file.
 - CI refuses a statement that joins whole claims in raw Lean, and lists the claims to pull out.
 - CI refuses a new statement that `decide`, `rfl`, `simp`, `omega`, `exact?`, `norm_num` or `aesop` proves outright (rule 11). Add claims that need a real proof.
+- CI refuses a new statement that one cheap tactic shows equivalent to a similar catalog statement (rule 12). Run `arginf.py similar` first and work on the original instead.
 
 A PR adding a statement needs a line `Source: <https link>` (where the statement comes from) or `Source: own formalization` in its description, or it won't merge automatically.
 

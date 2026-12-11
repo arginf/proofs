@@ -179,8 +179,9 @@ def probe(
     return parse(out, pf)
 
 
-def allowed(root: Path, base: str | None) -> set[str]:
-    """`trivial_ok` from curation.toml at the base commit (main), never the PR's copy."""
+def allowed(root: Path, base: str | None, key: str = ALLOW_KEY) -> set[str]:
+    """`key` (default `trivial_ok`) from curation.toml at the base commit (main), never the PR's
+    copy."""
     try:
         if base:
             text = subprocess.run(
@@ -192,7 +193,7 @@ def allowed(root: Path, base: str | None) -> set[str]:
         raw = tomllib.loads(text)
     except (OSError, subprocess.CalledProcessError, tomllib.TOMLDecodeError):
         return set()
-    value = raw.get(ALLOW_KEY, [])
+    value = raw.get(key, [])
     if not isinstance(value, list):
         return set()
     return {v for v in value if isinstance(v, str) and layout.HASH_RE.match(v)}
