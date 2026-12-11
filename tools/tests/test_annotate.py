@@ -126,6 +126,7 @@ class NoteFilterTests(unittest.TestCase):
             "Zero\u200bwidth",
             "Bell\x07",
             "two\nlines",
+            "line\u2028separator",
             "ends a block -/ comment",
             "opens a /- block",
             "x" * (annotate.MAX_NOTE_CHARS + 1),

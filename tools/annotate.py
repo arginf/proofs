@@ -100,7 +100,7 @@ def numbered(lean: str) -> str:
 
 def valid_note(text: str) -> str | None:
     """A short plain note on one line, or None. The only gate for model text."""
-    if any(c in "\n\r\x0b\x0c\x1c\x1d\x1e\x85  " for c in text):
+    if any(c in "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029" for c in text):
         return None
     text = " ".join(text.replace("`", "").split())
     if not text or len(text) > MAX_NOTE_CHARS or len(text.split(" ")) > MAX_NOTE_WORDS:
