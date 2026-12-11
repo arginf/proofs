@@ -687,6 +687,7 @@ def _layout_files(
     named: Mapping[str, Decl],
     ported: Mapping[str, Ported],
     imports_of: Mapping[str, tuple[str, ...]] | None = None,
+    renames: Mapping[str, str] | None = None,
 ) -> list[_Files]:
     """Every statement's files, computed in plan order (carriers before what imports them)."""
     chunks = {c.owner: c for c in plan.chunks}
@@ -705,7 +706,8 @@ def _layout_files(
                 else (named[s.decl].module,)
             )
             h, stext = arginf.statement_file(text, _union_imports(mods, imports_of))
-        proof = f"theorem proof : {layout.statement_namespace(h)}.statement := @{s.decl}"
+        decl = rename_name(s.decl, renames or {})  # the name as the ported code declares it
+        proof = f"theorem proof : {layout.statement_namespace(h)}.statement := @{decl}"
         if s.carries_chunk is not None:
             c = chunks[s.carries_chunk]
             deps = [carrier[o] for o in c.imports]
@@ -763,6 +765,7 @@ def materialize(
     ported: Mapping[str, Ported],
     batch: int,
     imports_of: Mapping[str, tuple[str, ...]] | None = None,
+    renames: Mapping[str, str] | None = None,
 ) -> Built:
     """Write batch `batch`'s statement and attempt folders under `root`.
 
@@ -772,7 +775,7 @@ def materialize(
         raise ImportPlanError("no such batch")
     del req  # the request's fields live in sources.toml (render_sources), not in Lean files
     named = {d.name: d for d in decls}
-    files = _layout_files(plan, named, ported, imports_of)
+    files = _layout_files(plan, named, ported, imports_of, renames or {})
     first = sum(len(b) for b in plan.batches[:batch])
     mine = files[first : first + len(plan.batches[batch])]
     for f in files[:first]:
@@ -977,6 +980,62 @@ _REPORTED_BY_LINE = ("attribute", "string literal", "quotation")
 # Workflow glue (.github/workflows/import.yml) -------------------------------------------------
 
 
+# Names upstream declares that our allowlist refuses as a name part (Lin's `SeriesPole.native`
+# field). Renaming them can't add a capability: the result still passes the allowlist, Lean
+# compiles it and the axiom audit runs. Names upstream only uses (`IO.println`) are never renamed:
+# they stay refused for a person.
+_DECL_KW = r"(?:theorem|lemma|def|abbrev|structure|inductive|class|instance|opaque|axiom)"
+
+
+def _declared(code: str, name: str) -> bool:
+    n = re.escape(name)
+    if re.search(rf"\b{_DECL_KW}\s+(?:[^\s:(]*\.)?«?{n}»?(?![\w'!?])", code):
+        return True
+    # A structure field or constructor on its own line: `  native : Nat`, `| native (x : α)`.
+    return bool(re.search(rf"(?m)^\s*(?:\|\s*)?«?{n}»?\s*(?::|\(|\[|\{{)", code))
+
+
+def _rename_idents(text: str, renames: Mapping[str, str]) -> str:
+    probe = text.translate(safety._NOT_IDENT)  # same length: spans line up with `text`
+    out: list[str] = []
+    last = 0
+    for m in safety._IDENT_RE.finditer(probe):
+        parts = re.findall(r"«[^»\n]*»|[^.]+", text[m.start() : m.end()])
+        new = [
+            (f"«{renames[p[1:-1]]}»" if p.startswith("«") else renames[p])
+            if p.strip("«»") in renames
+            else p
+            for p in parts
+        ]
+        out += [text[last : m.start()], ".".join(new)]
+        last = m.end()
+    return "".join(out) + text[last:]
+
+
+def rename_name(name: str, renames: Mapping[str, str]) -> str:
+    return _rename_idents(name, renames)
+
+
+def rename_forbidden(
+    texts: Mapping[str, str], decls: Sequence[Decl]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Every module's text with refused name parts that upstream declares renamed (`native` ->
+    `native_`, more underscores if that is taken), and the renames made."""
+    code = {m: safety.strip_comments(t) for m, t in texts.items()}
+    used = {p for c in code.values() for i in safety._identifiers(c) for p in safety._components(i)}
+    declared = {p for d in decls for p in safety._components(d.name)}
+    renames: dict[str, str] = {}
+    for name in sorted(safety.FORBIDDEN_NAMES & used):
+        if name in declared or any(_declared(c, name) for c in code.values()):
+            new = name + "_"
+            while new in used:
+                new += "_"
+            renames[name] = new
+    if not renames:
+        return dict(texts), {}
+    return {m: _rename_idents(t, renames) for m, t in texts.items()}, renames
+
+
 def extractor_source(spine: str, extract: str) -> str:
     """lean/Spine.lean's walker (everything before its `main`) followed by lean/Extract.lean."""
     head, sep, _ = spine.partition("\ndef main")
@@ -1152,21 +1211,27 @@ def _build(args: Any) -> int:
         if extra is None:
             raise ImportPlanError("; ".join(errors[:20]))
         patches += extra.patches
+    texts, renames = rename_forbidden(texts, decls)
     patched = repairs.apply(patches, req.origin, req.commit, texts)
     ported = {
         m: dataclasses.replace(port_module(m, patched.texts[m]), repairs=patched.applied.get(m, ()))
         for c in p.chunks
         for m in c.modules
     }
-    built = materialize(root, req, p, decls, ported, args.batch, imports_of)
+    built = materialize(root, req, p, decls, ported, args.batch, imports_of, renames)
     existing, errors = sources.load(root)
     if errors:
         raise ImportPlanError("sources.toml has errors already: " + "; ".join(errors[:5]))
     text, issues = render_sources(req, built.placed, existing)
+    renamed = tuple(
+        f"renamed `{a}` to `{b}` in every upstream module: upstream declares it and our "
+        "allowlist refuses it as a name part"
+        for a, b in renames.items()
+    )
     built = Built(
         built.placed,
         patched.issues + built.issues + tuple(issues),
-        built.rewrites,
+        renamed + built.rewrites,
         built.repairs,
         built.carriers,
     )

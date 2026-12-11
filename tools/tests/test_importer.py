@@ -964,6 +964,21 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("Rewritten automatically", summary)
         self.assertIn("attribute [local simp] Nat.add_zero", summary)
 
+    def test_upstream_names_the_allowlist_refuses_are_renamed(self) -> None:
+        c = self.up / "src" / "C.lean"
+        c.write_text(
+            "import A\nnamespace C\nstructure P where\n  native : Nat\n"
+            "theorem inner : True := trivial\ndef get (p : P) : Nat := p.native\nend C\n"
+        )
+        self.assertEqual(self.run_build(0), 0)
+        self.assertEqual(self.run_build(1), 0)
+        code = "".join(p.read_text(encoding="utf-8") for p in self.root.rglob("Attempt.lean"))
+        self.assertIn("p.native_", code)
+        self.assertNotIn("p.native\n", code)
+        summary = self.summary.read_text(encoding="utf-8")
+        self.assertIn("renamed 'native' to 'native_'", summary)
+        self.assertNotIn("names under", summary)
+
     def write_repairs(self, find: str, replace: str) -> None:
         from tools import repairs
 
@@ -1187,3 +1202,61 @@ class NextBatchTests(unittest.TestCase):
             with contextlib.redirect_stdout(out):
                 self.assertEqual(importer.main(["next", str(ev)]), 0)
             self.assertEqual(out.getvalue(), "")
+
+
+class RenameForbiddenTests(unittest.TestCase):
+    """Names upstream declares that our allowlist refuses (Lin batch 2: SeriesPole.native)."""
+
+    TEXT = (
+        "structure SeriesPole where\n  native : Nat\n  native_facts : True\n"
+        "theorem native_nil : True := trivial\n"
+        "def use (D : SeriesPole) : Nat := D.native + SeriesPole.native D\n"
+        "def mk : SeriesPole := { native := 1, native_facts := trivial }\n"
+        "def q (D : SeriesPole) : Nat := D.«native»\n"
+        "def io : Nat := IO.x\n"
+    )
+
+    def test_declared_names_are_renamed_everywhere_and_others_left(self) -> None:
+        texts, renames = importer.rename_forbidden(
+            {"M": self.TEXT, "N": "def k := Foo.native\n"}, ()
+        )
+        self.assertEqual(renames, {"native": "native_"})
+        out = texts["M"]
+        self.assertIn("  native_ : Nat", out)
+        self.assertIn("D.native_ + SeriesPole.native_ D", out)
+        self.assertIn("{ native_ := 1, native_facts := trivial }", out)
+        self.assertIn("D.«native_»", out)
+        self.assertIn("native_nil", out)
+        self.assertNotIn("native_nil_", out)
+        self.assertIn("IO.x", out)  # not declared upstream: still refused, never hidden
+        self.assertEqual(texts["N"], "def k := Foo.native_\n")
+        for t in texts.values():
+            self.assertFalse(
+                [e for e in safety.attempt_errors("f", "import Mathlib\n" + t) if "native" in e]
+            )
+
+    def test_declaration_keywords_and_extracted_names_count(self) -> None:
+        _, r = importer.rename_forbidden({"M": "theorem Foo.native : True := trivial\n"}, ())
+        self.assertEqual(r, {"native": "native_"})
+        decls, _ = importer.parse_extract(row("X.Elab", "M"))
+        _, r = importer.rename_forbidden({"M": "theorem y : True := X.Elab\n"}, decls)
+        self.assertEqual(r, {"Elab": "Elab_"})
+
+    def test_new_name_avoids_names_already_used(self) -> None:
+        texts, r = importer.rename_forbidden(
+            {"M": "structure S where\n  native : Nat\n  native_ : Nat\n"}, ()
+        )
+        self.assertEqual(r, {"native": "native__"})
+        self.assertIn("  native_ : Nat", texts["M"])
+
+    def test_nothing_declared_changes_nothing(self) -> None:
+        text = "def io : Nat := IO.x\ntheorem t : True := by decide +native\n"
+        self.assertEqual(importer.rename_forbidden({"M": text}, ()), ({"M": text}, {}))
+
+    def test_rename_name(self) -> None:
+        self.assertEqual(
+            importer.rename_name("SeriesPole.native", {"native": "native_"}), "SeriesPole.native_"
+        )
+        self.assertEqual(
+            importer.rename_name("A.native_nil", {"native": "native_"}), "A.native_nil"
+        )
