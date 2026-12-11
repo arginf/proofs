@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["174b48ee97104f245db5","proved","∀ {F B : Type} [inst : Field F] [inst_1 : CommRing B] (s : F →+* B) (u : B) (N : ℕ), u ^ N = (0 : B) → (∀ j < N, u ^ j ≠ (0 : B)) → RingHom.ker (Polynomial.eva…",1,1,[4,5,0],["0a69c47c7c9fb821c642"],0,0,"87b77d3b6d"]]}

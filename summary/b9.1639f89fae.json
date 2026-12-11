@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["b932c6706b018d1afdee","proved","∀ (k : Type) [inst : Field k] {F : Type} [inst_1 : Field F] [inst_2 : Algebra k F] (s : Finset F) (c : Fin (2 : ℕ) → F), IntermediateField.adjoin k ↑s ≤ Interm…",1,1,[],["2a3a25513e1f57c7650d"],0,0,"b0b369e0e0"]]}

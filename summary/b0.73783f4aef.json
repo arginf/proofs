@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["b02212e3e6b5d2a0a523","proved","∀ {K V ι : Type} [inst : Field K] [inst_1 : AddCommGroup V] [inst_2 : Module K V] (T : ι → Module.End K V) (P : Submodule K V) (hP : ∀ (i : ι), Set.MapsTo ⇑(T …",1,1,[4,0,13,3],["16953cdc654c9050078e"],0,0,"b8d7575847"]]}
