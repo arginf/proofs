@@ -51,7 +51,8 @@ CANARY_B = "∀ m : Nat, m + 0 = m"
 CANARY_FALSE = "(2 : Nat) + 2 = 4 ↔ (2 : Nat) + 2 = 5"
 HELP = (
     "a statement one standard tactic shows equivalent to a catalog statement is a restatement, "
-    "not a new claim: prove the original, or add the step between them as a composed statement. "
+    "not a new claim: prove the original, or import it (in a composition, use its hash in "
+    "`arginf.py compose`) and bridge the two forms inside your proof, where any tactic is fine. "
     "If it really is a different claim, ask a maintainer to add its hash to `equivalent_ok` in "
     "curation.toml, then re-run"
 )
