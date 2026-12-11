@@ -25,6 +25,7 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 - Atomic: one claim, whose `∧ ∨ ¬ → ↔` only talk about variables bound inside it (Goldbach is atomic).
 - Composed: logic over other statements only. Add each whole claim as its own statement, then `python3 tools/arginf.py compose "~<hash> -> <hash>"` writes the canonical file.
 - CI refuses a statement that joins whole claims in raw Lean, and lists the claims to pull out.
+- CI refuses a new statement that `decide`, `rfl`, `simp`, `omega`, `exact?`, `norm_num` or `aesop` proves outright (rule 11). Add claims that need a real proof.
 
 ## No warnings (rule 8)
 
