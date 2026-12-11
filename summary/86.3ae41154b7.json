@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["8612803166ed0331eccd","proved","∀ {K V : Type} [inst : Field K] [inst_1 : AddCommGroup V] [inst_2 : Module K V] [FiniteDimensional K V] (f : Module.End K V), Module.finrank K ↥(LinearMap.ker …",1,1,[],[],3,0,"ba372760d6"]]}

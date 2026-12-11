@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["228a2248815624990c98","proved","∀ {k W : Type} [inst : Field k] [inst_1 : AddCommGroup W] [inst_2 : Module k W] [FiniteDimensional k W] (t : Module.End k W), IsNilpotent t → ∀ (P Q : Submodul…",1,1,[4,0,3,13],["16953cdc654c9050078e"],0,0,"33664c7216"]]}

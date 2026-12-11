@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["7fa67d8457ab6ffea866","proved","∀ {R A : Type} [inst : CommRing R] [inst_1 : Ring A] [inst_2 : @Algebra R A (@CommRing.toCommSemiring R inst) (@Ring.toSemiring A inst_1)] [Nontrivial R] (x : …",1,1,[],[],1,0,"e7f86d81fc"]]}
