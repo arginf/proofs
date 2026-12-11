@@ -1,0 +1,14 @@
+[
+{
+"hash": "574a441fa4933c80e0d8",
+"text": "For every field $k$ and finite type $\\iota$, and for every matrix $P$ of size $\\iota \\times \\iota$ with entries in the ring of power series over $k$, if all the constant coefficients of the entries of $P$ are zero, then there exists a matrix $Q$ of the same size such that for every vector $v$ of type $\\iota \\to \\mathbb{R}[[x]]$, the product $P \\cdot v$ equals the product of the power series $X$ with $Q \\cdot v$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "d0fc3dd2df8bd6000abc157fe4e2492f1569bfd97c8794c928883e80cbb23a0a",
+"seconds": 42.3
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"hash": "1efca0a0fc8b1853ff44",
+"text": "For every field $K$ and finite-dimensional $K$-module $M$, and for every $K$-linear endomorphism $f$ of $M$, the finite rank of the kernel of the dual map of $f$ is equal to the finite rank of the kernel of $f$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "82f50b003d954dc52e2820e529b1842af134829f2f0c24d0f4a376080d8b58ff",
+"seconds": 38.1
+}
+]

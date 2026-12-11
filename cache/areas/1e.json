@@ -1,0 +1,13 @@
+[
+{
+"hash": "1efca0a0fc8b1853ff44",
+"areas": [],
+"raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about modules and linear maps, specifically dealing with finite-dimensional modules over a field. The key part of the statement is that the finite",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "ecc51882fc1b2f38845c722ee89773c6e1aa2bfb8d1b846911027b5b72e906f0",
+"seconds": 35.4
+}
+]

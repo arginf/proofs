@@ -1,0 +1,14 @@
+[
+{
+"hash": "b02212e3e6b5d2a0a523",
+"text": "Let $ K $ be a field, $ V $ a $ K $-module, and $ \\iota $ a type. Let $ T : \\iota \\to \\text{End}_K(V) $ be a family of endomorphisms of $ V $, and let $ P $ be a submodule of $ V $ such that each $ T_i $ maps $ P $ into itself. If the endomorphisms $ T_i $ commute pairwise, then the restrictions of $ T_i $ to $ P $ also commute pairwise.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "3f25132fbcb5853156dcda09fc7e92690892298a88e47f787f634d6dd7722238",
+"seconds": 43.2
+}
+]

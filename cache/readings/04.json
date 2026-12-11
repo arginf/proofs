@@ -1,0 +1,14 @@
+[
+{
+"hash": "041077836019eba4d229",
+"text": "For all commutative rings $R$, finite types $\\iota$, and functions $w : \\iota \\times \\iota \\to R$, and matrices $P : \\text{Matrix}(\\iota, \\iota, R)$, and indices $i, j : \\iota$, the action of the linear map associated with the block diagonal matrix formed from $P$ on the vector $(i, j)$ with respect to $w$ is equal to the action of $P$ on the vector $a \\mapsto w(a, j)$ at index $i$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "4f1a8c9e4f15e8be57bbf5cee97de29392c9566251a7d03cdb5ff5f474b27933",
+"seconds": 43.1
+}
+]

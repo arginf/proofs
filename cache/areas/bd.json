@@ -11,5 +11,20 @@
 "cpu": "AMD EPYC 7763 64-Core Processor",
 "promptSha256": "a3329fecb3c17fe89317f7f8bb5f06623bde17319ee72d851fa28c2d0856f2ac",
 "seconds": 29.8
+},
+{
+"hash": "bdd91536c1e4f2955029",
+"areas": [
+"math.RA",
+"math.AC",
+"math.LO"
+],
+"raw": "math.RA,math.AC,math.LO",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "cb4442d21dc94878c1e5e49a341935ace807e9bb87f129e077935b24cacc1ae4",
+"seconds": 16.8
 }
 ]

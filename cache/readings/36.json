@@ -1,0 +1,14 @@
+[
+{
+"hash": "36911d2830d7db7a7495",
+"text": "For every natural number $n$, the canonical linear map from the space of power series over a field $k$ to the space of functions from $[n]$ to $k$ is surjective.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "0238f310a30d8d950730152289159fd53d46f497208ab10bdae2e51610c4d1eb",
+"seconds": 21.2
+}
+]

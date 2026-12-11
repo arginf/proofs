@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["7054f18351ec05bf636a","proved","∀ {R : Type} [inst : CommRing R] {ι κ : Type} [inst_1 : Fintype ι] [inst_2 : DecidableEq ι] (A : Matrix ι κ R) (s : ι → κ), ((Pi.basisFun R ι).det fun (i : ι) …",1,1,[4,0,3],[],3,0,"af5108c12f"]]}

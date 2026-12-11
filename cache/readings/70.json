@@ -1,0 +1,14 @@
+[
+{
+"hash": "7054f18351ec05bf636a",
+"text": "For every commutative ring $R$, finite type $\\iota$, decidable equality on $\\iota$, and matrix $A$ of type $\\mathrm{Matrix}(\\iota, \\kappa, R)$, and function $s : \\iota \\to \\kappa$, the determinant of the matrix whose columns are the columns of $A$ indexed by $s$ is equal to the determinant of the submatrix of $A$ indexed by $s$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "a80b8042e53d6ab45d933dc7641cd5d9d1ed43764225fc276a6878be6096b5a3",
+"seconds": 34.7
+}
+]

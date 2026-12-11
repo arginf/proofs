@@ -1,0 +1,14 @@
+[
+{
+"hash": "228a2248815624990c98",
+"text": "Let $ k $ be a field and $ W $ a finite-dimensional $ k $-vector space. For every linear endomorphism $ t $ of $ W $, if $ t $ is nilpotent, then for any submodules $ P $ and $ Q $ of $ W $, if $ t $ maps $ P $ into itself, $ t $ maps $ Q $ into itself, $ Q $ is nontrivial, and $ P $ and $ Q $ are disjoint, it follows that the dimension of the kernel of the restriction of $ t $ to $ P $ is strictly less than the dimension of the kernel of $ t $.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "32817f126d4446b86a661ac0e7cdb80e7d976012d5b27e6e43d4cadaf7b16103",
+"seconds": 48.1
+}
+]

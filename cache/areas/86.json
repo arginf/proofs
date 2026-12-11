@@ -1,0 +1,13 @@
+[
+{
+"hash": "8612803166ed0331eccd",
+"areas": [],
+"raw": "<think>\nOkay, let's see. The user provided a Lean statement and wants me to classify it by mathematical area. The options are various math categories and some computer science ones. The statement is about modules and linear maps.\n\nFirst, I",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "7a7cc27913a2771d343d02f93f94451fdad007423628d44035d031c134e12b33",
+"seconds": 25.7
+}
+]

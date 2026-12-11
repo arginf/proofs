@@ -1,5 +1,17 @@
 [
 {
+"hash": "2d2facdfe36f65cd82f4",
+"text": "For all commutative rings $A$ and $O$, and for all ring homomorphisms $f : A \\to O$, and for all elements $b \\in A$, if $f(b) \\neq 0$ in $O$, then $b \\neq 0$ in $A$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "2fade6f9bc44ad5e1440f3e8d2ccc1e5aa921667481760025f9e8e907d839a54",
+"seconds": 26.6
+},
+{
 "hash": "2dd256eb94b5e4d1c4be",
 "text": "The sum over $ n : \\mathbb{N} $ of $ 1 / ((n + 2).factorial - 1) $ is irrational.",
 "model": "Qwen3-8B-Q4_K_M",

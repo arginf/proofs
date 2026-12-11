@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["2bdde41f978aaa54a385","proved","∀ (k R : Type) [inst : Field k] [PerfectField k] [inst_2 : CommRing R] [inst_3 : Algebra k R] [Algebra.FiniteType k R] (p : ℕ) [ExpChar k p] [inst : ExpChar R …",1,1,[0,4,3,5],[],0,0,"f51a55ef5e"]]}

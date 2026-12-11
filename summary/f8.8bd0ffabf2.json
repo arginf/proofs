@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["f8c87bb1d47458f07e18","proved","∀ {k : Type} [inst : Field k] (n : ℕ), (LinearMap.pi fun (i : Fin n) => PowerSeries.coeff ↑i).ker = Submodule.restrictScalars k (Ideal.span {PowerSeries.X ^ n})",1,1,[4,6,3,0],[],5,0,"cc7619d012"]]}

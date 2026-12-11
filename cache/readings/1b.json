@@ -1,0 +1,14 @@
+[
+{
+"hash": "1b56a3de073aee86afee",
+"text": "For every field $K$ and every natural number $n$, the $n$-th power of the root of the polynomial $X^n$ in the field extension adjoined by this root is equal to zero.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "2936ac5573ed20613a84b72d320fd0fa9f1b61917cda413f9d6d6886a8be814d",
+"seconds": 23.6
+}
+]

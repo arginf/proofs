@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["e0a8113f40b8c866dad8","proved","∀ {k B F : Type} [inst : Field k] [inst_1 : CommRing B] [inst_2 : Field F] [inst_3 : Algebra k B] [inst_4 : Algebra k F] [Algebra.FormallySmooth k F] (q : B →ₐ…",1,1,[4,3,0],["2ea7c9a3dfd2182154b5"],0,0,"05a66e1c4b"]]}

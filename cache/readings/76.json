@@ -1,0 +1,14 @@
+[
+{
+"hash": "7695511b18c09aca2089",
+"text": "For every field $K$, every natural number $H$, and every function $m : \\text{Fin } H \\to \\mathbb{N}$, the finite rank of the module over $K$ formed by the endomorphism ring of the free module of rank $m h$ over $K$, indexed by $\\text{Fin } H$, is equal to the sum over $h : \\text{Fin } H$ of $m h$ squared.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "c9f402ffa3f2c1fe9f4963ed8be6d2b2c84ea79bce18da53d0ea8f92b98e0800",
+"seconds": 34.5
+}
+]

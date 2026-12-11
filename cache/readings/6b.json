@@ -1,0 +1,14 @@
+[
+{
+"hash": "6b2d2af6ccb27157a657",
+"text": "For every field $K$, finite-dimensional vector space $V$ over $K$, and a finite type $\\iota$, if $T : \\iota \\to \\text{End}_K(V)$ is a family of linear operators such that all $T_i$ commute with each other, then the sum over all characters $\\chi : \\iota \\to K$ of the dimensions of the maximal generalized eigenspaces of $T_i$ corresponding to $\\chi(i)$ equals the dimension of $V$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "905c23a560e5c780148cbbab0e9399eb802a0c4b7ff1747dce8d06fdad91a736",
+"seconds": 88.3
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"hash": "389275341a55379f7158",
+"text": "For every field $k$ and every type $\\iota$, the map from $\\iota \\to \\mathbb{R}[[X]]$ to $\\mathbb{R}[[X]]$ given by the action of $X$ is injective.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "890c0ed224379e1f48cb373328d58740e15f5e84a83f2043e5a0b6b878440f7f",
+"seconds": 24.5
+}
+]

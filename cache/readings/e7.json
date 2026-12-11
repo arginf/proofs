@@ -1,0 +1,14 @@
+[
+{
+"hash": "e7eb292eb80600ef98d1",
+"text": "For every field $K$, every natural number $H$, and every function $m : \\text{Fin } H \\to \\mathbb{N}$, the finite rank of the module over $K$ given by the type $(h : \\text{Fin } H) \\to \\text{Fin } (h + 1) \\to \\text{Fin } (m h) \\to K$ is equal to the sum over $h : \\text{Fin } H$ of $(h + 1) \\cdot m h$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "ab5b9c1362cec036f975e922c5242509be06a91a9047a7a16beaef1a21287188",
+"seconds": 40.4
+}
+]
