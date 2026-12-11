@@ -217,6 +217,25 @@ class SearchTests(unittest.TestCase):
         (stuck,) = r.stuck
         self.assertIn("unknown target", stuck)
 
+    def test_code_outside_the_allowlist_is_never_compiled(self) -> None:
+        def rebuild(found: tuple[repairs.Patch, ...]) -> list[repair_search.CarrierFile]:
+            (self.root / P).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / P).write_text(
+                CARRIER.replace(
+                    "def mapPullbackSplit", "initialize x : Nat ← pure 0\ndef mapPullbackSplit"
+                ),
+                encoding="utf-8",
+            )
+            return [repair_search.CarrierFile(P, "M.P", tuple(self.texts))]
+
+        def build(modules: list[str]) -> tuple[int, str]:
+            raise AssertionError("compiled code outside the allowlist")
+
+        r = repair_search.search(self.root, "lin-gerstenhaber", COMMIT, ("abel",), self.texts,
+                                 rebuild, build, lambda src: True)  # fmt: skip
+        self.assertEqual(r.found, ())
+        self.assertIn("allowlist", r.stuck[0])
+
     def test_found_patches_render_as_valid_repairs_entries(self) -> None:
         r = self.search("simp [add_add_add_comm]")
         parsed, errors = repairs.parse(repair_search.render(r.found))

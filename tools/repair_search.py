@@ -34,10 +34,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import importer, repairs
+    from tools import importer, repairs, safety
 except ImportError:  # pragma: no cover
     import importer  # type: ignore[no-redef, import-not-found]
     import repairs  # type: ignore[no-redef, import-not-found]
+    import safety  # type: ignore[no-redef, import-not-found]
 
 ROUNDS = 4
 MAX_TRIALS = 60  # Lean compiles per run, over every round
@@ -208,6 +209,10 @@ def render(patches: Sequence[repairs.Patch]) -> str:
     return "\n".join(out)
 
 
+def _refused(root: Path, c: CarrierFile) -> bool:
+    return bool(safety.attempt_errors(c.path, (root / c.path).read_text(encoding="utf-8")))
+
+
 Rebuild = Callable[[tuple[repairs.Patch, ...]], list[CarrierFile]]
 Build = Callable[[list[str]], tuple[int, str]]  # exit code and log
 Trial = Callable[[str], bool]
@@ -232,6 +237,14 @@ def search(
     stuck: dict[str, str] = {}
     trials = 0
     carriers = rebuild(())
+    # Only allowlisted code is ever compiled here: Lean code outside it (a macro, an initializer)
+    # could run while it compiles. What the allowlist refuses is listed in the PR for a person.
+    refused = [c for c in carriers if _refused(root, c)]
+    if refused:
+        why = (
+            f"not searched: {len(refused)} file(s) fail the allowlist; fix those first (see above)"
+        )
+        return Result((), (why,))
     for _ in range(rounds):
         code, log = build([c.module for c in carriers])
         errors = first_errors(log, root)
