@@ -30,7 +30,7 @@ New to Lean? [Theorem Proving in Lean 4](https://lean-lang.org/theorem_proving_i
 
 ## Add a statement
 
-First look for it: `python3 tools/arginf.py index` lists the catalog, and arginf.com searches it. Reuse a statement that's already there (import it) rather than adding it again; CI refuses a statement that elaborates to the same term as one in the catalog. If your claim joins whole claims ("if A then B", "A and B"), add each missing claim as its own statement and join them with `compose` ([Atomic or composed](#atomic-or-composed)), all in one bundle. `presubmit` then runs CI's statement checks locally (duplicate, atomic or composed, not trivial) before you push.
+First look for it: `python3 tools/arginf.py similar <your Statement.lean or a hash>` lists the closest catalog statements (by the constants and symbols they use, not variable names), `python3 tools/arginf.py index` lists the whole catalog, and arginf.com searches it and shows similar statements on each page. CI notes the closest ones on a PR that adds a statement, as a hint only. Reuse a statement that's already there (import it) rather than adding it again; CI refuses a statement that elaborates to the same term as one in the catalog. If your claim joins whole claims ("if A then B", "A and B"), add each missing claim as its own statement and join them with `compose` ([Atomic or composed](#atomic-or-composed)), all in one bundle. `presubmit` then runs CI's statement checks locally (duplicate, atomic or composed, not trivial) before you push.
 
 ```bash
 H=$(python3 tools/arginf.py new --import Init "∀ a b : Nat, a * b = b * a")   # your Prop here; default import: Mathlib
