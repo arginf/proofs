@@ -1,0 +1,44 @@
+name: Promote a proof step
+description: Turn a lemma or `have` inside a merged proof into its own statement that other proofs can reuse.
+title: "Promote: <step>"
+labels: ["promote"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Link to the step in a merged attempt: open its `Attempt.lean` on GitHub, press `y` for a
+        permalink (the URL then has a 40-digit commit), and click the line where the lemma or `have`
+        starts. The workflow states the step as its own statement, closed over the hypotheses it uses,
+        and opens a PR. A proved step gets its proof moved to the new statement, and the original
+        statement gets a new attempt that reuses it. A step that is still `sorry` becomes an open
+        statement X plus the composed statement "X → original", whose proof is the rest of the
+        original proof. Whoever wrote the step is its author; you get "promoted by" credit.
+  - type: input
+    id: permalink
+    attributes:
+      label: Permalink
+      description: https://github.com/arginf/proofs/blob/<commit>/Theorems/…/Attempt.lean#L<line> (a range #L<a>-L<b> also works)
+    validations:
+      required: true
+  - type: input
+    id: step
+    attributes:
+      label: Step name
+      description: Only needed when the line starts more than one step (for example two `have`s on one line).
+    validations:
+      required: false
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Optional, for reviewers. Not read by the workflow.
+    validations:
+      required: false
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: "`own formalization`, or an https link to where the statement comes from."
+      placeholder: own formalization
+    validations:
+      required: true

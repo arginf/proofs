@@ -35,6 +35,9 @@ TRUSTED_BOTS = frozenset({"dependabot[bot]"})
 IMPORT_BOT = "arginf-bot[bot]"
 IMPORT_BRANCH = "infra/import-"
 IMPORT_FILES = frozenset({"sources.toml", "NOTICE"})
+# The same bot opens draft promotion PRs (.github/workflows/promote.yml, tools/promote.py) from
+# infra/promote-* branches here: theorem folders only; a maintainer reviews and merges.
+PROMOTE_BRANCH = "infra/promote-"
 PREFIX = "Theorems/"
 MAX_PAGES = 30  # GitHub lists at most 3000 files for a PR
 _SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -84,6 +87,17 @@ def import_verdict(files: list[dict[str, Any]], changed_files: int) -> Verdict:
     return Verdict(True, f"import bot: {len(files)} files")
 
 
+def promote_verdict(files: list[dict[str, Any]], changed_files: int) -> Verdict:
+    """The promotion bot: theorem folders, nothing else."""
+    if not files or changed_files != len(files):
+        return Verdict(False, f"file list incomplete ({len(files)} of {changed_files})")
+    for entry in files:
+        for key in ("filename", "previous_filename"):
+            if key in entry and not inside(str(entry[key])):
+                return Verdict(False, f"promotion outside {PREFIX}: {str(entry[key])!r}")
+    return Verdict(True, f"promotion bot: {len(files)} files")
+
+
 def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> Verdict:
     pr = get(f"{base}/pulls/{number}")
     if pr["head"]["sha"] != head_sha:
@@ -109,6 +123,13 @@ def check(get: Callable[[str], Any], base: str, number: int, head_sha: str) -> V
         and str(pr["head"].get("ref", "")).startswith(IMPORT_BRANCH)
     ):
         return import_verdict(files, int(pr["changed_files"]))
+    if (
+        login == IMPORT_BOT
+        and pr["user"].get("type") == "Bot"
+        and (pr["head"].get("repo") or {}).get("full_name") == repo
+        and str(pr["head"].get("ref", "")).startswith(PROMOTE_BRANCH)
+    ):
+        return promote_verdict(files, int(pr["changed_files"]))
     try:
         role = str(get(f"{base}/collaborators/{login}/permission")["permission"])
     except NotFound:

@@ -1,0 +1,284 @@
+# Promotes a step of a merged proof (a lemma or `have`) to its own statement, and opens a draft
+# PR for a maintainer (tools/promote.py; design: the project's "Promote proof steps to
+# statements" doc).
+#
+# Anyone can open a "Promote a proof step" issue (the form adds the `promote` label); each person
+# has a daily number of requests (promote.MAX_PER_PERSON, and MAX_PER_DAY for everyone). A
+# maintainer can rerun one by hand. Nothing a person typed reaches a script or a comment: the
+# body is read from the API into a file and parsed strictly, and refusals are fixed sentences.
+#   request  reads the issue, checks the form, that the attempt is on main, and the daily caps.
+#   extract  builds the linked attempt (main's own, reviewed code) and runs the step extractor
+#            (tools/lean/Steps.lean) inside a container: no token permissions, no secrets, no
+#            cache access. Its output is data the next job checks again.
+#   build    writes the promotion with Python only, runs check-all, refuses a step that already
+#            has an open promotion (one branch per step), then pushes infra/promote-* and opens a
+#            draft PR with the app token. The PR's own CI builds everything.
+#   report   on any refusal or failure, posts the fixed reason on the issue.
+name: promote
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The promotion request issue number
+        required: true
+permissions: {}
+concurrency:
+  group: promote-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+jobs:
+  request:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.issue.labels.*.name, 'promote')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      statement: ${{ steps.req.outputs.statement }}
+      attempt: ${{ steps.req.outputs.attempt }}
+      module: ${{ steps.req.outputs.module }}
+      namespace: ${{ steps.req.outputs.namespace }}
+      file: ${{ steps.req.outputs.file }}
+      json: ${{ steps.req.outputs.json }}
+      who: ${{ steps.issue.outputs.who }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Only a maintainer reruns a request by hand
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          perm=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .permission)
+          case "$perm" in admin|maintain|write) ;; *) echo "::error::dispatching needs write access"; exit 1;; esac
+      - name: The issue is an open promotion request
+        id: issue
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          case "$ISSUE" in ''|*[!0-9]*) echo "issue must be a number"; exit 1;; esac
+          gh api "repos/$REPO/issues/$ISSUE" > "$RUNNER_TEMP/issue.json"
+          jq -r '[.state, (.pull_request != null), ([.labels[].name] | index("promote") != null)] | @tsv' "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/state.tsv"
+          [ "$(cat "$RUNNER_TEMP/state.tsv")" = "$(printf 'open\tfalse\ttrue')" ] \
+            || { echo "::error::issue #$ISSUE is closed, a PR, or not labelled promote"; exit 1; }
+          who=$(jq -r .user.login "$RUNNER_TEMP/issue.json")
+          [[ "$who" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]] || { echo "::error::unexpected login"; exit 1; }
+          echo "who=$who" >> "$GITHUB_OUTPUT"
+          jq -r .body "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/body.md"
+      - name: Read and check the request
+        id: req
+        run: |
+          python3 -m tools.promote request "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/request.json" \
+            --root . --refusal "$RUNNER_TEMP/out/refusal.json" > "$RUNNER_TEMP/req.txt"
+          cat "$RUNNER_TEMP/req.txt" >> "$GITHUB_OUTPUT"
+          echo "json=$(jq -c . "$RUNNER_TEMP/request.json")" >> "$GITHUB_OUTPUT"
+      - name: Daily caps (a maintainer's rerun skips them)
+        if: github.event_name == 'issues'
+        env:
+          WHO: ${{ steps.issue.outputs.who }}
+        run: |
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          : > "$RUNNER_TEMP/issues.json"
+          for page in 1 2 3 4 5 6 7 8 9 10; do
+            gh api "repos/$REPO/issues?labels=promote&state=all&since=$since&per_page=100&page=$page" > "$RUNNER_TEMP/page.json"
+            cat "$RUNNER_TEMP/page.json" >> "$RUNNER_TEMP/issues.json"
+            [ "$(jq length "$RUNNER_TEMP/page.json")" -lt 100 ] && break
+          done
+          python3 -m tools.promote cap "$RUNNER_TEMP/issues.json" --who "$WHO" --now "$now" \
+            --refusal "$RUNNER_TEMP/out/refusal.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: refusal-request
+          path: ${{ runner.temp }}/out/refusal.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  extract:
+    needs: request
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions: {}
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+    env:
+      MODULE: ${{ needs.request.outputs.module }}
+      FILE: ${{ needs.request.outputs.file }}
+      NAMESPACE: ${{ needs.request.outputs.namespace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: ours
+          persist-credentials: false
+      - id: base
+        working-directory: ours
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Write the step extractor
+        working-directory: ours
+        run: |
+          mkdir -p "$RUNNER_TEMP/promote/out"
+          python3 -m tools.promote program "$RUNNER_TEMP/promote/Steps.lean"
+      # Main's attempts passed review and the allowlist, but they are still contributor Lean:
+      # it is built and elaborated only inside a container, which can't reach the runner's cache
+      # token (import.yml's extract does the same for upstream code).
+      - name: Build the attempt and extract its steps, in a container
+        run: |
+          cat > "$RUNNER_TEMP/promote/extract.sh" <<'SH'
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq curl git ca-certificates > /dev/null
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o /tmp/elan.tgz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  /tmp/elan.tgz" | sha256sum -c -
+          tar xzf /tmp/elan.tgz -C /tmp && /tmp/elan-init -y --default-toolchain none > /dev/null
+          export PATH="$HOME/.elan/bin:$PATH"
+          git config --global --add safe.directory /ours
+          cd /ours
+          elan toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
+          lake exe cache get > /dev/null 2>&1 || true
+          (cd .lake/packages/cslib-frontier && bash scripts/cache/get.sh) > /dev/null 2>&1 || true
+          lake build "+$MODULE"
+          lake env lean --run /work/Steps.lean "$FILE" "$MODULE" "$NAMESPACE" > /work/out/steps.jsonl
+          SH
+          docker run --rm -e MODULE -e FILE -e NAMESPACE \
+            -v "$RUNNER_TEMP/promote:/work" -v "$PWD/ours:/ours" \
+            ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 \
+            bash /work/extract.sh
+          wc -l "$RUNNER_TEMP/promote/out/steps.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: steps
+          path: ${{ runner.temp }}/promote/out/steps.jsonl
+          retention-days: 7
+
+  build:
+    needs: [request, extract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write # the link comment on the request issue (github-actions[bot])
+    env:
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+      WHO: ${{ needs.request.outputs.who }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.extract.outputs.base }} # the main commit the steps were read from
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: steps
+          path: ${{ runner.temp }}/in
+      - name: Write the promotion (Python only)
+        id: write
+        env:
+          REQUEST_JSON: ${{ needs.request.outputs.json }}
+        run: |
+          case "$ISSUE" in ''|*[!0-9]*) echo "issue must be a number"; exit 1;; esac
+          mkdir -p "$RUNNER_TEMP/out"
+          printf '%s\n' "$REQUEST_JSON" > "$RUNNER_TEMP/request.json"
+          python3 -m tools.promote build --request "$RUNNER_TEMP/request.json" \
+            --extract "$RUNNER_TEMP/in/steps.jsonl" --root . --issue "$ISSUE" --opener "$WHO" \
+            --body "$RUNNER_TEMP/body.md" --refusal "$RUNNER_TEMP/out/refusal.json" > "$RUNNER_TEMP/built.txt"
+          cat "$RUNNER_TEMP/built.txt" >> "$GITHUB_OUTPUT"
+          python3 tools/arginf.py check-all
+      - name: One open promotion per step
+        env:
+          BRANCH: ${{ steps.write.outputs.branch }}
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/$REPO.git" "refs/heads/$BRANCH" > /dev/null; then
+            echo '{"code": "busy", "names": []}' > "$RUNNER_TEMP/out/refusal.json"
+            echo "::error::$BRANCH already exists"; exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: refusal-build
+          path: ${{ runner.temp }}/out/refusal.json
+          retention-days: 7
+          if-no-files-found: ignore
+      # Pushing with the arginf GitHub App's token, so the draft PR's own CI runs (events caused
+      # by GITHUB_TOKEN start no workflows).
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ARGINF_APP_ID }}
+          private-key: ${{ secrets.ARGINF_APP_KEY }}
+          repositories: proofs
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Push the branch and open a draft PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          COMMENT_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.write.outputs.branch }}
+          STATEMENT: ${{ steps.write.outputs.statement }}
+        run: |
+          git config user.name "arginf promoter"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          remote() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" "$@"; }
+          # Written on the main commit the steps came from; replayed on main as it is now (a
+          # branch on an older main could look like a workflow change, which the app can't push).
+          git add -A Theorems
+          git diff --cached --binary > "$RUNNER_TEMP/promote.diff"
+          git reset -q --hard
+          remote fetch -q --depth=1 "https://github.com/$REPO.git" main
+          git switch -q -c "$BRANCH" FETCH_HEAD
+          if ! git apply --3way --index "$RUNNER_TEMP/promote.diff"; then
+            echo "::error::The promotion no longer applies to main. Rerun the workflow for #$ISSUE."; exit 1
+          fi
+          git commit -q -m "Promote a proof step to statement $STATEMENT" -m "Requested in #$ISSUE."
+          remote push -q "https://github.com/$REPO.git" "HEAD:refs/heads/$BRANCH"
+          url=$(gh api "repos/$REPO/pulls" -f title="Promote a proof step to statement $STATEMENT" -f head="$BRANCH" -f base=main -F draft=true -F body=@"$RUNNER_TEMP/body.md" --jq .html_url)
+          GH_TOKEN="$COMMENT_TOKEN" gh api "repos/$REPO/issues/$ISSUE/comments" -f body="Draft PR: $url" > /dev/null
+
+  report:
+    needs: [request, extract, build]
+    if: >-
+      always() && (needs.request.result == 'failure' || needs.extract.result == 'failure' ||
+      needs.build.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # the refusal comment (github-actions[bot])
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+      EXTRACT: ${{ needs.extract.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: refusal-*
+          path: ${{ runner.temp }}/in
+      # The refusal file is read strictly (promote.read_refusal): an unknown code or anything
+      # malformed becomes the generic refusal, and the comment is fixed text plus checked names.
+      - name: Post the reason on the issue
+        run: |
+          case "$ISSUE" in ''|*[!0-9]*) echo "issue must be a number"; exit 1;; esac
+          f=$(find "$RUNNER_TEMP/in" -name refusal.json 2>/dev/null | sort | head -1)
+          if [ -z "$f" ]; then
+            f="$RUNNER_TEMP/refusal.json"
+            if [ "$EXTRACT" = failure ]; then echo '{"code": "extract", "names": []}' > "$f"
+            else echo '{"code": "invalid", "names": []}' > "$f"; fi
+          fi
+          python3 -m tools.promote comment "$f" > "$RUNNER_TEMP/comment.md"
+          gh api "repos/$REPO/issues/$ISSUE/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
