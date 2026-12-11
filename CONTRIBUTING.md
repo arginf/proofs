@@ -205,7 +205,7 @@ If your PR falls outside the automatic rules below, it's labelled `needs-review`
 
 ## Writing clean Lean (rule 8)
 
-These rules are about how a proof is written, never about what it can prove. Every finding has a mechanical fix, and the error names the file, line, column and linter. Remember rule 4 as well: no comments in the file, so explain your approach in the PR description.
+These rules are about how a proof is written, never about what it can prove. Every finding has a mechanical fix, and the error names the file, line, column and linter. Remember rule 4 as well: no comments in the file, so explain your approach in the PR description. Once your proof merges, arginf.com offers model-written step annotations next to it (marked unverified); they are never added to your file.
 
 | Linter or message | Don't | Do |
 |---|---|---|
