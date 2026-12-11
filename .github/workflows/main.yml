@@ -148,13 +148,16 @@ jobs:
             areas.json
             titles.json
   annotations:
-    # Per-step notes on merged proofs from the same pinned model (tools/annotations.py), kept on
+    # Per-step notes on merged proofs from the same pinned model (tools/annotate.py), kept on
     # the index branch as annotations.json. Its own job, so it never delays readings or titles:
     # a proof takes a few minutes on CPU, so each run starts none after 40 minutes and the
     # backlog drains over later merges.
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read # earlier main runs still going
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -162,15 +165,29 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      # Two merges a few minutes apart start two runs that would annotate the same proofs from
+      # the same file. The later one leaves it to the earlier, and the next merge picks up the
+      # rest. publish-index merges files, so nothing is lost either way.
+      - name: Leave annotating to an earlier run still going
+        id: earlier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          N=$(gh api "repos/$REPO/actions/workflows/main.yml/runs?status=in_progress&per_page=30" --jq "[.workflow_runs[] | select(.id < $RUN_ID)] | length" || echo 0)
+          if [ "$N" != "0" ]; then echo "busy=true" >> "$GITHUB_OUTPUT"; echo "an earlier main run is still going; not annotating"; fi
       - name: Fetch existing annotations
         env:
           REPO: ${{ github.repository }}
         run: curl -fsSL "https://raw.githubusercontent.com/$REPO/index/annotations.json" -o existing-annotations.json || echo "[]" > existing-annotations.json
       - name: Annotate merged proofs that have no annotations yet
+        if: steps.earlier.outputs.busy != 'true'
         run: |
           MODEL=$(python3 -c "import tomllib; print(tomllib.load(open('models.toml','rb'))['model'][0]['name'])")
           python3 -m tools.annotate generate --model "$MODEL" --existing existing-annotations.json --out annotations.json --limit 30 --budget-minutes 40
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.earlier.outputs.busy != 'true'
         with:
           name: annotations
           path: annotations.json
@@ -211,7 +228,9 @@ jobs:
           [ -f out/readings.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/readings.json" -o out/readings.json || echo "[]" > out/readings.json
           [ -f out/areas.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/areas.json" -o out/areas.json || echo "[]" > out/areas.json
           [ -f out/titles.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/titles.json" -o out/titles.json || echo "[]" > out/titles.json
-          [ -f out/annotations.json ] || curl -fsSL "https://raw.githubusercontent.com/$REPO/index/annotations.json" -o out/annotations.json || echo "[]" > out/annotations.json
+          # Union with the branch's file as it is now: an overlapping run may have published since.
+          curl -fsSL "https://raw.githubusercontent.com/$REPO/index/annotations.json" -o out/latest-annotations.json || echo "[]" > out/latest-annotations.json
+          python3 -m tools.annotate merge --out out/annotations.json out/latest-annotations.json out/annotations.json
           # Keep passes that full-check.yml recorded on the index branch since verify ran.
           git fetch -q --depth=1 origin index 2>/dev/null && git show FETCH_HEAD:audit-cache.json > out/latest-cache.json 2>/dev/null || echo '{}' > out/latest-cache.json
           python3 -m tools.incremental merge-cache --out out/audit-cache.json out/audit-cache.json out/latest-cache.json

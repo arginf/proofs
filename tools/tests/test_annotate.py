@@ -227,6 +227,14 @@ class TargetTests(unittest.TestCase):
         self.assertIn("human mathematician", msg)
         self.assertIn("at most 12 words", msg)
         self.assertIn("Skip routine steps", msg)
+        # The first real run (2026-12-11) narrated scaffolding ("Variables are declared", "Set up
+        # computational limits") and wrote up to 25 notes; ask for the few that matter.
+        self.assertIn(f"at most {annotate.ASK_NOTES} comments", msg)
+        self.assertLessEqual(annotate.ASK_NOTES, 8)
+        self.assertIn(
+            "never comment on imports, namespaces, sections, options or variable declarations", msg
+        )
+        self.assertLessEqual(annotate.MAX_NOTES, 12)
 
 
 class CacheTests(unittest.TestCase):
@@ -353,6 +361,35 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("--budget-minutes 40", block)
         self.assertIn("cache-split --dir data/cache/annotations", block)
         self.assertNotIn("tools.annotate", js["enrich"])
+
+    def test_publish_merges_with_what_the_branch_has_now(self) -> None:
+        # Two main runs overlap: the later one's file must not drop the earlier one's notes.
+        text = (self.ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
+        pub = jobs(text)["publish-index"]
+        self.assertIn("tools.annotate merge --out out/annotations.json", pub)
+        merge_at = pub.index("tools.annotate merge")
+        self.assertLess(merge_at, pub.index("tools.annotate embed"))
+
+    def test_a_run_leaves_annotating_to_an_earlier_run_still_going(self) -> None:
+        text = (self.ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
+        block = jobs(text)["annotations"]
+        self.assertIn("actions: read", block)
+        self.assertIn("status=in_progress", block)
+        self.assertIn("steps.earlier.outputs.busy != 'true'", block)
+
+    def test_merge_cli_keeps_both_files_and_the_later_wins(self) -> None:
+        d = Path(tempfile.mkdtemp())
+        a = [entry("h1", "a1", "L6: Old.", PROOF), entry("h1", "a2", "L6: Two.", PROOF)]
+        b = [entry("h1", "a1", "L6: New.", PROOF), entry("h2", "a3", "L6: Three.", PROOF)]
+        (d / "a.json").write_text(json.dumps(a), encoding="utf-8")
+        (d / "b.json").write_text(json.dumps(b), encoding="utf-8")
+        argv = ["merge", "--out", str(d / "o.json"), str(d / "a.json"), str(d / "b.json"), "x"]
+        self.assertEqual(annotate.main(argv, root=d), 0)
+        got = json.loads((d / "o.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            [(e["attempt"], e["raw"]) for e in got],
+            [("a1", "L6: New."), ("a2", "L6: Two."), ("a3", "L6: Three.")],
+        )
 
     def test_cli_round_trip(self) -> None:
         d = Path(tempfile.mkdtemp())
