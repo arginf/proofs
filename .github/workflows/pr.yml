@@ -80,6 +80,8 @@ jobs:
             refuse) echo "::error::a bot changed files it may not change"; exit 1 ;;
           esac
           python3 tools/arginf.py check --base "$BASE_SHA" --branch "$HEAD_REF"
+          # Every commit signed off by its author (DCO, tools/attest.py; merge commits exempt).
+          python3 -m tools.attest signoff --base "$BASE_SHA"
           echo "hash=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
           echo "statements=${HEAD_REF%%/*}" >> "$GITHUB_OUTPUT"
           echo "new=$(python3 -m tools.fingerprint new --base "$BASE_SHA" "${HEAD_REF%%/*}")" >> "$GITHUB_OUTPUT"

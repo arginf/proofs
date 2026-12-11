@@ -39,6 +39,7 @@ class _DecideBase(unittest.TestCase):
         recent_proofs: int = 0,
         changed_files: int | None = None,
         account_age_days: float = 365.0,
+        body: str = "Source: own formalization",
     ) -> automerge.Decision:
         return automerge.decide(
             fs,
@@ -49,6 +50,7 @@ class _DecideBase(unittest.TestCase):
             recent_proofs=lambda: recent_proofs,
             changed_files=len(fs) if changed_files is None else changed_files,
             account_age_days=lambda: account_age_days,
+            body=body,
         )
 
 
@@ -96,6 +98,15 @@ class DecideTests(_DecideBase):
         d = self.ok(files(layout.statement_path(H)), lean=STATEMENT, exists=False)
         self.assertTrue(d.merge, d.reason)
         self.assertEqual(d.kind, "statement")
+
+    def test_new_statement_without_a_source_line_waits_and_says_why(self) -> None:
+        d = self.ok(files(layout.statement_path(H)), lean=STATEMENT, exists=False, body="Goldbach")
+        self.assertFalse(d.merge)
+        self.assertTrue(d.tell)
+        self.assertIn("Source:", d.reason)
+
+    def test_attempts_need_no_source_line(self) -> None:
+        self.assertTrue(self.ok(ATTEMPT, body="").merge)
 
     def test_statement_guardrails(self) -> None:
         stmt = files(layout.statement_path(H))

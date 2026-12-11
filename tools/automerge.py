@@ -33,7 +33,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from tools import announce, arginf, https, layout, ledger, limits, moderation, safety
+from tools import announce, arginf, attest, https, layout, ledger, limits, moderation, safety
 
 _SORRY = re.compile(r"\bsorry\b")
 
@@ -55,6 +55,7 @@ class Decision:
     theorem: str | None = None
     attempt: str | None = None
     kind: str = "proof"
+    tell: bool = False  # the reason is for the author: posted on the PR (never echoes PR text)
 
 
 def _decide_statement(
@@ -149,9 +150,13 @@ def decide(
     recent_proofs: Callable[[], int],
     changed_files: int,
     account_age_days: Callable[[], float],
+    *,
+    body: str,
     caps: limits.Caps = limits.DEFAULT,
 ) -> Decision:
-    """Merge a new statement (Statement.lean only) or a new attempt (proof or checkpoint)."""
+    """Merge a new statement (Statement.lean only) or a new attempt (proof or checkpoint).
+
+    `body` is the PR description: a new statement needs a `Source:` line (tools/attest.py)."""
     if changed_files != len(files) or not files:
         return Decision(False, f"file list incomplete ({len(files)} of {changed_files})")
     d = _decide(
@@ -163,6 +168,10 @@ def decide(
         recent_proofs,
         caps,
     )
+    if d.merge and d.kind == "statement":
+        missing = attest.source_errors(body)
+        if missing:
+            return Decision(False, missing[0], d.theorem, kind=d.kind, tell=True)
     if d.merge and account_age_days() < MIN_ACCOUNT_AGE_DAYS:
         return Decision(
             False,
@@ -427,10 +436,18 @@ def main(argv: list[str] | None = None) -> int:
         recent("proof"),
         int(pr["changed_files"]),
         account_age_days,
-        caps,
+        body=str(pr.get("body") or ""),
+        caps=caps,
     )
     print(f"{'merge' if d.merge else 'skip'}: {d.reason}")
     if not d.merge:
+        if d.tell:
+            _api(
+                "POST",
+                f"{base}/issues/{number}/comments",
+                token,
+                {"body": f"Not merged automatically yet: {d.reason}."},
+            )
         if theorem_pr:
             _comment(base, int(number), announce.held_body(int(number)))
         return 0
