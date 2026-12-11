@@ -1,0 +1,13 @@
+[
+{
+"hash": "246a058c923475fd2fd3",
+"title": "Valuation of product equals sum of valuations",
+"raw": "Valuation of product equals sum of valuations",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "fd76364af2b043ec9764e61610ee76316ef9315662ecfefc5ad7a189201b5a07",
+"seconds": 19.0
+}
+]

@@ -1,0 +1,13 @@
+[
+{
+"hash": "311cd5f70b71efb355d1",
+"title": "Square minors generate determinant ideal",
+"raw": "Square minors generate determinant ideal",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "dcc729edf9912ea6d533ca534794ec70e7790549d98ee377c4069879760232b6",
+"seconds": 17.8
+}
+]

@@ -1,0 +1,13 @@
+[
+{
+"hash": "901d526bee8db5953525",
+"title": "Joint space supremum decomposition",
+"raw": "Joint space supremum decomposition",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "9325ec58133bb088f87ab37c9ebf8e42c3b7f0551f817792565cad9960e72a19",
+"seconds": 23.8
+}
+]

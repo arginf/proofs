@@ -1,0 +1,13 @@
+[
+{
+"hash": "5f8982df0a724ddd50fe",
+"title": "Smith Normal Form Span Equality",
+"raw": "Smith Normal Form Span Equality",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "8b2496dab3dc21b2ff5848acf8b5d3371c0e20ed3eb381c230e72d021d39d0f5",
+"seconds": 19.5
+}
+]

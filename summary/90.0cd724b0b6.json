@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["901d526bee8db5953525","proved","∀ {K V ι : Type} [inst : Field K] [inst_1 : AddCommGroup V] [inst_2 : Module K V] [FiniteDimensional K V] [IsAlgClosed K] (T : ι → Module.End K V), (∀ (i j : ι…",1,1,[],["16953cdc654c9050078e"],0,0,"53e2fb77f0"]]}

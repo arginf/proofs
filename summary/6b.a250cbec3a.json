@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["6b2d2af6ccb27157a657","proved","∀ {K V ι : Type} [inst : Field K] [inst_1 : AddCommGroup V] [inst_2 : @Module K V (@CommSemiring.toSemiring K (@Semifield.toCommSemiring K (@Field.toSemifield …",1,1,[],["16953cdc654c9050078e"],0,0,"47aef3ce7a"]]}

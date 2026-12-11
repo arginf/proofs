@@ -1,0 +1,13 @@
+[
+{
+"hash": "cb67a5781bda4144d478",
+"title": "Kernel rank inequality under injective intertwining",
+"raw": "Kernel rank inequality under injective intertwining",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "f4fd8830148e38f98ce9979ac48466d30602f377a8fb6ee7a8358af95c00f2c3",
+"seconds": 23.1
+}
+]

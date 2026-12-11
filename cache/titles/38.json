@@ -1,0 +1,13 @@
+[
+{
+"hash": "389275341a55379f7158",
+"title": "Injective Homomorphism of Power Series Maps",
+"raw": "Injective Homomorphism of Power Series Maps",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "8c82824c9956d865c47a239198e5be4da979a327746079b0ef67a45a2062e3b7",
+"seconds": 18.9
+}
+]

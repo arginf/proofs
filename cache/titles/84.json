@@ -1,0 +1,13 @@
+[
+{
+"hash": "849f24688da45d9eeda6",
+"title": "Lattice Volume Equals Span of Basis Determinant",
+"raw": "Lattice Volume Equals Span of Basis Determinant",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "56f67f44502ed3c331110f601f54cbb18c5855ea99d29ac3e2339f2f5e7c0f71",
+"seconds": 19.1
+}
+]

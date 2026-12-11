@@ -1,0 +1,13 @@
+[
+{
+"hash": "06a371d720a3c2341acf",
+"title": "Finite dimensional quotient by ideal spanned by f",
+"raw": "Finite dimensional quotient by ideal spanned by f",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "924bff371a43206358e54e57e5ace8be2859ca1132306a17e68385b0f554fc68",
+"seconds": 16.7
+}
+]

@@ -1,0 +1,13 @@
+[
+{
+"hash": "bdd91536c1e4f2955029",
+"title": "Matrix entries in intermediate field are preserved",
+"raw": "Matrix entries in intermediate field are preserved",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "e638cb40b54db783eb87fbf99e6494bdd02ec3f174ca1ba5de7c4a154432c86b",
+"seconds": 20.7
+}
+]

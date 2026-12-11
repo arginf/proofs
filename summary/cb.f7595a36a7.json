@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["cb67a5781bda4144d478","proved","∀ {K V W : Type} [inst : Field K] [inst_1 : AddCommGroup V] [inst_2 : Module K V] [inst_3 : AddCommGroup W] [inst_4 : Module K W] [FiniteDimensional K W] (f : …",1,1,[],["8612803166ed0331eccd"],0,0,"9797c37fb0"]]}

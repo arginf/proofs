@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["36911d2830d7db7a7495","proved","∀ {k : Type} [inst : Field k] (n : ℕ), Function.Surjective (α := PowerSeries k) (β := Fin n → k) ⇑(LinearMap.pi (φ := fun (a : Fin n) => k) fun (i : Fin n) => …",1,1,[4,3,0],["f8c87bb1d47458f07e18"],0,0,"244535cde0"]]}

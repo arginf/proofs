@@ -1,0 +1,13 @@
+[
+{
+"hash": "b932c6706b018d1afdee",
+"title": "Adjoin closure under sum maps",
+"raw": "Adjoin closure under sum maps",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "bf7359e646de2406bdda73099c46ae38cc32209ceb502a96c4351dbbfb137dc3",
+"seconds": 19.6
+}
+]

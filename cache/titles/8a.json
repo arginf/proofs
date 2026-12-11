@@ -1,0 +1,13 @@
+[
+{
+"hash": "8ae9f69adeb56e15ab4a",
+"title": "Joint eigenspaces commute under commuting operators",
+"raw": "Joint eigenspaces commute under commuting operators",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "46641093cf84f9459bb299492d04fa3aed5cbe9347ff5ed540e336bc43c4e7dc",
+"seconds": 25.4
+}
+]

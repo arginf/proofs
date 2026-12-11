@@ -1,0 +1,13 @@
+[
+{
+"hash": "228a2248815624990c98",
+"title": "Kernel strictness in nilpotent endomorphisms",
+"raw": "Kernel strictness in nilpotent endomorphisms",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "b15c39a62f0f80ae55d52dd9122a83146c55ec0e7310f852a5aa6f06244c5ccc",
+"seconds": 25.1
+}
+]

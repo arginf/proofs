@@ -1,0 +1,13 @@
+[
+{
+"hash": "6b2d2af6ccb27157a657",
+"title": null,
+"raw": "<think>\nOkay, let's try to figure out a good title for this Lean statement. The user wants a short title, like a theorem or lemma from a",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "a8412f829c2f5dce87515a879b42dcd57eee2e70cedd7f49f8045295c91fa3de",
+"seconds": 104.6
+}
+]

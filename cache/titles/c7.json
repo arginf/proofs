@@ -1,0 +1,13 @@
+[
+{
+"hash": "c7ffd2df4b8dd2756e57",
+"title": "Power Series Module Length Equals Finite Rank",
+"raw": "Power Series Module Length Equals Finite Rank",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "5a6a086bc7692f18209f4ead0cd77b8a4adcf8ec4881caed5f619d82e01b057c",
+"seconds": 18.6
+}
+]

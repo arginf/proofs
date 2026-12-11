@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["849f24688da45d9eeda6","proved","∀ {R M ι : Type} [inst : CommRing R] [inst_1 : AddCommGroup M] [inst_2 : Module R M] [inst_3 : Fintype ι] [inst_4 : DecidableEq ι] (b : Module.Basis ι R M) (N …",1,1,[4,5,0],["7054f18351ec05bf636a"],0,0,"ef03774f31"]]}

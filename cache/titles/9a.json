@@ -1,0 +1,13 @@
+[
+{
+"hash": "9a23730d233d704a178b",
+"title": "Quotient maps commute under intertwining",
+"raw": "Quotient maps commute under intertwining",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "a1fc7f57347f4ec9b6f3de727b249ab071ee3db6d6d2d812c3550daf04ec18fd",
+"seconds": 19.4
+}
+]

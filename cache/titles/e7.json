@@ -1,0 +1,13 @@
+[
+{
+"hash": "e7eb292eb80600ef98d1",
+"title": "Dimension of free module over field is sum of dimensions",
+"raw": "Dimension of free module over field is sum of dimensions",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "9fdcb09f3e02666b6b61d2cf2e41cdac4f7f4e0e121464e10a48db19e73c068f",
+"seconds": 20.5
+}
+]
