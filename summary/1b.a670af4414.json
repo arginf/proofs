@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["1b56a3de073aee86afee","proved","∀ {K : Type} [inst : Field K] (n : ℕ), AdjoinRoot.root (HPow.hPow (α := Polynomial K) Polynomial.X n) ^ n = (0 : AdjoinRoot (Polynomial.X ^ n))",1,1,[],["331f46568475be27ee7e"],0,0,"5973c1ec8b"]]}

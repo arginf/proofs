@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["3e5a1096eb9e0a8ac02b","proved","∀ (k : Type) [inst : Field k], Function.Surjective ⇑(Algebra.algebraMap (IsLocalRing.ResidueField k) (IsLocalRing.ResidueField (PowerSeries k)))",1,1,[],["c7ffd2df4b8dd2756e57"],0,0,"37fff5afc9"]]}

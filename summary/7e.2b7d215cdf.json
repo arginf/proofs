@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["7edd87a1c66ab6a6e028","proved","∀ (k : Type) [inst : Field k] {F : Type} [inst_1 : Field F] [inst_2 : Algebra k F] {ι : Type} [inst_3 : Fintype ι] (x : ι → F), Algebra.trdeg k ↥(IntermediateF…",1,1,[],["924df8ad137bf765aa94"],2,0,"49c97fdbb6"]]}

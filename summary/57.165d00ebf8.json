@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["574a441fa4933c80e0d8","proved","∀ {k ι : Type} [inst : Field k] [inst_1 : Fintype ι] (P : Matrix ι ι (PowerSeries k)), (∀ (i j : ι), PowerSeries.constantCoeff (P i j) = (0 : k)) → ∃ (Q : Matr…",1,1,[],["9a23730d233d704a178b","f8c87bb1d47458f07e18"],1,0,"b8baa0e224"]]}

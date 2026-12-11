@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["041077836019eba4d229","proved","∀ {R ι : Type} [inst : CommRing R] [inst_1 : Fintype ι] [inst_2 : DecidableEq ι] (P : Matrix ι ι R) (w : ι × ι → R) (i j : ι), (Matrix.blockDiagonal fun (x : ι…",1,1,[],["4839fc36034fcff5effd"],0,0,"c1e44f0eaf"]]}
