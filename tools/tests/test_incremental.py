@@ -111,7 +111,7 @@ class PlanTests(unittest.TestCase):
         for f in ("tools/fingerprint.py", "tools/lean/Fingerprint.lean", "tools/equivalence.py"):
             plan = incremental.plan([f])
             self.assertTrue(plan.full, f)
-            self.assertIn("equivalence canaries", " ".join(plan.reasons))
+            self.assertIn("reuse canaries", " ".join(plan.reasons))
 
     def test_checking_tools_trigger_a_full_lexical_check_only(self) -> None:
         for f in ("tools/safety.py", "tools/arginf.py", "tools/layout.py"):

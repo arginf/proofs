@@ -183,6 +183,25 @@ def check(
         return Outcome([f"not a statement hash: {b[:40]!r}" for b in bad])
     if not fresh:
         return Outcome([])
+    out = terms(catalog, known, fingerprint, build, fresh=fresh, max_missing=max_missing)
+    if out.errors or out.unavailable:
+        return out
+    computed = {h: t for h, t in out.computed.items() if h not in known or h in fresh}
+    return Outcome(duplicate_errors(fresh, out.computed), computed)
+
+
+def terms(
+    catalog: Iterable[str],
+    known: Mapping[str, str],
+    fingerprint: Fingerprinter,
+    build: Builder | None,
+    *,
+    fresh: Sequence[str] = (),
+    max_missing: int = MAX_MISSING,
+) -> Outcome:
+    """Every fingerprint in `catalog` plus `fresh`, in `Outcome.computed`: recorded ones from
+    `known` (never for `fresh`, always computed), the rest built with `build` and computed. With
+    no builder, missing ones make the outcome `unavailable`."""
     in_tree = set(catalog) | set(fresh)
     recorded = {h: t for h, t in known.items() if h in in_tree and h not in fresh}
     missing = sorted(in_tree - set(recorded) - set(fresh))
@@ -200,11 +219,12 @@ def check(
         errors = build(missing)
         if errors:
             return Outcome(errors)
+    todo = [*sorted(set(fresh)), *missing]
     try:
-        computed = fingerprint([*fresh, *missing])
+        computed = fingerprint(todo) if todo else {}
     except FingerprintError as err:
         return Outcome([f"fingerprint: {err}"])
-    return Outcome(duplicate_errors(fresh, {**recorded, **computed}), computed)
+    return Outcome([], {**recorded, **computed})
 
 
 def new_statements(hashes: Iterable[str], at_base: Callable[[str], bool]) -> list[str]:

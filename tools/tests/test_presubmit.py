@@ -33,8 +33,10 @@ class Recorder:
         fast_applies: bool = True,
         lint_errors: tuple[str, ...] = (),
         dupe_errors: tuple[str, ...] = (),
+        reuse_errors: tuple[str, ...] = (),
     ) -> None:
         self.dupe_result = list(dupe_errors)
+        self.reuse_result = list(reuse_errors)
         self.fast_result: list[str] | None = list(fast_errors) if fast_applies else None
         self.full_result: list[str] = []
         self.lint_result = list(lint_errors)
@@ -51,6 +53,10 @@ class Recorder:
     def dupes(self, root: Path, h: str, fast: bool) -> list[str]:
         self.calls.append(("dupes", h, "fast" if fast else "full"))
         return self.dupe_result
+
+    def reuse(self, root: Path, h: str, attempt: str, fast: bool) -> list[str]:
+        self.calls.append(("reuse", h, f"{attempt}:{'fast' if fast else 'full'}"))
+        return self.reuse_result
 
     def lint(self, root: Path, h: str, attempt: str | None) -> list[str]:
         self.calls.append(("lint", h, attempt))
@@ -191,6 +197,40 @@ class PresubmitTests(unittest.TestCase):
             root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full, rec.lint, rec.dupes
         )
         self.assertNotIn("dupes", [c[0] for c in rec.calls])
+
+    def test_a_proof_is_checked_for_reuse_after_the_audit_and_before_the_lint(self) -> None:
+        root, h, a, changed = setup()
+        rec = Recorder()
+        errors = arginf.presubmit(
+            root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full, rec.lint, rec.dupes, rec.reuse
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(rec.calls, [("fast", h, a), ("reuse", h, f"{a}:fast"), ("lint", h, a)])
+
+    def test_a_proof_that_proves_a_proved_statement_again_is_reported(self) -> None:
+        root, h, a, changed = setup()
+        rec = Recorder(reuse_errors=("proves statement X again",))
+        errors = arginf.presubmit(
+            root, changed, f"{h}/{a}", LEAN_OK, rec.fast, rec.full, rec.lint, rec.dupes, rec.reuse
+        )
+        self.assertEqual(errors, ["proves statement X again"])
+        self.assertNotIn("lint", [c[0] for c in rec.calls])
+
+    def test_checkpoints_and_failed_compiles_skip_the_reuse_check(self) -> None:
+        for kwargs, rec in (({"term": None}, Recorder()), ({}, Recorder(fast_errors=("boom",)))):
+            root, h, a, changed = setup(**kwargs)  # type: ignore[arg-type]
+            arginf.presubmit(
+                root,
+                changed,
+                f"{h}/{a}",
+                LEAN_OK,
+                rec.fast,
+                rec.full,
+                rec.lint,
+                rec.dupes,
+                rec.reuse,
+            )
+            self.assertNotIn("reuse", [c[0] for c in rec.calls])
 
     def test_scope_error_stops_before_compiling(self) -> None:
         root, h, a, changed = setup()

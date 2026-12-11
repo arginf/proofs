@@ -130,10 +130,135 @@ def serialize (env : Environment) (h : String) : Except String String := do
 def isHash (s : String) : Bool :=
   s.length == 20 && s.all fun ch => ch.isDigit || ('a' ≤ ch && ch ≤ 'f')
 
+/-! Claims (`--claims <hash>/<attempt> ...`, read by `tools/reuse.py`): what an attempt proves
+along the way. A claim is the type of a theorem the attempt's module declares, or the type of a
+`have` (a non-dependent `let`) inside its value, when that type is closed (no loose bound
+variables, free variables, metavariables or universe parameters). Each is serialized as the
+value of a `def statement : Prop`, so its bytes equal a catalog statement's exactly when Lean
+elaborated both to the same term (statements with auxiliary definitions never match). For each,
+prints `<hash>/<attempt> <uses> <ref> <name length> <term length>\n<name><term>`: `uses` lists
+the statements whose `Attempt_*.proof` the claim's proof mentions (or `-`), `ref` the statement
+the claim is if its type is exactly `Theorems.«x».statement` (or `-`). -/
+
+def closed (e : Expr) : Bool :=
+  !e.hasLooseBVars && !e.hasFVar && !e.hasMVar && !e.hasLevelParam
+
+/-- `Theorems.«x».statement` gives `x`. -/
+def statementOf : Name → Option String
+  | .str (.str (.str .anonymous "Theorems") x) "statement" => if isHash x then some x else none
+  | _ => none
+
+/-- `Theorems.«x».Attempt_<a>.proof` gives `x`. -/
+def proofOf : Name → Option String
+  | .str (.str (.str (.str .anonymous "Theorems") x) a) "proof" =>
+    if isHash x && a.startsWith "Attempt_" then some x else none
+  | _ => none
+
+/-- Closed `have` types in `e`, each with the value proving it. Shared subterms are visited once. -/
+partial def haves (e : Expr) : StateM (Std.HashSet Expr × Array (Expr × Expr)) Unit := do
+  if (← get).1.contains e then return
+  modify fun (seen, acc) => (seen.insert e, acc)
+  match e with
+  | .letE _ t v b nondep =>
+    if nondep && closed t then modify fun (seen, acc) => (seen, acc.push (t, v))
+    haves t; haves v; haves b
+  | .app f a => haves f; haves a
+  | .lam _ t b _ | .forallE _ t b _ => haves t; haves b
+  | .mdata _ x | .proj _ _ x => haves x
+  | _ => pure ()
+
+def claimNs : Name := Name.mkSimple "_arginf_claim_"
+
+/-- The bytes a catalog statement whose value is `t` would serialize to. -/
+def claimBytes (t : Expr) : Except String String := do
+  let c := ConstantInfo.defnInfo
+    { name := claimNs.str "statement", levelParams := [], type := .sort .zero, value := t,
+      hints := .abbrev, safety := .safe, all := [] }
+  let ((), s) ← (constant claimNs c : StateT S (Except String) Unit).run {}
+  return s.out
+
+def attemptModule (h a : String) : Name :=
+  Name.mkSimple "Theorems" |>.str (h.take 2).toString |>.str h |>.str "attempts"
+    |>.str (a.take 2).toString |>.str a |>.str "Attempt"
+
+def csv (xs : Array String) : String :=
+  if xs.isEmpty then "-" else ",".intercalate (xs.qsort (· < ·)).toList
+
+/-- The statements whose proofs `v` uses, directly or through the module's own constants
+(a local lemma that wraps an imported proof counts as using it). -/
+def usesOf (own : Std.HashMap Name ConstantInfo) (v : Expr) : Array String := Id.run do
+  let mut todo := v.getUsedConstants.toList
+  let mut seen : NameSet := {}
+  let mut out : Array String := #[]
+  let mut fuel := 100000
+  while fuel > 0 do
+    fuel := fuel - 1
+    match todo with
+    | [] => break
+    | n :: rest =>
+      todo := rest
+      if seen.contains n then continue
+      seen := seen.insert n
+      if let some x := proofOf n then
+        unless out.contains x do out := out.push x
+      if let some c := own[n]? then
+        todo := c.getUsedConstantsAsSet.toList ++ todo
+  return out
+
+def claims (env : Environment) (h a : String) : Except String (Array String) := do
+  let some idx := env.getModuleIdx? (attemptModule h a) | throw s!"{h}/{a}: module not loaded"
+  let some data := env.header.moduleData[idx]? | throw s!"{h}/{a}: no module data"
+  let own : Std.HashMap Name ConstantInfo :=
+    data.constants.foldl (fun m c => m.insert c.name c) {}
+  let mut out := #[]
+  for c in data.constants do
+    let .thmInfo t := c | continue
+    let mut found : Array (Expr × Expr) := #[]
+    if t.levelParams.isEmpty && closed t.type then found := found.push (t.type, t.value)
+    let ((), (_, inner)) := (haves t.value).run ({}, #[])
+    for (ty, v) in found ++ inner do
+      let uses := usesOf own v
+      let ref := match ty with
+        | .const n [] => (statementOf n).getD "-"
+        | _ => "-"
+      let body ← match claimBytes ty with
+        | .ok b => pure b
+        | .error _ => continue
+      let name := toString c.name
+      out := out.push
+        s!"{h}/{a} {csv uses} {ref} {name.utf8ByteSize} {body.utf8ByteSize}\n{name}{body}"
+  return out
+
 end ArginfFingerprint
 
 open ArginfFingerprint in
+def claimsMain (specs : List String) : IO UInt32 := do
+  let mut pairs : Array (String × String) := #[]
+  for spec in specs do
+    match spec.splitOn "/" with
+    | [h, a] =>
+      unless isHash h && isHash a do
+        IO.eprintln s!"not <statement>/<attempt> hashes: {spec.take 60}"
+        return 2
+      pairs := pairs.push (h, a)
+    | _ =>
+      IO.eprintln s!"not <statement>/<attempt> hashes: {spec.take 60}"
+      return 2
+  initSearchPath (← findSysroot)
+  let mods := pairs.map fun (h, a) => { module := attemptModule h a : Import }
+  let env ← importModules mods {} (trustLevel := 0)
+  let out ← IO.getStdout
+  for (h, a) in pairs do
+    match claims env h a with
+    | .ok rs => for r in rs do out.putStr r
+    | .error e =>
+      IO.eprintln e
+      return 1
+  return 0
+
+open ArginfFingerprint in
 def main (args : List String) : IO UInt32 := do
+  if args.head? == some "--claims" then return ← claimsMain args.tail
   if args.isEmpty then
     IO.eprintln "usage: Fingerprint.lean <20-digit statement hash> ..."
     return 2
