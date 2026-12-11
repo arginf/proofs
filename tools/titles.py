@@ -66,7 +66,7 @@ def valid_title(text: str) -> str | None:
     text = " ".join(text.split())
     if not text or len(text) > MAX_CHARS or len(text.split(" ")) > MAX_WORDS:
         return None
-    if not _TITLE_RE.fullmatch(text) or _CAMEL_RE.search(text):
+    if not _TITLE_RE.fullmatch(text):
         return None
     return text[:1].upper() + text[1:]
 
