@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import compose, layout, limits, proof_lint, repairs, safety, sources
+    from tools import compose, layout, limits, proof_lint, repairs, safety, similar, sources
 except ImportError:  # pragma: no cover
     import compose  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
@@ -39,6 +39,7 @@ except ImportError:  # pragma: no cover
     import proof_lint  # type: ignore[no-redef, import-not-found]
     import repairs  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
+    import similar  # type: ignore[no-redef, import-not-found]
     import sources  # type: ignore[no-redef, import-not-found]
 
 ROOT_DIR = layout.ROOT_DIR
@@ -789,6 +790,7 @@ def statement_record(
         "featured": h in curation["featured"],
         "example": h in curation["examples"],
         "source": sources.record(srcs, h),
+        "uses": sorted(similar.tokens(extract_statement(stmt_text))),
         "attempts": tree,
     }
 
@@ -1018,6 +1020,32 @@ def presubmit(
 # CLI ---------------------------------------------------------------------------
 
 
+def _similar(root: Path, targets: list[str], notice: bool) -> int:
+    """`arginf.py similar`: the closest catalog statements, for reuse instead of a near copy."""
+    if notice:  # CI: report only, never fails; hashes were validated by the scope check
+        for line in similar.report(root, [t for t in targets if HASH_RE.match(t)]):
+            print(f"::notice title=Similar statements::{line}")
+        return 0
+    for t in targets:
+        if HASH_RE.match(t):
+            if not layout.statement_dir(root, t).is_dir():
+                print(f"error: no statement {t} in this checkout", file=sys.stderr)
+                return 1
+            found = similar.for_statement(root, t)
+        elif Path(t).is_file():
+            found = similar.for_file(root, Path(t))
+        else:
+            print(f"error: {t!r} is neither a statement hash nor a file", file=sys.stderr)
+            return 1
+        print(f"{t}: {'nothing close' if not found else ''}".rstrip())
+        for m in found:
+            print(
+                f"  {m.score:.2f}  {similar.STATEMENT_URL.format(m.statement)}  "
+                f"({', '.join(m.shared)})"
+            )
+    return 0
+
+
 def _presubmit_duplicates(root: Path, h: str, fast: bool) -> list[str]:
     try:
         from tools import fingerprint
@@ -1070,6 +1098,13 @@ def main(argv: list[str] | None = None) -> int:
     p_compose.add_argument(
         "formula", help="e.g. '~<hash> -> <hash>' or '<hash> & (<hash> | <hash>)'"
     )
+    p_similar = sub.add_parser(
+        "similar", help="catalog statements close to a statement hash or a draft .lean file"
+    )
+    p_similar.add_argument("targets", nargs="+", help="statement hashes or Statement.lean files")
+    p_similar.add_argument(
+        "--notice", action="store_true", help="CI: one ::notice:: line per new statement"
+    )
     p_check = sub.add_parser("check", help="run the PR scope and folder checks locally")
     p_check.add_argument("--base", default=None, help="default: upstream/main if present")
     p_check.add_argument("--branch", default=None)
@@ -1118,6 +1153,8 @@ def main(argv: list[str] | None = None) -> int:
             print(h)
             folder = layout.statement_dir(Path("."), h).as_posix()
             print(f"next: git switch -c {h}/statement && git add {folder}", file=sys.stderr)
+        elif args.cmd == "similar":
+            return _similar(root, args.targets, args.notice)
         elif args.cmd == "check":
             branch = args.branch or _git("rev-parse", "--abbrev-ref", "HEAD").strip()
             base = args.base or default_base(_git("remote").split())

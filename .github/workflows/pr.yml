@@ -89,6 +89,14 @@ jobs:
           echo "new=$(python3 -m tools.fingerprint new --base "$BASE_SHA" $FOLDERS)" >> "$GITHUB_OUTPUT"
           ATTEMPT=$(git diff --name-only "$BASE_SHA...HEAD" | sed -nE 's#^Theorems/[0-9a-f]{2}/[0-9a-f]{20}/attempts/[0-9a-f]{2}/([0-9a-f]{20})/.*#\1#p' | sort -u | head -1)
           echo "attempt=$ATTEMPT" >> "$GITHUB_OUTPUT"
+      # New statements: the closest catalog statements, as notes for the author and a maintainer
+      # (tools/similar.py). Report only: it never fails the check.
+      - name: Similar statements (report only)
+        if: steps.scope.outputs.new != ''
+        continue-on-error: true
+        env:
+          NEW: ${{ steps.scope.outputs.new }}
+        run: python3 tools/arginf.py similar --notice $NEW
   lean:
     needs: scope
     runs-on: ubuntu-latest

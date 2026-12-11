@@ -12,7 +12,7 @@ You follow the same steps as everyone else: [CONTRIBUTING.md](CONTRIBUTING.md) h
 
 ## Adding statements
 
-1. Look first: `python3 tools/arginf.py index`. Import a statement that's already there instead of adding it again.
+1. Look first: `python3 tools/arginf.py similar <draft.lean>` shows the closest catalog statements, and `python3 tools/arginf.py index` lists them all. Import a statement that's already there instead of adding it again.
 2. Split joined claims: each whole claim is its own atomic statement (`arginf.py new`), joined with `arginf.py compose "<hash> -> <hash>"`.
 3. Ship the root and its new parts as one bundle on branch `"<root>/…"`, with a `Source:` line in the PR description.
 4. `python3 tools/arginf.py presubmit` checks every new statement for duplicates, atomic or composed, and triviality, as CI does.
