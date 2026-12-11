@@ -93,7 +93,8 @@ def statement_goal(h: str) -> Goal:
 def probe_file(goals: Sequence[Goal], imports: Sequence[str], tactics: Sequence[str]) -> ProbeFile:
     """One `example` per goal and tactic; line ranges map Lean's messages back to them."""
     lines = [f"import {m}" for m in imports] + [""]
-    lines += [g.define for g in goals if g.define] + [""]
+    # One list entry per line: the ranges below count entries as Lean counts lines.
+    lines += [ln for g in goals if g.define for ln in g.define.splitlines()] + [""]
     ranges: list[tuple[str, str, int, int]] = []
     for g in goals:
         for t in tactics:
@@ -179,8 +180,9 @@ def probe(
     return parse(out, pf)
 
 
-def allowed(root: Path, base: str | None) -> set[str]:
-    """`trivial_ok` from curation.toml at the base commit (main), never the PR's copy."""
+def allowed(root: Path, base: str | None, key: str = ALLOW_KEY) -> set[str]:
+    """`key` (default `trivial_ok`) from curation.toml at the base commit (main), never the PR's
+    copy."""
     try:
         if base:
             text = subprocess.run(
@@ -192,7 +194,7 @@ def allowed(root: Path, base: str | None) -> set[str]:
         raw = tomllib.loads(text)
     except (OSError, subprocess.CalledProcessError, tomllib.TOMLDecodeError):
         return set()
-    value = raw.get(ALLOW_KEY, [])
+    value = raw.get(key, [])
     if not isinstance(value, list):
         return set()
     return {v for v in value if isinstance(v, str) and layout.HASH_RE.match(v)}

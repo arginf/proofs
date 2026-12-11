@@ -162,6 +162,14 @@ jobs:
             python3 -m tools.spine check --fast $NEW
             # Not provable by one cheap tactic (tools/probe.py; curation.toml trivial_ok excepted).
             python3 -m tools.probe check --fast $NEW
+            # Not one cheap tactic away from a catalog statement (tools/equivalence.py;
+            # curation.toml equivalent_ok excepted). Exit 3: a candidate needs Mathlib.
+            set +e
+            python3 -m tools.equivalence check --fast $NEW
+            code=$?
+            set -e
+            if [ $code -eq 3 ]; then echo "full=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ $code -ne 0 ]; then exit $code; fi
           fi
           # The PR's own files compile with no warnings but sorry (tools/proof_lint.py): its
           # attempt, or each statement it adds (a bundle adds several).
@@ -245,6 +253,16 @@ jobs:
           if [ -n "$NEW" ] && [ -n "$HASH" ]; then python3 -m tools.probe check $NEW
           elif [ -n "$NEW" ]; then python3 -m tools.probe check --report-only $NEW
           elif [ "$FULL" == "true" ]; then python3 -m tools.probe canary
+          else echo "no new statements"; fi
+      # New statements aren't a cheap restatement of a similar catalog statement
+      # (tools/equivalence.py: one tactic proves new ↔ old). Same policy as "Not trivial", with
+      # curation.toml equivalent_ok. Full builds with nothing new run its canary.
+      - name: Not a restatement
+        if: steps.what.outputs.any == 'true'
+        run: |
+          if [ -n "$NEW" ] && [ -n "$HASH" ]; then python3 -m tools.equivalence check $NEW
+          elif [ -n "$NEW" ]; then python3 -m tools.equivalence check --report-only $NEW
+          elif [ "$FULL" == "true" ]; then python3 -m tools.equivalence canary
           else echo "no new statements"; fi
       # Contributor PRs: the files the PR adds compile with no warnings but sorry. Merged
       # files it imports are never linted. Builds with no new file (toolchain, Mathlib or linter
