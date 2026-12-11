@@ -348,18 +348,71 @@ def _common_errors(text: str) -> tuple[str | None, list[str]]:
 
 
 def attempt_errors(
-    path: Path | str, text: str, max_heartbeats: int = OPTION_CAPS["maxHeartbeats"]
+    path: Path | str,
+    text: str,
+    max_heartbeats: int = OPTION_CAPS["maxHeartbeats"],
+    wrapped: bool = True,
 ) -> list[str]:
     """Errors for an Attempt.lean, or [] if it is plain Lean.
 
-    `max_heartbeats`: the statement's cap (a reviewed budgets.toml entry may raise it)."""
+    `max_heartbeats`: the statement's cap (a reviewed budgets.toml entry may raise it).
+    `wrapped`: the text is a whole Attempt.lean, so everything must stay inside its attempt
+    namespace (`namespace_errors`). Only the importer's checks of loose upstream code pass
+    False."""
     code, errors = _common_errors(text)
     if code is None:
         return [f"{path}: {e}" for e in errors]
     imports, rest, errors = _split_imports(code)
     errors += _import_errors(imports)
     errors += _body_errors(rest, attribute_commands=True, max_heartbeats=max_heartbeats)
+    if wrapped:
+        errors += namespace_errors(rest)
+    elif _ROOT_PREFIX in _identifiers(rest) or any(
+        _ROOT_PREFIX in _components(i) for i in _identifiers(rest)
+    ):
+        errors.append(_ROOT_ERROR)
     return [f"{path}: {e}" for e in errors]
+
+
+# Reserved names (Adam, 2026-12-11): an attempt declares names only inside its own namespace,
+# so nobody can squat `Imported.*` (written only by the importer, under Support/) or a name a
+# future Mathlib adds. The audit's declared-constants check is the elaborated guarantee.
+_ROOT_PREFIX = "_root_"
+_ROOT_ERROR = "`_root_` is not allowed: declare names inside the attempt's own namespace"
+_ATTEMPT_NS_RE = re.compile(rf"^namespace ({ROOT_DIR}\.«[0-9a-f]+»\.Attempt_[0-9a-f]+)$")
+_SCOPE_LINE_RE = re.compile(
+    r"^\s*(?:(?:noncomputable\s+)?(namespace|section)\b(.*)|(end)\b(.*)|(mutual)\s*)$"
+)
+
+
+def namespace_errors(rest: str) -> list[str]:
+    """`rest` (after imports, comments stripped) must be `namespace <attempt ns>` … `end <attempt
+    ns>`, with every scope the code opens closed inside it and no `_root_` name."""
+    errors: list[str] = []
+    if any(_ROOT_PREFIX in _components(i) for i in _identifiers(rest)):
+        errors.append(_ROOT_ERROR)
+    lines = [ln for ln in rest.splitlines() if ln.strip()]
+    m = _ATTEMPT_NS_RE.match(lines[0].strip()) if lines else None
+    if m is None or lines[-1].strip() != f"end {m.group(1)}":
+        return [*errors, "the file must be one attempt namespace: code stays in its own namespace"]
+    depth = 0
+    for ln in lines[1:-1]:
+        sm = _SCOPE_LINE_RE.match(ln)
+        if sm is None:
+            continue
+        if sm.group(1) or sm.group(5):
+            depth += 1
+        elif sm.group(3):
+            depth -= 1
+            if depth < 0:
+                errors.append(
+                    "an `end` leaves the attempt's namespace: code stays in its own namespace"
+                )
+                break
+    else:
+        if depth != 0:
+            errors.append("a scope is left open: code stays in its own namespace")
+    return errors
 
 
 def statement_errors(path: Path | str, text: str, h: str) -> list[str]:

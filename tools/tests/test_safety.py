@@ -384,3 +384,39 @@ class WiredIntoChecks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AttemptsStayInTheirNamespace(unittest.TestCase):
+    """Reserved names (Adam, 2026-12-11): an attempt declares names only inside its own
+    namespace, so nobody can squat `Imported.*` (the importer's) or a future Mathlib name."""
+
+    def errors(self, code: str) -> list[str]:
+        return safety.attempt_errors("A.lean", attempt(code))
+
+    def test_balanced_inner_scopes_pass(self) -> None:
+        code = "namespace Helpers\ntheorem t : True := trivial\nend Helpers\n\nsection\nend\n"
+        self.assertEqual(self.errors(code + PROOF), [])
+
+    def test_stepping_out_of_the_attempt_namespace_is_refused(self) -> None:
+        ns = f"Theorems.«{H}».Attempt_{A}"
+        code = f"end {ns}\ntheorem Imported.x : True := trivial\nnamespace {ns}\n{PROOF}"
+        self.assertTrue(any("own namespace" in e for e in self.errors(code)), self.errors(code))
+
+    def test_an_extra_anonymous_end_is_refused(self) -> None:
+        code = "end\ntheorem x : True := trivial\nnamespace Q\n" + PROOF
+        self.assertTrue(any("own namespace" in e for e in self.errors(code)))
+
+    def test_root_prefix_is_refused(self) -> None:
+        for code in (
+            "theorem _root_.Imported.lin.x : True := trivial",
+            "namespace _root_.Mathlib\nend _root_.Mathlib",
+            "def _root_.Nat.squat := 1",
+        ):
+            with self.subTest(code=code):
+                errs = self.errors(code + "\n" + PROOF)
+                self.assertTrue(any("_root_" in e for e in errs), errs)
+
+    def test_a_file_without_the_attempt_wrapper_is_refused(self) -> None:
+        text = f"import {layout.statement_module(H)}\n\ntheorem x : True := trivial\n"
+        errs = safety.attempt_errors("A.lean", text)
+        self.assertTrue(any("own namespace" in e for e in errs), errs)

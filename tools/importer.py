@@ -981,7 +981,7 @@ def port_module(module: str, text: str, budget: Mapping[str, int] = IMPORT_HEART
     ]
     # Anything else the allowlist refuses (for example a declaration whose name has a forbidden
     # component, such as `Foo.native`): reported by the allowlist's own wording.
-    for e in safety.attempt_errors(module, "import Mathlib\n\n" + out):
+    for e in safety.attempt_errors(module, "import Mathlib\n\n" + out, wrapped=False):
         if not any(k in e for k in _REPORTED_BY_LINE):
             issues.append(e)
     return Ported(out, tuple(issues), privates, tuple(rewrites))
