@@ -1,7 +1,12 @@
 """The external-proof importer's pure parts: request, extract, module graph, plan, port."""
 
 import json
+import os
+import shutil
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from typing import Any
 
 from tools import guard, importer, safety
@@ -139,6 +144,37 @@ class ExtractTests(unittest.TestCase):
         decls, errors = importer.parse_extract(EXTRACT + "\n" + "\n".join(bad))
         self.assertEqual(len(decls), 12)
         self.assertEqual(len(errors), 6)
+
+    def test_deps_and_range_parse(self) -> None:
+        text = row("A.x", "A", deps=["A.y", "_private.A.0.A.z"], range=[3, 9])
+        (d,), errors = importer.parse_extract(text)
+        self.assertEqual(errors, [])
+        self.assertEqual(d.deps, ("A.y", "_private.A.0.A.z"))
+        self.assertEqual(d.range, (3, 9))
+
+    def test_deps_and_range_are_optional(self) -> None:
+        (d,), _ = importer.parse_extract(row("A.x", "A"))
+        self.assertEqual((d.deps, d.range), ((), None))
+
+    def test_duplicate_deps_keep_first_seen_order(self) -> None:
+        (d,), _ = importer.parse_extract(row("A.x", "A", deps=["A.b", "A.a", "A.b"]))
+        self.assertEqual(d.deps, ("A.b", "A.a"))
+
+    def test_bad_deps_and_ranges_are_refused(self) -> None:
+        bad: dict[str, dict[str, Any]] = {
+            "deps not a list": {"deps": "A.y"},
+            "dep not a name": {"deps": ["A.y", "x y"]},
+            "dep not a string": {"deps": [7]},
+            "too many deps": {"deps": [f"A.d{i}" for i in range(importer.MAX_DEPS + 1)]},
+            "range not a pair": {"range": [3]},
+            "range zero": {"range": [0, 2]},
+            "range reversed": {"range": [5, 2]},
+            "range bool": {"range": [True, 2]},
+        }
+        for label, over in bad.items():
+            with self.subTest(label):
+                decls, errors = importer.parse_extract(row("A.x", "A", **over))
+                self.assertEqual((decls, len(errors)), ([], 1))
 
 
 SOURCES = {
@@ -862,6 +898,55 @@ class ExtractorSourceTests(unittest.TestCase):
     def test_a_spine_without_main_is_refused(self) -> None:
         with self.assertRaises(importer.ImportPlanError):
             importer.extractor_source("import Lean\n", "x")
+
+    @unittest.skipUnless(shutil.which("lean"), "needs lean on PATH (core only)")
+    def test_the_extractor_prints_deps_and_ranges(self) -> None:
+        lean_dir = Path(__file__).resolve().parents[1] / "lean"
+        src = importer.extractor_source(
+            (lean_dir / "Spine.lean").read_text(encoding="utf-8"),
+            (lean_dir / "Extract.lean").read_text(encoding="utf-8"),
+        )
+        up_a = "def twice (n : Nat) : Nat := n + n\n"
+        up_b = (
+            "import UpA\n\n"
+            "private theorem aux (n : Nat) :\n    twice n = 2 * n := by\n"
+            "  unfold twice\n  omega\n\n"
+            "theorem target (n : Nat) : twice n = n * 2 := by\n  rw [aux]\n  omega\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            out = root / "out"
+            out.mkdir()
+            libdir = subprocess.run(
+                ["lean", "--print-libdir"], capture_output=True, text=True, check=True
+            ).stdout.strip()
+            env = {**os.environ, "LEAN_PATH": f"{out}{os.pathsep}{libdir}"}
+            for mod, text in (("UpA", up_a), ("UpB", up_b)):
+                (root / f"{mod}.lean").write_text(text, encoding="utf-8")
+                subprocess.run(
+                    ["lean", "-o", str(out / f"{mod}.olean"), f"{mod}.lean"],
+                    cwd=root, env=env, capture_output=True, check=True,
+                )  # fmt: skip
+            (root / "Run.lean").write_text(src, encoding="utf-8")
+            run = subprocess.run(
+                ["lean", "--run", "Run.lean", "UpB", "target", "mods.txt"],
+                cwd=root, env=env, capture_output=True, text=True, check=False, timeout=900,
+            )  # fmt: skip
+            self.assertEqual(run.returncode, 0, run.stderr)
+        decls, errors = importer.parse_extract(run.stdout)
+        self.assertEqual(errors, [])
+        by = {x.name: x for x in decls}
+        aux = next(n for n in by if n.startswith("_private.") and n.endswith(".aux"))
+        self.assertEqual(by["target"].range, (8, 10))
+        self.assertEqual(by[aux].range, (3, 6))
+        self.assertEqual((by["twice"].range, by["twice"].module), ((1, 1), "UpA"))
+        self.assertEqual(by["target"].deps[:2], ("twice", aux))
+        self.assertEqual(by[aux].deps[0], "twice")
+        self.assertEqual(by["twice"].deps, ())
+        for x in decls:
+            self.assertTrue(set(x.deps) <= set(by), x.name)
+            if x.internal and not x.name.endswith(".aux"):
+                self.assertIsNone(x.range, x.name)
 
 
 def manifest(rev: str = MATHLIB) -> str:

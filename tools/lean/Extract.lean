@@ -12,7 +12,8 @@ It imports the root module once to list upstream's modules, then imports each of
 `importAll` (private proof bodies visible) and with environment extensions loaded (classes,
 instances and notation, so statement text can be elaborated back). It writes the module list (one per line) and
 prints one JSON line per constant in the target's closure over upstream constants (fields in
-`tools/importer.py`, `Decl`). Theorems get `as`: `direct` (the type mentions only Lean, Mathlib
+`tools/importer.py`, `Decl`), each with `deps` (the upstream constants its type and value use)
+and, when Lean recorded one, `range` (the lines of the command declaring it). Theorems get `as`: `direct` (the type mentions only Lean, Mathlib
 and the other base libraries), `unfolded` (it does after delta-expanding upstream definitions,
 below `UNFOLD_CAP` nodes) or `inside`; the first two also get `class` and, when it reprints,
 `statement`: the type pretty-printed with full names, binder types, numeral types and proofs
@@ -157,6 +158,27 @@ def theoremFields (env : Environment) (n : Name) (ci : ConstantInfo) :
     return fields ++ [("as", Json.str "inside")]
   | none => return fields ++ [("as", Json.str "inside")]
 
+/-- The constants `n`'s type and value use (opaque values included), deduplicated, in
+first-seen order. Not filtered to the library: callers keep the names they walk. -/
+def declDeps (env : Environment) (n : Name) : Array Name := Id.run do
+  let some ci := env.find? n | return #[]
+  let all := ci.type.getUsedConstants ++
+    (ci.value? (allowOpaque := true) |>.map Expr.getUsedConstants |>.getD #[])
+  let mut seen : NameSet := {}
+  let mut out : Array Name := #[]
+  for d in all do
+    unless seen.contains d do
+      seen := seen.insert d
+      out := out.push d
+  return out
+
+/-- The 1-based, inclusive lines of the command that declares `n` (`range`, not
+`selectionRange`), if Lean recorded them. Auxiliary constants usually have none. -/
+def declRange (n : Name) : MetaM (Option (Nat × Nat)) := do
+  try
+    return (← findDeclarationRanges? n).map fun r => (r.range.pos.line, r.range.endPos.line)
+  catch _ => return none
+
 def run (target : Name) : MetaM Unit := do
   let env ← getEnv
   unless env.contains target do throwError "the target {target} is not in the environment"
@@ -190,7 +212,10 @@ def run (target : Name) : MetaM Unit := do
       ("module", Json.str ((moduleOf env n).map toString |>.getD "?")),
       ("internal", Json.bool internal), ("users", toJson us.size),
       ("crossModuleUsers", toJson crossUsers.size),
-      ("typeSize", toJson (exprSize ci.type UNFOLD_CAP))]
+      ("typeSize", toJson (exprSize ci.type UNFOLD_CAP)),
+      ("deps", toJson ((declDeps env n).filter (seen.contains ·) |>.map toString))]
+    if let some (a, b) ← declRange n then
+      fields := fields ++ [("range", toJson #[a, b])]
     if kind == "theorem" && !internal then
       fields := fields ++ (← theoremFields env n ci)
     IO.println (Json.mkObj fields).compress
