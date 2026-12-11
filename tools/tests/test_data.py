@@ -170,6 +170,17 @@ class Big(unittest.TestCase):
         self.assertIn(target["hash"], postings[word])
 
 
+class ShortTitleSearchTests(unittest.TestCase):
+    def test_a_statement_is_found_by_the_words_of_its_short_title(self) -> None:
+        r = {"hash": "a" * 20, "statement": "x = x", "readings": [],
+             "shortTitle": {"text": "Reflexivity of equality", "kind": "generated"}}  # fmt: skip
+        self.assertEqual(data.short_title(r), "Reflexivity of equality")
+        found = {t for shard in data.search_tokens([r], {}).values() for t in shard}
+        self.assertIn("reflexivity", found)
+        self.assertEqual(data.short_title({"shortTitle": None}), "")
+        self.assertEqual(data.short_title({"shortTitle": {"text": 3}}), "")
+
+
 class SmallCatalogTests(unittest.TestCase):
     def test_single_search_file_while_small(self) -> None:
         files = data.render(catalog(50), AREAS, commit="c" * 40)

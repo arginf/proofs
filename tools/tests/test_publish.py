@@ -287,6 +287,34 @@ class IncrementalTests(unittest.TestCase):
         self.assertEqual(spy.records, [h])
         self.assertEqual(detail(out, h)["readings"][0]["text"], "Every n equals itself.")
 
+    def test_generated_titles_come_from_their_sharded_cache(self) -> None:
+        root, out = repo(1), Path(tempfile.mkdtemp())
+        h = sorted(p.name for p in layout.statement_dirs(root))[0]
+        sha = "d" * 64
+        (root / "models.toml").write_text(
+            '[runtime]\nname = "llama.cpp"\nversion = "b1"\nurl = "https://github.com/ggml-org/llama.cpp/releases/download/b1/x.tgz"\n'
+            f'sha256 = "{"e" * 64}"\n\n[[model]]\nname = "M"\nlicense = "Apache-2.0"\n'
+            'url = "https://huggingface.co/x/y/resolve/abc/m.gguf"\n'
+            f'sha256 = "{sha}"\ntemplate = "chatml"\n'
+        )
+        tag = {
+            "hash": h,
+            "title": "Reflexivity of equality",
+            "raw": "x",
+            "model": "M",
+            "modelSha256": sha,
+            "runtime": "r",
+            "cpu": "c",
+            "promptSha256": "a" * 64,
+        }
+        publish.write_cache(out / "cache" / "titles", [tag])
+        build(root, out, None, Counting())
+        got = detail(out, h)["shortTitle"]
+        self.assertEqual(
+            (got["text"], got["kind"], got["model"]), ("Reflexivity of equality", "generated", "M")
+        )
+        self.assertNotIn("raw", got)
+
     def test_extra_files_are_listed_in_the_manifest(self) -> None:
         root, out = repo(1), Path(tempfile.mkdtemp())
         build(root, out, None, Counting(), extra={"reviews": b'{"pulls":[]}', "ledger": b"[]"})

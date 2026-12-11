@@ -291,6 +291,10 @@ The reading prompt is fixed (see `PROMPT` in `tools/readings.py`): it asks for t
 python3 -c "from tools import readings; from pathlib import Path; print(readings.user_message(Path('.'), '$H'))"
 ```
 
+### Short titles
+
+Seeded and imported statements show a short title. A title is **cited** when `sources.toml` gives one (a maintainer wrote it, or the importer took it from the leading bold phrase of upstream's docstring, `/-- **Name**: … -/`, Mathlib's convention for named theorems). When the entry's `title` is only the upstream declaration name (`DivisorG3.pow_reduce`), CI asks the same pinned model for a short title instead (`tools/titles.py`). That one is marked generated and unverified, and is published with the model, prompt hash and runtime. To give a statement a real title, a maintainer edits its `title` in `sources.toml`: a cited title always wins.
+
 ## Revoked badges
 
 A maintainer can revoke a proof's 💡, for copied work, spam or sock-puppet accounts ([Code of Conduct](CODE_OF_CONDUCT.md)), with an entry in `sources.toml`:

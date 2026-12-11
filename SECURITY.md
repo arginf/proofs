@@ -10,7 +10,7 @@ Copyright or licence concerns about content here are not security reports, but t
 
 - Any way to get a proof accepted that doesn't really prove its statement (for example, an extra axiom, a `sorry` that slips through, or a proof of a different statement).
 - Any way to run code in CI, or to merge something outside the rules in [CONTRIBUTING.md](CONTRIBUTING.md), such as changing files outside `Theorems/` or getting around the daily caps or moderation.
-- Any way to change what arginf.com shows without a merge, or to make the site render something other than the merged Lean, the fixed area labels and the generated readings.
+- Any way to change what arginf.com shows without a merge, or to make the site render something other than the merged Lean, the fixed area labels, the generated readings and short titles, and the cited titles in `sources.toml`.
 - Any way to take credit for someone else's work.
 
 ## How a proof is trusted

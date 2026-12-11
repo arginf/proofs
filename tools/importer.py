@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import arginf, layout, repairs, safety, sources
+    from tools import arginf, layout, repairs, safety, sources, titles
     from tools.guard import IMPORT_BOT, IMPORT_BRANCH
 except ImportError:  # pragma: no cover
     import arginf  # type: ignore[no-redef, import-not-found]
@@ -40,6 +40,7 @@ except ImportError:  # pragma: no cover
     import repairs  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
     import sources  # type: ignore[no-redef, import-not-found]
+    import titles  # type: ignore[no-redef, import-not-found]
     from guard import IMPORT_BOT, IMPORT_BRANCH  # type: ignore[no-redef, import-not-found]
 
 MAX_STATEMENTS_PER_PR = 50
@@ -529,6 +530,18 @@ class Placed:
     line: int | None = None  # where upstream declares it, if the extractor knows
     title: str | None = None  # defaults to the declaration name
     repairs: tuple[str, ...] = ()  # reasons of reviewed patches in the code this attempt holds
+
+
+def with_titles(placed: Sequence[Placed], texts: Mapping[str, str]) -> tuple[Placed, ...]:
+    """Give each placed statement the stylized title upstream's docstring gives it, if any
+    (`titles.stylized_title`); the rest keep the declaration name. `texts` is upstream's raw
+    module text, which `Placed.line` points into."""
+    out: list[Placed] = []
+    for p in placed:
+        text = texts.get(p.module)
+        title = None if text is None or p.line is None else titles.stylized_title(text, p.line)
+        out.append(dataclasses.replace(p, title=title) if title is not None else p)
+    return tuple(out)
 
 
 def _toml(v: str) -> str:
@@ -1211,6 +1224,7 @@ def _build(args: Any) -> int:
         if extra is None:
             raise ImportPlanError("; ".join(errors[:20]))
         patches += extra.patches
+    upstream = dict(texts)  # Placed.line points into upstream's own text
     texts, renames = rename_forbidden(texts, decls)
     patched = repairs.apply(patches, req.origin, req.commit, texts)
     ported = {
@@ -1222,14 +1236,15 @@ def _build(args: Any) -> int:
     existing, errors = sources.load(root)
     if errors:
         raise ImportPlanError("sources.toml has errors already: " + "; ".join(errors[:5]))
-    text, issues = render_sources(req, built.placed, existing)
+    placed = with_titles(built.placed, upstream)
+    text, issues = render_sources(req, placed, existing)
     renamed = tuple(
         f"renamed `{a}` to `{b}` in every upstream module: upstream declares it and our "
         "allowlist refuses it as a name part"
         for a, b in renames.items()
     )
     built = Built(
-        built.placed,
+        placed,
         patched.issues + built.issues + tuple(issues),
         renamed + built.rewrites,
         built.repairs,

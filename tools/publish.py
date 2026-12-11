@@ -13,7 +13,8 @@ A build rebuilds only the statements that changed since the commit in the previo
 plus the statements they import (whose dependents change); everything else is carried forward
 by content hash. Files the new manifest no longer references are listed in meta/retired.json
 and deleted by the next build, so a visitor holding the previous manifest can still fetch them.
-Readings and areas come from caches in the tree (cache/readings/<ab>.json, cache/areas/<ab>.json).
+Readings, areas and short titles come from caches in the tree (cache/readings/<ab>.json,
+cache/areas/<ab>.json, cache/titles/<ab>.json).
 """
 
 from __future__ import annotations
@@ -30,7 +31,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeAlias
 
-from tools import areas, arginf, data, incremental, layout, ledger, provenance, readings, sources
+from tools import (
+    areas,
+    arginf,
+    data,
+    incremental,
+    layout,
+    ledger,
+    provenance,
+    readings,
+    sources,
+    titles,
+)
 
 MIN_GAP_SECONDS = 360  # Pages builds from the branch: at most 10 builds an hour
 RETIRED = "meta/retired.json"
@@ -277,6 +289,7 @@ def build(
     mini = {"theorems": [records[h] for h in affected]}
     readings.embed(mini, read_cache(out / "cache" / "readings", affected), allowed)
     areas.embed(mini, read_cache(out / "cache" / "areas", affected), allowed)
+    titles.embed(mini, read_cache(out / "cache" / "titles", affected), allowed)
     for h in affected:
         r = records[h]
         old = prev.detail(h)
@@ -396,9 +409,7 @@ def _detail_at(out: Path, h: str, row: list[Any]) -> dict[str, Any]:
 def _tokens_of(r: Mapping[str, Any] | None, names: Mapping[str, str]) -> set[str]:
     if not r:
         return set()
-    return data.tokens(
-        str(r.get("statement", "")), data.first_reading(r), data.area_codes(r), names
-    )
+    return data.tokens(str(r.get("statement", "")), data.search_words(r), data.area_codes(r), names)
 
 
 def _update_tokens(
