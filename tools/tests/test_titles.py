@@ -215,7 +215,10 @@ class PromptTests(unittest.TestCase):
 
 
 class TargetTests(unittest.TestCase):
-    def test_only_seeded_or_imported_statements_without_a_cited_title(self) -> None:
+    """Adam (2026-12-11): every atomic statement without an original title gets one, including
+    contributor statements with no sources.toml entry, and existing ones are backfilled."""
+
+    def test_every_atomic_statement_without_a_cited_title(self) -> None:
         root = Path(tempfile.mkdtemp())
         (root / "Theorems").mkdir()
         named = arginf.new_theorem(root, "∀ n : Nat, n + 0 = n", imports=("Init",))
@@ -225,11 +228,18 @@ class TargetTests(unittest.TestCase):
             named: ("Right identity of addition", "Nat.add_zero"),
             bare: ("Nat.zero_add", "Nat.zero_add"),
         }
-        got = titles.targets(root, cited)
-        self.assertEqual(got, {bare: "Nat.zero_add"})
-        self.assertNotIn(plain, got)
+        self.assertEqual(titles.targets(root, cited), {bare: "Nat.zero_add", plain: None})
 
-    def test_missing_statement_folders_are_skipped(self) -> None:
+    def test_composed_statements_are_left_to_their_parts(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        (root / "Theorems").mkdir()
+        a = arginf.new_theorem(root, "∀ n : Nat, n + 0 = n", imports=("Init",))
+        b = arginf.new_theorem(root, "∀ n : Nat, 0 + n = n", imports=("Init",))
+        c = arginf.compose_statement(root, f"{a} -> {b}")
+        self.assertEqual(set(titles.targets(root, {})), {a, b})
+        self.assertNotIn(c, titles.targets(root, {}))
+
+    def test_entries_without_a_statement_folder_are_skipped(self) -> None:
         root = Path(tempfile.mkdtemp())
         (root / "Theorems").mkdir()
         self.assertEqual(titles.targets(root, {H1: ("x.y", "x.y")}), {})
