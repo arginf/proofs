@@ -170,10 +170,18 @@ MAX_FORM = 20_000
 
 
 def parse_issue_form(body: str) -> dict[str, Any]:
-    """An issue-form body as raw request fields; `parse_request` still checks every value.
+    """An import issue-form body as raw request fields; `parse_request` still checks every value."""
+    return parse_form(body, FORM_FIELDS, frozenset({"by"}))
+
+
+def parse_form(
+    body: str, fields: Mapping[str, str], lists: frozenset[str] = frozenset()
+) -> dict[str, Any]:
+    """An issue-form body as raw fields (`fields` maps heading to key; `lists` keys are lists).
 
     Only the form's own headings, each once, with nothing before the first one; a `---` line
-    ends the form (tools that file issues may append a footer after one)."""
+    ends the form (tools that file issues may append a footer after one). Shared by every issue
+    form a workflow reads (import, promote)."""
     if len(body) > MAX_FORM:
         raise ImportPlanError("the issue body is too long")
     raw: dict[str, Any] = {}
@@ -186,7 +194,7 @@ def parse_issue_form(body: str) -> dict[str, Any]:
         value = "\n".join(lines).strip()
         if value and value != _NO_RESPONSE:
             parts = [v.strip() for v in value.splitlines() if v.strip()]
-            raw[key] = parts if key == "by" else value
+            raw[key] = parts if key in lists else value
         lines.clear()
 
     for line in body.replace("\r\n", "\n").split("\n"):
@@ -194,7 +202,7 @@ def parse_issue_form(body: str) -> dict[str, Any]:
             break
         if line.startswith("### "):
             flush()
-            k = FORM_FIELDS.get(line[4:].strip())
+            k = fields.get(line[4:].strip())
             if k is None:
                 raise ImportPlanError("the issue body has a heading the form doesn't")
             if k in raw or k == key:
