@@ -225,23 +225,109 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(slicing.render("Up", UP, [c]), "")
 
 
+UP2 = """\
+namespace Baz
+
+private theorem aux (n : Nat) : n + 0 = n := Nat.add_zero n
+
+def f (n : Nat) : Nat := n + 0
+
+theorem f_eq (n : Nat) : f n = n := aux n
+
+attribute [simp] f_eq
+
+theorem g (n : Nat) : f (f n) = n := by
+  simp
+
+end Baz
+"""
+
+AUX = "_private.Up2.0.Baz.aux"
+
+
+def nodes2() -> dict[str, Node]:
+    return {
+        AUX: Node(AUX, "Up2", (), (3, 3)),
+        "Baz.f": Node("Baz.f", "Up2", (), (5, 5)),
+        "Baz.f_eq": Node("Baz.f_eq", "Up2", ("Baz.f", AUX), (7, 7)),
+        "Baz.g": Node("Baz.g", "Up2", ("Baz.f", "Baz.f_eq"), (11, 12)),
+    }
+
+
+class AttributeAndPrivateTests(unittest.TestCase):
+    def test_unmangle(self) -> None:
+        self.assertEqual(slicing.unmangle(AUX), "Baz.aux")
+        self.assertEqual(slicing.unmangle("_private.A.B.0.x"), "x")
+        self.assertEqual(slicing.unmangle("Baz.f"), "Baz.f")
+
+    def test_a_global_attribute_goes_with_what_it_tags(self) -> None:
+        p = slicing.plan(nodes2(), {"Up2": UP2}, ["Up2"], ["Baz.g", "Baz.f_eq"])
+        self.assertEqual(p.order, ("Baz.f_eq", "Baz.g"))
+        self.assertEqual(cmds(p.slices["Baz.f_eq"]), [3, 5, 7, 9])
+        self.assertEqual(cmds(p.slices["Baz.g"]), [11])
+
+    def test_an_attribute_nobody_needs_is_dropped(self) -> None:
+        ns = nodes2()
+        ns["Baz.g"] = Node("Baz.g", "Up2", (), (11, 12))
+        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.g"])
+        self.assertEqual(cmds(p.slices["Baz.g"]), [11])
+
+    def test_private_names_used_across_attempts_are_publicized(self) -> None:
+        ns = nodes2()
+        ns["Baz.g"] = Node("Baz.g", "Up2", ("Baz.f", AUX), (11, 12))
+        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.f_eq", "Baz.g"])
+        self.assertEqual(p.publicize, (AUX,))
+        p2 = slicing.plan(nodes2(), {"Up2": UP2}, ["Up2"], ["Baz.f_eq", "Baz.g"])
+        self.assertEqual(p2.publicize, ())
+
+    def test_a_publicized_name_clashing_with_a_public_one_is_an_error(self) -> None:
+        ns = nodes2()
+        ns["Baz.g"] = Node("Baz.g", "Up2", ("Baz.f", AUX), (11, 12))
+        ns["Baz.aux"] = Node("Baz.aux", "Up2", (), (5, 5))
+        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.f_eq", "Baz.g"])
+        self.assertTrue(any("Baz.aux" in e for e in p.errors), p.errors)
+
+    def test_render_drops_private_only_where_asked(self) -> None:
+        index = slicing.commands("Up2", UP2)
+        aux = [c for c in index if c.first == 3]
+        self.assertIn("\ntheorem aux", slicing.render("Up2", UP2, aux, publicize=aux))
+        self.assertIn("private theorem aux", slicing.render("Up2", UP2, aux))
+        attrs = "@[simp] protected private def x := 1\n"
+        (c,) = slicing.commands("M", attrs)
+        self.assertEqual(
+            slicing.render("M", attrs, [c], [c]), "@[simp] protected def x := 1\n"
+        )
+
+
 @unittest.skipUnless(shutil.which("lean"), "needs lean on PATH (core only)")
 class LeanRenderTests(unittest.TestCase):
     def test_every_slice_compiles_against_its_imports(self) -> None:
         p = slicing.plan(nodes(), {"Up": UP}, ["Up"], ["Foo.target", "Foo.twice_eq"])
+        self._compile(p, nodes(), "Up", UP)
+
+    def test_global_attributes_and_publicized_privates_compile(self) -> None:
+        ns = nodes2()
+        ns["Baz.g"] = Node("Baz.g", "Up2", ("Baz.f", "Baz.f_eq", AUX), (11, 12))
+        p = slicing.plan(ns, {"Up2": UP2}, ["Up2"], ["Baz.g", "Baz.f_eq"])
+        self.assertEqual(p.publicize, (AUX,))
+        self.assertEqual(cmds(p.slices["Baz.f_eq"]), [3, 5, 7, 9])
+        self._compile(p, ns, "Up2", UP2)
+
+    def _compile(self, p: slicing.Plan, ns: dict[str, Node], module: str, text: str) -> None:
+        public = slicing.commands_for(ns, {module: text}, p.publicize)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             for i, s in enumerate(p.order):
                 sl = p.slices[s]
                 head = "".join(f"import S{p.order.index(x)}\n" for x in sl.imports)
-                body = slicing.render("Up", UP, sl.commands)
+                body = slicing.render(module, text, sl.commands, public)
                 (root / f"S{i}.lean").write_text(head + "\n" + body, encoding="utf-8")
                 run = subprocess.run(
                     ["lean", "-o", f"S{i}.olean", f"S{i}.lean"],
                     cwd=root, capture_output=True, text=True, check=False,
                     env={"LEAN_PATH": str(root) + ":" + _libdir(), "PATH": _path()},
                 )  # fmt: skip
-                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertEqual(run.returncode, 0, body + run.stdout + run.stderr)
 
 
 def _libdir() -> str:

@@ -52,6 +52,9 @@ class Plan:
     order: tuple[str, ...]  # statements, each after every statement it imports
     slices: Mapping[str, Slice]
     errors: tuple[str, ...] = field(default=())
+    # `private` declarations used from another statement's attempt: the importer drops their
+    # `private` (a private name is invisible outside its file). Mangled names, sorted.
+    publicize: tuple[str, ...] = ()
 
 
 class SliceError(ValueError):
@@ -332,9 +335,12 @@ def plan(
     for name, c in cmd_of.items():
         names_in.setdefault(c, []).append(name)
 
+    uses_names: dict[Command, set[str]] = {}
+
     def cmd_deps(c: Command) -> list[Command]:
         out: list[Command] = []
         seen: set[str] = set()
+        named: set[str] = set()
         todo = [d for n in names_in.get(c, ()) for d in nodes[n].deps]
         while todo:
             d = todo.pop()
@@ -344,8 +350,11 @@ def plan(
             dc = cmd_of.get(d)
             if dc is None:
                 todo.extend(nodes[d].deps)
-            elif dc != c and dc not in out:
-                out.append(dc)
+            elif dc != c:
+                named.add(d)
+                if dc not in out:
+                    out.append(dc)
+        uses_names[c] = named
         return out
 
     deps_of: dict[Command, list[Command]] = {}
@@ -382,14 +391,72 @@ def plan(
     for s in order:
         for c in reached[s][0]:
             owner.setdefault(c, s)
+    extra: dict[str, set[str]] = {s: set() for s in order}
+    attached: dict[str, list[Command]] = {s: [] for s in order}
+    for m, text in sources.items():
+        for c in commands(m, text):
+            if c.kind != "attribute":
+                continue
+            targets = _attribute_targets(nodes, cmd_of, text, c)
+            owners = [owner[cmd_of[t]] for t in targets if cmd_of[t] in owner]
+            if not owners:
+                continue  # nobody needs what it tags
+            last = max(owners, key=order.index)
+            attached[last].append(c)
+            owner[c] = last
+            extra[last] |= set(owners) - {last}
+    publicize: set[str] = set()
+    for c, used in uses_names.items():
+        if c not in owner:
+            continue
+        for n in used:
+            if n.startswith("_private.") and owner.get(cmd_of[n]) not in (None, owner[c]):
+                publicize.add(_home(nodes, n) or n)
+    for n in sorted(publicize):
+        plain = unmangle(n)
+        if plain in nodes:
+            errors.append(
+                f"{plain}: a private declaration used from another attempt has the "
+                "name of a public one; rename one"
+            )
     slices: dict[str, Slice] = {}
     for s in order:
-        mine = [c for c in reached[s][0] if owner[c] == s]
-        others = {owner[c] for c in reached[s][0] if owner[c] != s} | set(reached[s][1])
+        mine = [c for c in reached[s][0] if owner[c] == s] + attached[s]
+        others = {owner[c] for c in reached[s][0] if owner[c] != s} | set(reached[s][1]) | extra[s]
         mine.sort(key=lambda c: (rank.get(c.module, len(rank)), c.first))
         imports = tuple(x for x in order if x in others)
         slices[s] = Slice(s, tuple(mine), imports)
-    return Plan(tuple(order), slices, tuple(errors))
+    return Plan(tuple(order), slices, tuple(errors), tuple(sorted(publicize)))
+
+
+def unmangle(name: str) -> str:
+    """`_private.Mod.Path.0.Foo.bar` → `Foo.bar` (the name the declaration was written with)."""
+    if not name.startswith("_private."):
+        return name
+    parts = name.split(".")
+    for k in range(1, len(parts)):
+        if parts[k].isdigit():
+            return ".".join(parts[k + 1 :])
+    return name
+
+
+_ATTR_TARGETS_RE = re.compile(r"\]\s*(.*)", re.S)
+
+
+def _attribute_targets(
+    nodes: Mapping[str, Node], cmd_of: Mapping[str, Command], text: str, c: Command
+) -> tuple[str, ...]:
+    """The upstream names a global `attribute [..] a b` command tags: each identifier after the
+    `]`, matched exactly or as the last components of a known name."""
+    body = "\n".join(mask(text).split("\n")[c.first - 1 : c.last])
+    m = _ATTR_TARGETS_RE.search(body)
+    if m is None:
+        return ()
+    out: list[str] = []
+    for ident in m.group(1).split():
+        hits = [n for n in cmd_of if n == ident or n.endswith("." + ident)]
+        out += [h for h in hits if nodes[h].range is not None]
+    return tuple(dict.fromkeys(out))
 
 
 def _topo(items: Sequence[str], uses: Mapping[str, Sequence[str]]) -> list[str]:
@@ -430,11 +497,29 @@ def _closer(f: _Frame) -> str:
     return f"end {f.header.name}" if f.header.name else "end"
 
 
-def render(module: str, text: str, selected: Iterable[Command]) -> str:
+_PRIVATE_MOD_RE = re.compile(
+    r"^((?:\s*@\[[^\]]*\])*\s*(?:protected\s+|noncomputable\s+)*)private\s+"
+)
+
+
+def _unprivate(lines: list[str]) -> list[str]:
+    out = list(lines)
+    for i, ln in enumerate(out):
+        m = _PRIVATE_MOD_RE.match(ln)
+        if m:
+            out[i] = m.group(1) + ln[m.end() :]
+            return out
+    return out
+
+
+def render(
+    module: str, text: str, selected: Iterable[Command], publicize: Iterable[Command] = ()
+) -> str:
     """The selected commands of `module`, in file order, each inside the namespaces and
-    sections it was written in, with the `open`, `variable`, `universe`, `include`, `omit`,
+    sections it was written in (commands in `publicize` lose their `private`), with the `open`, `variable`, `universe`, `include`, `omit`,
     `set_option`, `export` and local `attribute` commands in force at that point replayed."""
     want = {(c.first, c.last) for c in selected if c.module == module}
+    public = {(c.first, c.last) for c in publicize if c.module == module}
     lines = text.split("\n")
     stack: list[_Frame] = [_Frame(None, [])]
     emitted: list[tuple[_Frame, int]] = []  # frames opened in the output, scope lines written
@@ -470,7 +555,8 @@ def render(module: str, text: str, selected: Iterable[Command]) -> str:
             emitted.append((f, len(f.scopes)))
         if out and out[-1] != "":
             out.append("")
-        out += _lines(lines, c)
+        body = _lines(lines, c)
+        out += _unprivate(body) if (c.first, c.last) in public else body
         out.append("")
     for f, _ in reversed(emitted):
         if f.header is not None:
