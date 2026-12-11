@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["4bdfec6dd2d0a33fd1cb","proved","∀ {k S A : Type} [inst : Field k] [inst_1 : CommRing S] [inst_2 : CommRing A] [IsDomain A] [Nontrivial S] [inst_5 : Algebra k S] [inst_6 : Algebra k A] (f : S …",1,1,[4,5,3,7],["8eb02dabd40b8a604a39"],0,0,"a09e7b4efe"]]}

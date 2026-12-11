@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["0a69c47c7c9fb821c642","proved","∀ {B F : Type} [inst : CommRing B] [inst_1 : Field F] (q : B →+* F) (s : F →+* B), (∀ (a : F), q (s a : B) = a) → ∀ (u : B), Eq (α := Ideal B) (RingHom.ker q) …",1,1,[4,5,3,7],["2ea7c9a3dfd2182154b5"],2,0,"7c6fb7df42"]]}

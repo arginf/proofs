@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["246a058c923475fd2fd3","proved","∀ {V : Type} [inst : CommRing V] [inst_1 : IsDomain V] [inst_2 : IsDiscreteValuationRing V] {α : Type} (s : Finset α) (f : α → V), (IsDiscreteValuationRing.add…",1,1,[0,4,5],["311cd5f70b71efb355d1"],0,0,"961c5e355e"]]}

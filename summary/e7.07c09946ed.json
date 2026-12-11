@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["e7eb292eb80600ef98d1","proved","∀ {K : Type} [inst : Field K] {H : ℕ} (m : Fin H → ℕ), Module.finrank K ((h : Fin H) → Fin (↑h + (1 : ℕ)) → Fin (m h) → K) = ∑ h : Fin H, (↑h + (1 : ℕ)) * m h",1,1,[],["7695511b18c09aca2089"],0,0,"6817e2a222"]]}

@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["389275341a55379f7158","proved","∀ {k ι : Type} [inst : Field k], Function.Injective (β := ι → PowerSeries k) fun (v : ι → PowerSeries k) => HSMul.hSMul (α := PowerSeries k) PowerSeries.X v",1,1,[4,0,3],["574a441fa4933c80e0d8"],0,0,"8b98c2dabc"]]}

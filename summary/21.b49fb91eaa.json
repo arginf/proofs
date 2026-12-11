@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["21a44404a63f6f8b006e","proved","∀ (k : Type) [inst : Field k] (r : ℕ), Algebra.trdeg k (FractionRing (MvPolynomial (Fin (3 : ℕ) × Fin r × Fin r) k)) = ↑((3 : ℕ) * r * r)",1,1,[4,5,0],[],1,0,"d4713b4e8e"]]}

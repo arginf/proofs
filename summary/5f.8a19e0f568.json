@@ -1,1 +1,0 @@
-{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["5f8982df0a724ddd50fe","proved","∀ {R M ι : Type} [inst : CommRing R] [inst_1 : IsDomain R] [inst_2 : IsPrincipalIdealRing R] [inst_3 : AddCommGroup M] [inst_4 : Module R M] [inst_5 : Fintype …",1,1,[4,5,0],["7054f18351ec05bf636a"],0,0,"4742280eba"]]}
