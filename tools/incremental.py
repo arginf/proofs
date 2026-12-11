@@ -61,6 +61,7 @@ CANARY_TRIGGERS = frozenset(
         "tools/lean/Fingerprint.lean",
         "tools/spine.py",
         "tools/lean/Spine.lean",
+        "tools/probe.py",
     }
 )
 CACHE_VERSION = 1
@@ -100,8 +101,8 @@ def plan(changed: Iterable[str]) -> Plan:
         elif raw in CANARY_TRIGGERS:
             full = True
             reasons.append(
-                f"{raw} changed: build the sample, run the lint canary and the fingerprint "
-                "and spine canaries"
+                f"{raw} changed: build the sample, run the lint canary and the fingerprint, "
+                "spine and probe canaries"
             )
         elif raw in LEXICAL_TRIGGERS:
             lexical = True

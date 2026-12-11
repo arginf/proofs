@@ -50,7 +50,10 @@ ALLOWED_FILES = frozenset({"Statement.lean"})
 ATTEMPT_DIR = layout.ATTEMPT_DIR
 ATTEMPT_FILES = layout.ATTEMPT_FILES
 CURATION_FILE = "curation.toml"
-CURATION_KEYS = ("featured", "examples")
+CURATION_KEYS = ("featured", "examples", "trivial_ok")
+# Hashes a maintainer accepts despite the triviality probe (tools/probe.py). They may name a
+# statement still in review, so unlike the other lists they needn't be in the tree yet.
+_CURATION_FUTURE_OK = ("trivial_ok",)
 _STATEMENT_RE = re.compile(r"(?m)^def\s+statement\s*:\s*Prop\s*:=")
 _COMMAND_RE = re.compile(
     r"(?m)^(?:end|theorem|lemma|def|abbrev|namespace|section|open|variable|instance|"
@@ -292,7 +295,8 @@ def compose_statement(root: Path, formula: str) -> str:
 
 
 def load_curation(root: Path) -> tuple[dict[str, list[str]], list[str]]:
-    """Maintainer-owned lists of hashes: which statements are featured or worked examples."""
+    """Maintainer-owned lists of hashes: which statements are featured or worked examples, and
+    which the triviality probe lets through."""
     path = root / CURATION_FILE
     empty: dict[str, list[str]] = {k: [] for k in CURATION_KEYS}
     if not path.is_file():
@@ -312,7 +316,7 @@ def load_curation(root: Path) -> tuple[dict[str, list[str]], list[str]]:
             errors.append(f"{CURATION_FILE}: {key} must be a list of statement hashes")
         else:
             missing = [v for v in value if not layout.statement_dir(root, v).is_dir()]
-            if missing:
+            if missing and key not in _CURATION_FUTURE_OK:
                 errors.append(f"{CURATION_FILE}: {key} lists unknown statements {missing}")
             out[key] = list(value)
     return out, errors
@@ -965,7 +969,19 @@ def _presubmit_duplicates(root: Path, h: str, fast: bool) -> list[str]:
         print(f"note: {note}", file=sys.stderr)
     # Atomic or composed, on the elaborated term (tools/spine.py), as pr.yml runs it.
     lean_path = root / ".lake" / "fast" if fast else None
-    return errors + spine.check(root, [h], spine.lean_classifier(root, lean_path=lean_path))
+    errors += spine.check(root, [h], spine.lean_classifier(root, lean_path=lean_path))
+    # Not proved by one cheap tactic (tools/probe.py), as pr.yml runs it for contributor PRs.
+    try:
+        from tools import probe
+    except ImportError:  # pragma: no cover
+        import probe  # type: ignore[no-redef, import-not-found]
+    mathlib = not fast and probe.uses_mathlib(root, [h])
+    found, notes = probe.check(
+        root, [h], mathlib, lean_path, probe.lean_runner(root), probe.allowed(root, None)
+    )
+    for n in notes:
+        print(f"note: {n}", file=sys.stderr)
+    return errors + found
 
 
 def default_base(remotes: list[str]) -> str:

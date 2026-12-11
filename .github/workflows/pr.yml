@@ -150,6 +150,8 @@ jobs:
             if [ $code -ne 0 ]; then exit $code; fi
             # Every statement is atomic or composed, judged on the elaborated term (tools/spine.py).
             python3 -m tools.spine check --fast $NEW
+            # Not provable by one cheap tactic (tools/probe.py; curation.toml trivial_ok excepted).
+            python3 -m tools.probe check --fast $NEW
           fi
           # The PR's own file compiles with no warnings but sorry (tools/proof_lint.py).
           python3 tools/arginf.py lint "$HASH" ${ATTEMPT:+--attempt "$ATTEMPT"}
@@ -221,6 +223,16 @@ jobs:
         run: |
           if [ -n "$NEW" ]; then python3 -m tools.spine check $NEW
           elif [ "$FULL" == "true" ]; then python3 -m tools.spine canary $S
+          else echo "no new statements"; fi
+      # New statements aren't proved by one cheap tactic (tools/probe.py). Contributor PRs fail;
+      # groups and maintainer changes only report. curation.toml comes from main here: guard
+      # keeps PRs out of it. Full builds with nothing new run the canary (trivial vs. false).
+      - name: Not trivial
+        if: steps.what.outputs.any == 'true'
+        run: |
+          if [ -n "$NEW" ] && [ -n "$HASH" ]; then python3 -m tools.probe check $NEW
+          elif [ -n "$NEW" ]; then python3 -m tools.probe check --report-only $NEW
+          elif [ "$FULL" == "true" ]; then python3 -m tools.probe canary
           else echo "no new statements"; fi
       # Contributor PRs: the one file the PR adds compiles with no warnings but sorry. Merged
       # files it imports are never linted. Builds with no new file (toolchain, Mathlib or linter
