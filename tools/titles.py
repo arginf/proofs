@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Short titles of seeded and imported statements (Python 3.11+, standard library only).
+"""Short titles of statements (Python 3.11+, standard library only).
 
 A short title is either cited or generated, and the published record says which:
 
@@ -8,7 +8,8 @@ A short title is either cited or generated, and the published record says which:
   from a stylized docstring upstream gives the declaration (`/-- **Name**: ... -/`, Mathlib's
   convention for named theorems), see `stylized_title`.
 - generated: written by the pinned reading model (models.toml) with the same deterministic
-  decoding as readings, for statements whose sources.toml title is only a declaration name.
+  decoding as readings, for every other atomic statement (a sources.toml title that is only a
+  declaration name, or no entry at all). Composed statements are titled from their parts.
   Replies are checked by `valid_title`, so only a short plain title can reach the site, and it
   is shown as unverified.
 
@@ -141,17 +142,22 @@ def cited_from_sources(root: Path) -> dict[str, tuple[str, str | None]]:
 
 
 def targets(root: Path, cited: Cited) -> dict[str, str | None]:
-    """Seeded or imported statements that need a generated title: their sources.toml title is
-    a declaration name, their folder exists and they are atomic (composed ones are written in
-    words from their parts)."""
+    """Statements that need a generated title, with their upstream name as a hint (or None):
+    every atomic statement in the tree whose sources.toml entry has no real title, or that has
+    no entry at all (contributor statements; Adam, 2026-12-11). Composed statements are titled
+    from their parts' titles on the site. Each main run backfills whatever is missing."""
     out: dict[str, str | None] = {}
-    for h, (title, decl) in sorted(cited.items()):
-        if not arginf.HASH_RE.match(h) or not is_name_title(title, decl):
+    for d in layout.statement_dirs(root):
+        h = d.name
+        if not arginf.HASH_RE.match(h):
             continue
-        path = layout.statement_dir(root, h) / "Statement.lean"
+        title, decl = cited.get(h, (None, None))
+        if title is not None and not is_name_title(title, decl):
+            continue
+        path = d / "Statement.lean"
         if path.is_file() and arginf.composed_formula(path.read_text(encoding="utf-8")) is None:
             out[h] = decl
-    return out
+    return dict(sorted(out.items()))
 
 
 def missing(
