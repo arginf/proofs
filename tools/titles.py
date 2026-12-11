@@ -58,6 +58,24 @@ _BOLD_RE = re.compile(r"\s*\*\*(.+?)\*\*", re.S)
 _BETWEEN_RE = re.compile(r"\s*(?:@\[.*\]|(?:omit|include|set_option)\b.*\bin)\s*")
 _MAX_DOC_LINES = 60
 
+# Names that keep their capital in sentence case. A word is lowercased only when it is a
+# capital followed by lowercase letters, so acronyms (SAT), symbols (P, X^N), Lean-style words
+# (encCNF) and digits (3x3) are kept without a list.
+PROPER_NAMES = frozenset(
+    """Abel Artin Artinian Banach Bertrand Bezout Bézout Boolean Borel Brauer Cartan Cauchy
+    Cayley Chebyshev Chinese Cohen Collatz Dedekind Dirichlet Eisenstein Erdős Euclid
+    Euclidean Euler Fermat Fibonacci Fourier Frobenius Galois Gauss Gaussian Gelfand
+    Gerstenhaber Goldbach Gorenstein Gröbner Haar Hadamard Hamilton Hasse Hausdorff Hensel
+    Hermite Hermitian Hilbert Hölder Hopf Jacobi Jacobian Jordan Kähler Krull Kronecker Kummer
+    Lagrange Landau Laurent Lebesgue Lefschetz Legendre Leffler Lie Lin Macaulay Markov
+    Minkowski Mittag Morita Nakayama Noether Noetherian Pascal Peano Puiseux Pythagoras
+    Ramanujan Riemann Schur Smith Stirling Sturm Sylow Taussky Taylor Turing Vandermonde
+    Wedderburn Weierstrass Wilson Witt Zariski Zorn""".split()
+)
+_WORD_SPLIT_RE = re.compile(r"([-–/])")
+_CORE_RE = re.compile(r"^(\W*)(.*?)(\W*)$", re.S)
+_POSSESSIVE_RE = re.compile(r"['’]s$")
+
 Cited: TypeAlias = Mapping[str, tuple[str, str | None]]  # hash -> (sources title, decl)
 
 
@@ -71,6 +89,33 @@ def valid_title(text: str) -> str | None:
     return text[:1].upper() + text[1:]
 
 
+def _lower_part(part: str) -> str:
+    """`part` in lowercase when it is only a capitalized common word ("Equals"), else as is."""
+    m = _CORE_RE.match(part)
+    assert m is not None
+    lead, core, trail = m.groups()
+    base = _POSSESSIVE_RE.sub("", core)
+    if len(base) < 2 or base in PROPER_NAMES:
+        return part
+    if base[0].isupper() and base[1:].isalpha() and base[1:].islower():
+        return lead + core[:1].lower() + core[1:] + trail
+    return part
+
+
+def sentence_case(text: str) -> str:
+    """`text` in sentence case: the first word capitalized, every other capitalized common
+    word lowercased, and acronyms, symbols and PROPER_NAMES kept."""
+    out: list[str] = []
+    for i, word in enumerate(text.split(" ")):
+        parts = _WORD_SPLIT_RE.split(word)
+        start = 0
+        if i == 0:
+            parts[0] = parts[0][:1].upper() + parts[0][1:]
+            start = 1
+        out.append("".join(p if j < start else _lower_part(p) for j, p in enumerate(parts)))
+    return " ".join(out)
+
+
 def parse_title(reply: str) -> str | None:
     """The title in a model reply: its first line without markdown, quotes or a label."""
     # The second run (with /no_think) opened 20 of 50 replies with a bare <think>: llama.cpp
@@ -81,7 +126,8 @@ def parse_title(reply: str) -> str | None:
     while prev != line:
         prev = line
         line = _LABEL_RE.sub("", line.strip(' \t*#"“”')).rstrip(".")
-    return valid_title(line)
+    title = valid_title(line)
+    return None if title is None else sentence_case(title)
 
 
 def is_name_title(title: str, decl: str | None) -> bool:

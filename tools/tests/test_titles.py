@@ -184,6 +184,66 @@ class ParseTests(unittest.TestCase):
         self.assertIsNotNone(titles.parse_title(" ".join(["word"] * titles.MAX_WORDS)))
 
 
+class SentenceCaseTests(unittest.TestCase):
+    """Adam (2026-12-11): the model mixes Title Case and sentence case, so Python normalizes
+    generated titles to sentence case, keeping acronyms, symbols and proper names."""
+
+    def test_title_case_words_after_the_first_are_lowercased(self) -> None:
+        self.assertEqual(
+            titles.sentence_case("Power Series Module Length Equals Finite Rank"),
+            "Power series module length equals finite rank",
+        )
+        self.assertEqual(
+            titles.sentence_case("Finite Dimensional Kernel Rank Equality"),
+            "Finite dimensional kernel rank equality",
+        )
+
+    def test_acronyms_symbols_and_mixed_case_words_are_kept(self) -> None:
+        self.assertEqual(
+            titles.sentence_case("One Way Functions Imply SAT Is Not In P"),
+            "One way functions imply SAT is not in P",
+        )
+        self.assertEqual(
+            titles.sentence_case("Kernel of Eval Equals Span of X^N"),
+            "Kernel of eval equals span of X^N",
+        )
+        self.assertEqual(
+            titles.sentence_case("SAT in P for encCNF encoding"), "SAT in P for encCNF encoding"
+        )
+        self.assertEqual(
+            titles.sentence_case("Free Evaluation Base for 3x3 Matrices"),
+            "Free evaluation base for 3x3 matrices",
+        )
+
+    def test_proper_names_keep_their_capital_inside_hyphens_and_possessives(self) -> None:
+        self.assertEqual(
+            titles.sentence_case("Smith Normal Form Span Equality"),
+            "Smith normal form span equality",
+        )
+        self.assertEqual(
+            titles.sentence_case("Frobenius Iteration Finiteness"), "Frobenius iteration finiteness"
+        )
+        self.assertEqual(titles.sentence_case("Simple Lie Algebras"), "Simple Lie algebras")
+        self.assertEqual(
+            titles.sentence_case("The Cayley–Hamilton Theorem"), "The Cayley–Hamilton theorem"
+        )
+        self.assertEqual(titles.sentence_case("Fermat's Little Theorem"), "Fermat's little theorem")
+        self.assertEqual(titles.sentence_case("Non-Zero Power Series"), "Non-zero power series")
+
+    def test_the_first_word_is_capitalized_and_otherwise_kept(self) -> None:
+        self.assertEqual(titles.sentence_case("trdeg of Adjoint Field"), "Trdeg of adjoint field")
+        self.assertEqual(titles.sentence_case("SAT not in P"), "SAT not in P")
+
+    def test_generated_titles_are_sentence_cased_but_cited_ones_are_not(self) -> None:
+        self.assertEqual(
+            titles.parse_title("Uniformizer Jet Isomorphism"), "Uniformizer jet isomorphism"
+        )
+        src = "/-- **The Binomial Theorem**: more. -/\ntheorem t : True := trivial\n"
+        self.assertEqual(titles.stylized_title(src, 2), "The Binomial Theorem")
+        cited: dict[str, object] = {"title": "Erdős Problem 203", "references": [], "origin": None}
+        self.assertEqual(titles.cited_title(cited), "Erdős Problem 203")
+
+
 class PromptTests(unittest.TestCase):
     def _root(self) -> tuple[Path, str]:
         root = Path(tempfile.mkdtemp())
