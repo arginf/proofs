@@ -68,3 +68,5 @@ Big and novel proofs are welcome. Each declaration gets up to 4,000,000 heartbea
 ## When CI fails
 
 The error names the file, line, column and linter. Fix that line, `seal`, and push again to the same branch. If the error says `lint canary`, a Lean or Mathlib bump renamed a linter: that's for a maintainer, so say so on the PR.
+
+An imported (external) proof that fails on our Lean or Mathlib is repaired in `repairs.toml`, not by editing its attempt: see CONTRIBUTING, "Repairing an imported proof".

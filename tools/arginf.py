@@ -31,12 +31,13 @@ from pathlib import Path
 from typing import Any
 
 try:  # `python3 tools/arginf.py` puts tools/ on the path; `python3 -m tools.x` the repo root.
-    from tools import compose, layout, limits, proof_lint, safety, sources
+    from tools import compose, layout, limits, proof_lint, repairs, safety, sources
 except ImportError:  # pragma: no cover
     import compose  # type: ignore[no-redef, import-not-found]
     import layout  # type: ignore[no-redef, import-not-found]
     import limits  # type: ignore[no-redef, import-not-found]
     import proof_lint  # type: ignore[no-redef, import-not-found]
+    import repairs  # type: ignore[no-redef, import-not-found]
     import safety  # type: ignore[no-redef, import-not-found]
     import sources  # type: ignore[no-redef, import-not-found]
 
@@ -780,7 +781,7 @@ def external_errors(root: Path, srcs: sources.Sources) -> list[str]:
 
 def _sources_errors(root: Path) -> list[str]:
     srcs, errors = sources.load(root)
-    return errors + external_errors(root, srcs)
+    return errors + external_errors(root, srcs) + repairs.load(root)[1]
 
 
 def check_all(root: Path) -> list[str]:

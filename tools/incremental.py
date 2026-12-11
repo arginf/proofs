@@ -40,7 +40,15 @@ FULL_TRIGGERS = frozenset({"lean-toolchain", "lake-manifest.json", "lakefile.tom
 # A change to the lexical rules re-runs the (cheap, Python-only) checks over every folder.
 # sources.toml: its `externals` must name complete attempts (arginf.check_all).
 LEXICAL_TRIGGERS = frozenset(
-    {"tools/safety.py", "tools/arginf.py", "tools/layout.py", "tools/compose.py", "sources.toml"}
+    {
+        "tools/safety.py",
+        "tools/arginf.py",
+        "tools/layout.py",
+        "tools/compose.py",
+        "sources.toml",
+        "repairs.toml",
+        "tools/repairs.py",
+    }
 )
 # The proof linter's names must match the pinned Lean and Mathlib, and the term fingerprint must
 # work on real Mathlib terms, and so must the atomic-or-composed classifier: build the sample so
