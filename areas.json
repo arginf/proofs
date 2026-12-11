@@ -1,0 +1,1264 @@
+[
+ {
+  "hash": "041077836019eba4d229",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "1954c2f60ff28ba380d77b614610f9f31d5b6ce93317391364b55db109836793",
+  "seconds": 18.2
+ },
+ {
+  "hash": "06a371d720a3c2341acf",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "7cc5bc73ed8966acacc405025d35e3b63bdd317171f73949c58e5babfdfeebe8",
+  "seconds": 15.9
+ },
+ {
+  "hash": "0a69c47c7c9fb821c642",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.GR",
+   "math.CT"
+  ],
+  "raw": "math.RA,math.AC,math.GR,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "2bde08f8233cb6cc89184c401a454ccaf1e77bf14734bfb49672532cbcb1c0c2",
+  "seconds": 22.4
+ },
+ {
+  "hash": "13e0458e0e6e321565c9",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "6bbfd210b4512d44fdab45737f38313ae60e9241c025629de3999ac1a6e99911",
+  "seconds": 29.7
+ },
+ {
+  "hash": "15af0fa359915e5791d0",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "4038d87ef66268be408719477dc1cc2d0da324207fcd549086db013ed8aea2a2",
+  "seconds": 23.5
+ },
+ {
+  "hash": "16953cdc654c9050078e",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. First, I need to understand what the statement is about. The code seems to be a complex theorem involving modules, linear algebra, and some structures",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "091b7ce8db93b999f9031abe4c03dc111dd562db2e452919b274ba025fe936e9",
+  "seconds": 45.3
+ },
+ {
+  "hash": "174b48ee97104f245db5",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "94618ab489c6f6516ba5e40059522de0a67cbb5bff4d91d948f1d7a0d5418231",
+  "seconds": 17.6
+ },
+ {
+  "hash": "18f970d48fb41aec0c28",
+  "areas": [
+   "math.RA",
+   "math.AG",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AG,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "3020883b0b0956f1ac004b59de54c9c5db83499f951e1f35a2fbbe74850188a2",
+  "seconds": 15.7
+ },
+ {
+  "hash": "1b56a3de073aee86afee",
+  "areas": [
+   "math.RA",
+   "math.AG",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AG,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "79911ae84b13d38ba23a38c5ed30d2fe41ef29e911c4e465fd24d7b6efe68f1b",
+  "seconds": 19.0
+ },
+ {
+  "hash": "1efca0a0fc8b1853ff44",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about modules and linear maps, specifically dealing with finite-dimensional modules over a field. The key part of the statement is that the finite",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "ecc51882fc1b2f38845c722ee89773c6e1aa2bfb8d1b846911027b5b72e906f0",
+  "seconds": 34.0
+ },
+ {
+  "hash": "20749dd8edd46aacd3af",
+  "areas": [
+   "math.LO",
+   "math.NT"
+  ],
+  "raw": "math.LO,math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "e624548c0e8c05740166df4b13546fd44867cc24eb3beadc93d8b7b7aeda97ba",
+  "seconds": 26.2
+ },
+ {
+  "hash": "21a44404a63f6f8b006e",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "11c5dbe8a0d5a25fcda42472ac31ef25356aa311f4ea7a85cac475d5ff0d04d7",
+  "seconds": 16.5
+ },
+ {
+  "hash": "228a2248815624990c98",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR",
+   "math.CA"
+  ],
+  "raw": "math.RA,math.LO,math.GR,math.CA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "1d631bdcc54a6f2affddf0b48348f68d7bd5484ce22ecbdb432a51afd89193ee",
+  "seconds": 22.4
+ },
+ {
+  "hash": "23a9ca539bfc",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "cbf85b62c6d3b3cf85619268717c2055e46df331754da0bcc195aab57b2f8e07",
+  "seconds": 13.5
+ },
+ {
+  "hash": "23a9ca539bfc53b51900",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "cbf85b62c6d3b3cf85619268717c2055e46df331754da0bcc195aab57b2f8e07",
+  "seconds": 35.0
+ },
+ {
+  "hash": "246a058c923475fd2fd3",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "fefa4c4f91778b6fdafb452dbc5ac2281acb2abeccfd253a219e142b4ef0794d",
+  "seconds": 16.7
+ },
+ {
+  "hash": "25b76b37b428c82b0243",
+  "areas": [
+   "math.LO",
+   "math.NT",
+   "math.CO"
+  ],
+  "raw": "math.LO, math.NT, math.CO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "295409eba59a858b8ee13f2bd24d6a38c6eeebc33bfe9f210e1ed662cd2e0e46",
+  "seconds": 28.7
+ },
+ {
+  "hash": "27daeeafad1578298d33",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "promptSha256": "563254e777fe2406cbd102b1413bafd2494c2cdc4c5baa8de9bece642c8e6873",
+  "seconds": 21.8
+ },
+ {
+  "hash": "2910266cd3128a5ff8c7",
+  "areas": [
+   "math.LO",
+   "math.CO",
+   "math.NA"
+  ],
+  "raw": "math.LO,math.CO,math.NA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "309a08da65cd2e15a8c6904388f3ecf07084a27ce77b6fc82dbbab1641ad6112",
+  "seconds": 26.2
+ },
+ {
+  "hash": "2a3a25513e1f57c7650d",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.AC"
+  ],
+  "raw": "math.RA,math.LO,math.AC",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "9aeab41d7842a34fa6d2d83f5a061a961c95fb3602b657785880181368e8a093",
+  "seconds": 17.4
+ },
+ {
+  "hash": "2a84b76389c524cee77a",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.CA",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.CA,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "a8610aee7b25a181b157f902478fdfe35dcb9476b454f793ae15be649bdbdc2f",
+  "seconds": 26.2
+ },
+ {
+  "hash": "2bdde41f978aaa54a385",
+  "areas": [
+   "math.LO",
+   "math.RA",
+   "math.GR",
+   "math.AC"
+  ],
+  "raw": "math.LO,math.RA,math.GR,math.AC",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "f2145cf3260f7706d336a2a86c894938667df9b2b996196fe899c202de115691",
+  "seconds": 15.7
+ },
+ {
+  "hash": "2d2facdfe36f65cd82f4",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "ad6179411d329151ad90ebad86d0b7a79028771837a8ea01ff6960156a124846",
+  "seconds": 15.3
+ },
+ {
+  "hash": "2dd256eb94b5e4d1c4be",
+  "areas": [
+   "math.LO",
+   "math.RA",
+   "math.CA"
+  ],
+  "raw": "math.LO,math.RA,math.CA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "1de91572a6d3c84df55ab953a9f0fb98310a64158988f61fd058ff99e22f387f",
+  "seconds": 26.3
+ },
+ {
+  "hash": "2e63aa114c09bcd7b395",
+  "areas": [
+   "math.NT",
+   "math.LO"
+  ],
+  "raw": "math.NT,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "31acefde924f5c19941c80931fb7826f3f0a6aa189ff10392aec68e44d9df642",
+  "seconds": 26.3
+ },
+ {
+  "hash": "2ea7c9a3dfd2182154b5",
+  "areas": [
+   "math.RA",
+   "math.GR",
+   "math.CT",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.GR,math.CT,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "8d583a7088994f8eae5cf9374062d8cd51fc2918e3eca1bdced41e3243cfe427",
+  "seconds": 18.1
+ },
+ {
+  "hash": "311cd5f70b71efb355d1",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "bdec89f9ef6ff448392bcfc125d8659c4bd39e3df7189af3c80a758d31702f41",
+  "seconds": 16.1
+ },
+ {
+  "hash": "331f46568475be27ee7e",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about modules over a field, commuting endomorphisms, and implications involving nilpotency. \n\nFirst, the statement involves modules",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "fc1720e0187a6dcd59e3be96f1ed2de5dad18ac3fc1e2abc0ddefeea70f01302",
+  "seconds": 23.2
+ },
+ {
+  "hash": "34551793ab5302951a51",
+  "areas": [
+   "math.LO",
+   "math.CO",
+   "math.NT"
+  ],
+  "raw": "math.LO,math.CO,math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "51cdd9711d34d2c4d56fffe1b3c061da4aab801ce8bef6493f76098cb3d4efca",
+  "seconds": 25.9
+ },
+ {
+  "hash": "36911d2830d7db7a7495",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR",
+   "math.CA"
+  ],
+  "raw": "math.RA,math.LO,math.GR,math.CA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "eb31c14441e8382a9bdc2c3c7cce10145cf26da60e9c2bba0fc8b2b1609b8310",
+  "seconds": 16.6
+ },
+ {
+  "hash": "389275341a55379f7158",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "dba9f9de0f4dd2b945d77e3d2eb6779410938013690d8b4b1fae8e96d942112c",
+  "seconds": 17.0
+ },
+ {
+  "hash": "3e5a1096eb9e0a8ac02b",
+  "areas": [
+   "math.RA",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "b8fafd5d19ae80cec9ae082c635a2ae7deb8c17d57f7ba8e1e604c9a2849c56b",
+  "seconds": 16.2
+ },
+ {
+  "hash": "424bf75f43d746f2ddfb",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is pretty complex, so I need to break it down.\n\nFirst, looking at the imports: there's a lot of linear algebra stuff",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "58bfb48479a28c5de48b1c1114c509471bfd6c2cf83871ffed45d63d9fd38389",
+  "seconds": 60.0
+ },
+ {
+  "hash": "4581b66ec4b99cabfbda",
+  "areas": [
+   "math.LO",
+   "math.NT"
+  ],
+  "raw": "math.LO,math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "bd53f11f4d5a421934e504cdbc48e59af7cfcb258be970f3ff9e08d070555de3",
+  "seconds": 25.1
+ },
+ {
+  "hash": "47314a4f507afae4142a",
+  "areas": [
+   "math.LO",
+   "math.CT"
+  ],
+  "raw": "math.LO,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "promptSha256": "039f429d2c55c6eddc548ce481efeac41309d8e9d0cd15e285d0d7bad414be7f",
+  "seconds": 24.5
+ },
+ {
+  "hash": "475509322f6e1f7edfec",
+  "areas": [
+   "math.LO",
+   "math.CO"
+  ],
+  "raw": "math.LO,math.CO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "70c8e592d6d0548d8abf8f631be5e4686e717fb5abfcf45efb645a6c672c438f",
+  "seconds": 24.8
+ },
+ {
+  "hash": "476e9f9683aea5bfc15b",
+  "areas": [
+   "math.GR",
+   "math.GT",
+   "math.CT"
+  ],
+  "raw": "math.GR,math.GT,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "d3dbe6e5b8f02c91952c850904260797b6ff40479200351a1238b6dd14565de8",
+  "seconds": 27.8
+ },
+ {
+  "hash": "4839fc36034fcff5effd",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "a7d9762b7546329eba3482be76400d0a535623208d3b2b9d22ff8e53db69afa2",
+  "seconds": 19.2
+ },
+ {
+  "hash": "498ad50f39a149628a3d",
+  "areas": [
+   "cs.CR",
+   "math.LO"
+  ],
+  "raw": "cs.CR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "promptSha256": "b0bcb55ed1d2a2f9d42a8c2d1df957fc1cfc14ce6461b0105c0fd555bbc715a7",
+  "seconds": 22.0
+ },
+ {
+  "hash": "4bdfec6dd2d0a33fd1cb",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.GR",
+   "math.CT"
+  ],
+  "raw": "math.RA,math.AC,math.GR,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "201d09abe18cefedcc1cf71315fd8cd6b9b9484c947493ad739fd26ed87375db",
+  "seconds": 17.3
+ },
+ {
+  "hash": "53fc6d1a1781e111add5",
+  "areas": [
+   "math.LO",
+   "math.CT"
+  ],
+  "raw": "math.LO,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "promptSha256": "c0988a8f60afe574689462717bfa732bc125bcfe1e67a40cfee997331caafb7b",
+  "seconds": 24.7
+ },
+ {
+  "hash": "574a441fa4933c80e0d8",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about matrices and power series, so I need to look at the imports and the content.\n\nFirst, the imports include things like Linear",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "121ce2725ffabf33145ec534dd14c7fdccea097083a7200c872500b84a5df4a4",
+  "seconds": 23.6
+ },
+ {
+  "hash": "5f8982df0a724ddd50fe",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "984784814dd1e2e0e98ec9e499cbb286f9d929764e512ca23893e8ed272f9882",
+  "seconds": 16.9
+ },
+ {
+  "hash": "6b2d2af6ccb27157a657",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is pretty complex, so I need to break it down.\n\nFirst, looking at the imports: there's a lot of linear algebra stuff",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "0d35c5ffcdc84b2f10af6f018105b4294f1c2dcace41b358dcd58f027e32c06c",
+  "seconds": 68.1
+ },
+ {
+  "hash": "6c244007d1da254fed18",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.AC",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.AC,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "4e28640ec3f06572c05cd9786712283ad622020d551afc2ef89ec72a672bac6e",
+  "seconds": 17.2
+ },
+ {
+  "hash": "7054f18351ec05bf636a",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "a42ba8e0e21081dff13189e53d92f898dfa717604a2d39cebc57c126fafdf156",
+  "seconds": 16.3
+ },
+ {
+  "hash": "7695511b18c09aca2089",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.CA"
+  ],
+  "raw": "math.RA,math.LO,math.CA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "c95117c9361f72552b23c0d43f28c04a1ca1debf7725b4462414846d346ca7f7",
+  "seconds": 17.7
+ },
+ {
+  "hash": "7cf927267af4f4bbc032",
+  "areas": [
+   "math.LO",
+   "math.NT"
+  ],
+  "raw": "math.LO,math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "cad2d59022341dc75898e8e79f453d5d08326c3a349cced7df71793e65eece85",
+  "seconds": 24.9
+ },
+ {
+  "hash": "7edd87a1c66ab6a6e028",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "0d744d5c2c3e5b09731f674295bab6801ac5d59f1121eb293759da5c265394b5",
+  "seconds": 17.2
+ },
+ {
+  "hash": "7fa67d8457ab6ffea866",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO",
+   "math.CT"
+  ],
+  "raw": "math.RA,math.AC,math.LO,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "edda6c510c1185ded2c4d3f73f5a84c9e44667864ec7fe1fa5ce614115739505",
+  "seconds": 41.5
+ },
+ {
+  "hash": "849f24688da45d9eeda6",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "8cd76c2c39e7b39f82d80a88ff495c77cb5c97d36b95ff96fa258887b258672e",
+  "seconds": 16.7
+ },
+ {
+  "hash": "85d332a959d201dbb925",
+  "areas": [
+   "math.GN",
+   "math.RA",
+   "math.NT"
+  ],
+  "raw": "math.GN, math.RA, math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "24f4d0b9e296d0de9d4d517f0f552248b07cae18916c352080d77e4f7e5b3a52",
+  "seconds": 26.7
+ },
+ {
+  "hash": "8612803166ed0331eccd",
+  "areas": [],
+  "raw": "<think>\nOkay, let's see. The user provided a Lean statement and wants me to classify it by mathematical area. The options are various math categories and some computer science ones. Let me start by understanding the statement.\n\nThe statement is about",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "7a7cc27913a2771d343d02f93f94451fdad007423628d44035d031c134e12b33",
+  "seconds": 21.6
+ },
+ {
+  "hash": "8ae9f69adeb56e15ab4a",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.CA",
+   "math.GR"
+  ],
+  "raw": "math.RA, math.LO, math.CA, math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "2140d7ffb30fc56e9ae9ed9217556c748c6f2eefc1719def4bc1fd5dcab714d2",
+  "seconds": 21.0
+ },
+ {
+  "hash": "8b7b1038c2d50e2cba7b",
+  "areas": [
+   "math.LO",
+   "math.CO",
+   "math.RA"
+  ],
+  "raw": "math.LO,math.CO,math.RA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "312074eeebd3876b4f788a44e2b0fdd635f8c8fd692640933d6b6a878e674610",
+  "seconds": 30.2
+ },
+ {
+  "hash": "8d688630d329d6f57df5",
+  "areas": [
+   "math.LO",
+   "math.NT"
+  ],
+  "raw": "math.LO,math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "c3cc5ed62c03743dc516de9a0ae8fdedf870691e3ccda7022ee7939ff9dacaca",
+  "seconds": 24.7
+ },
+ {
+  "hash": "8eb02dabd40b8a604a39",
+  "areas": [
+   "math.RA",
+   "math.AC",
+   "math.GR",
+   "math.CT"
+  ],
+  "raw": "math.RA,math.AC,math.GR,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "161fc2da4d79dfdb1b5343ab82d24753aa7e0a101e076aa241f6d96dfaa49612",
+  "seconds": 18.0
+ },
+ {
+  "hash": "901d526bee8db5953525",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR",
+   "math.CA"
+  ],
+  "raw": "math.RA, math.LO, math.GR, math.CA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "3b82a5cfdd6e20d64e88e12052afeb6692f73ae54767ea0ed96f10544011d6df",
+  "seconds": 20.3
+ },
+ {
+  "hash": "924df8ad137bf765aa94",
+  "areas": [
+   "math.RA",
+   "math.CA",
+   "math.LO"
+  ],
+  "raw": "math.RA, math.CA, math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "3396304296da22d0689a128bd21778b3a164a99aaa80bbd1b60942191167bfcf",
+  "seconds": 100.1
+ },
+ {
+  "hash": "956cade2ae61a1d50bd7",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "promptSha256": "1e5115d72b39bb115caaf5f56665fd7d4b57ccb21ee5d4c01a8351fb393b4e40",
+  "seconds": 21.2
+ },
+ {
+  "hash": "96b5f1a09263e452f6cf",
+  "areas": [
+   "math.LO",
+   "math.CO",
+   "math.RA"
+  ],
+  "raw": "math.LO,math.CO,math.RA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "f084104dc2b9b082dafb13ded47c57596dd44b6c0cbb3db31eca39a5e51edf71",
+  "seconds": 27.7
+ },
+ {
+  "hash": "9a23730d233d704a178b",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.AC"
+  ],
+  "raw": "math.RA,math.LO,math.AC",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "a7abbe81a414506f9ea7714f087cf3ae41f85dd5f622dead23d0f74ddf8e2bcf",
+  "seconds": 16.5
+ },
+ {
+  "hash": "a58b98da6ac01b9db0e5",
+  "areas": [
+   "math.LO",
+   "math.NT",
+   "math.CO"
+  ],
+  "raw": "math.LO,math.NT,math.CO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "0c69d5f88dcaf7942a58cd35e3a839b16b197194d1e2507cf5e8f4b119f9380d",
+  "seconds": 26.8
+ },
+ {
+  "hash": "b02212e3e6b5d2a0a523",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.CA",
+   "math.GR"
+  ],
+  "raw": "math.RA, math.LO, math.CA, math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "e527a58e1859f101ec7c59f3427c7ca4711ee8ad715de3637ba7c3cccb107690",
+  "seconds": 20.9
+ },
+ {
+  "hash": "b932c6706b018d1afdee",
+  "areas": [
+   "math.RA",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "3cf08e7b8862f6a4bd50deffd34226324ff6ca7fad65fb8c265925085dc02dc6",
+  "seconds": 17.2
+ },
+ {
+  "hash": "ba44bb268b77e85244cf",
+  "areas": [
+   "math.LO",
+   "math.RA",
+   "math.CA"
+  ],
+  "raw": "math.LO,math.RA,math.CA",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "f758864f36d967def2fef5932ea420b0f49f2e535d6b01715525754da9f9d0a9",
+  "seconds": 26.6
+ },
+ {
+  "hash": "bdb47f9dc719",
+  "areas": [
+   "math.LO"
+  ],
+  "raw": "math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "a3329fecb3c17fe89317f7f8bb5f06623bde17319ee72d851fa28c2d0856f2ac",
+  "seconds": 11.7
+ },
+ {
+  "hash": "bdb47f9dc7199f64b3dc",
+  "areas": [
+   "math.LO"
+  ],
+  "raw": "math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "a3329fecb3c17fe89317f7f8bb5f06623bde17319ee72d851fa28c2d0856f2ac",
+  "seconds": 30.6
+ },
+ {
+  "hash": "bdd91536c1e4f2955029",
+  "areas": [
+   "math.RA",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "cb4442d21dc94878c1e5e49a341935ace807e9bb87f129e077935b24cacc1ae4",
+  "seconds": 18.2
+ },
+ {
+  "hash": "c3da60920b6bbfbac8c7",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about modules over a field, commuting endomorphisms, and some properties related to their eigenspaces. \n\nFirst, the",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "15e73f2203a6192f8c08ab008b0efb0dd4f19812079ded5bf17d11612889baff",
+  "seconds": 24.3
+ },
+ {
+  "hash": "c72a0c096b0a",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "ebd451014fc43e9eb57744b0d205998666dfe4c5e8986e47c25039fa1b614799",
+  "seconds": 13.7
+ },
+ {
+  "hash": "c72a0c096b0abaae6598",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "ebd451014fc43e9eb57744b0d205998666dfe4c5e8986e47c25039fa1b614799",
+  "seconds": 35.0
+ },
+ {
+  "hash": "c7ffd2df4b8dd2756e57",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.GR",
+   "math.AC"
+  ],
+  "raw": "math.RA,math.LO,math.GR,math.AC",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "7a4dca17e007accb6935dc0df3faa14be9919c77b09c5beaae94151347712c04",
+  "seconds": 17.0
+ },
+ {
+  "hash": "cb67a5781bda4144d478",
+  "areas": [],
+  "raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about linear maps and their kernels, specifically comparing the finite dimensions of the kernels of two linear maps under certain conditions.\n\nFirst, I",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "b01f00a10872798c9542df6813da34f75903780b4229e670c8748d6b88899579",
+  "seconds": 24.3
+ },
+ {
+  "hash": "ccea3a5ebd7d",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "promptSha256": "1d9e2dcdf90a6602cebb47f5cddf38395dd7f4f6f5928eb542ce827daf5f03eb",
+  "seconds": 13.6
+ },
+ {
+  "hash": "ccea3a5ebd7dad462c47",
+  "areas": [
+   "cs.CC",
+   "math.LO"
+  ],
+  "raw": "cs.CC,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "promptSha256": "1d9e2dcdf90a6602cebb47f5cddf38395dd7f4f6f5928eb542ce827daf5f03eb",
+  "seconds": 34.8
+ },
+ {
+  "hash": "cf26b7c29694d273d253",
+  "areas": [
+   "math.LO",
+   "math.CO"
+  ],
+  "raw": "math.LO,math.CO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "45c92a29b647e0a43be7762463396b36d74697270b6a05c7cc5665ea818a3a00",
+  "seconds": 25.5
+ },
+ {
+  "hash": "cfc49530c15f94bc8703",
+  "areas": [
+   "math.LO",
+   "math.NT"
+  ],
+  "raw": "math.LO,math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "5409b26c19aaba593648c6075e55534139f7a6ad128377e9f32b2c1a09688b17",
+  "seconds": 25.6
+ },
+ {
+  "hash": "d17ecc2123bfdc6c5bd8",
+  "areas": [
+   "math.LO",
+   "math.CO"
+  ],
+  "raw": "math.LO, math.CO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "36611e015f4786626180b3d6cd2e652c6145c15d799b4b5f0e74c10c778691f5",
+  "seconds": 26.4
+ },
+ {
+  "hash": "d6074a57f39d734fddef",
+  "areas": [
+   "math.LO",
+   "math.GR",
+   "math.GT",
+   "math.MG"
+  ],
+  "raw": "math.LO, math.GR, math.GT, math.MG",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "2f5512990cd0ac06eeb41fb86fb0e871daaad6f8a297d47bfdb472b755add8af",
+  "seconds": 28.6
+ },
+ {
+  "hash": "db26e4bfbcf89710af9d",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.CA",
+   "math.GR"
+  ],
+  "raw": "math.RA,math.LO,math.CA,math.GR",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "f8c70c2873fdb8c65d2ab70691555072c2474f240e90663e478aa5c177988d73",
+  "seconds": 25.4
+ },
+ {
+  "hash": "dbc1388b267b1e9d3bab",
+  "areas": [
+   "math.LO",
+   "math.CT"
+  ],
+  "raw": "math.LO,math.CT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "promptSha256": "aff8726a898d2ab2091bf4815e12d6777b5e40484d391154fbf536d727743664",
+  "seconds": 24.8
+ },
+ {
+  "hash": "e0a8113f40b8c866dad8",
+  "areas": [
+   "math.RA",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "2cfa602a3c5bb01b74a34cd9b462c7eced61670c28fa9c44ad860a18b3619471",
+  "seconds": 16.8
+ },
+ {
+  "hash": "e7eb292eb80600ef98d1",
+  "areas": [
+   "math.RA",
+   "math.LO",
+   "math.AC"
+  ],
+  "raw": "math.RA,math.LO,math.AC",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "b6594c5b8e914c9ef5e7d832cf89ce070f82f0b51f439eded5a8c548cd8fcbc6",
+  "seconds": 17.4
+ },
+ {
+  "hash": "ebf14122c3025e817ec9",
+  "areas": [
+   "math.LO",
+   "math.NT"
+  ],
+  "raw": "math.LO, math.NT",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "030fbf0e2020a7a75954d3efb825a2d8cc842cfd7fe0b4230512272e8054cbef",
+  "seconds": 26.5
+ },
+ {
+  "hash": "f058167ebfc273ce0d71",
+  "areas": [
+   "math.LO",
+   "math.CO"
+  ],
+  "raw": "math.LO,math.CO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "promptSha256": "8884069b30d2b577f3db01ce8003a1030cfb3522aba5b2b45b6d9b20daf288ab",
+  "seconds": 25.6
+ },
+ {
+  "hash": "f8c87bb1d47458f07e18",
+  "areas": [
+   "math.RA",
+   "math.AG",
+   "math.GR",
+   "math.LO"
+  ],
+  "raw": "math.RA,math.AG,math.GR,math.LO",
+  "model": "Qwen3-8B-Q4_K_M",
+  "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "llama.cpp b12292",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "promptSha256": "250a5f30c92ebc04ee3b0d141985b992b9a1a2288af55c216ac3cfba95c27ce4",
+  "seconds": 16.3
+ }
+]
