@@ -1,0 +1,118 @@
+[
+{
+"hash": "7fa67d8457ab6ffea866",
+"attempt": "db81aa9b19961cbfed76",
+"notes": [
+{
+"line": 19,
+"text": "The theorem states that x^a lies in the span of powers of x."
+},
+{
+"line": 20,
+"text": "We use a power basis result to show membership in the span."
+},
+{
+"line": 21,
+"text": "Apply a key lemma about power basis and span."
+},
+{
+"line": 22,
+"text": "Refine the proof with a polynomial modulo the monic polynomial."
+},
+{
+"line": 23,
+"text": "Use evaluation properties to simplify the expression."
+},
+{
+"line": 25,
+"text": "The theorem connects algebraic adjoints with spans of products."
+},
+{
+"line": 26,
+"text": "We assume x and y are roots of monic polynomials."
+},
+{
+"line": 27,
+"text": "The goal is to show the adjoint equals a specific span."
+},
+{
+"line": 28,
+"text": "Define the span of box products of powers of x and y."
+},
+{
+"line": 30,
+"text": "Show that products of powers of x and y lie in the span."
+},
+{
+"line": 31,
+"text": "Use induction to handle products involving powers of y."
+},
+{
+"line": 32,
+"text": "Use induction on the span to handle subcases."
+},
+{
+"line": 33,
+"text": "Base case: a single power of y is in the span."
+},
+{
+"line": 34,
+"text": "Zero case: trivially in the span."
+},
+{
+"line": 35,
+"text": "Additivity: combine terms in the span."
+},
+{
+"line": 36,
+"text": "Scalar multiplication: preserve span membership."
+},
+{
+"line": 37,
+"text": "Use the power reduce lemma for y and the given polynomial."
+},
+{
+"line": 38,
+"text": "Use the power reduce lemma for x and the given polynomial."
+},
+{
+"line": 39,
+"text": "Generalize the result for x^a."
+},
+{
+"line": 40,
+"text": "Use induction to handle the span of x's powers."
+},
+{
+"line": 41,
+"text": "Base case: a single power of x is in the span."
+},
+{
+"line": 42,
+"text": "Zero case: trivially in the span."
+},
+{
+"line": 43,
+"text": "Additivity: combine terms in the span."
+},
+{
+"line": 44,
+"text": "Scalar multiplication: preserve span membership."
+},
+{
+"line": 45,
+"text": "Define a submonoid of products of powers of x and y."
+}
+],
+"raw": "L19: The theorem states that x^a lies in the span of powers of x.  \nL20: We use a power basis result to show membership in the span.  \nL21: Apply a key lemma about power basis and span.  \nL22: Refine the proof with a polynomial modulo the monic polynomial.  \nL23: Use evaluation properties to simplify the expression.  \nL25: The theorem connects algebraic adjoints with spans of products.  \nL26: We assume x and y are roots of monic polynomials.  \nL27: The goal is to show the adjoint equals a specific span.  \nL28: Define the span of box products of powers of x and y.  \nL30: Show that products of powers of x and y lie in the span.  \nL31: Use induction to handle products involving powers of y.  \nL32: Use induction on the span to handle subcases.  \nL33: Base case: a single power of y is in the span.  \nL34: Zero case: trivially in the span.  \nL35: Additivity: combine terms in the span.  \nL36: Scalar multiplication: preserve span membership.  \nL37: Use the power reduce lemma for y and the given polynomial.  \nL38: Use the power reduce lemma for x and the given polynomial.  \nL39: Generalize the result for x^a.  \nL40: Use induction to handle the span of x's powers.  \nL41: Base case: a single power of x is in the span.  \nL42: Zero case: trivially in the span.  \nL43: Additivity: combine terms in the span.  \nL44: Scalar multiplication: preserve span membership.  \nL45: Define a submonoid of products of powers of x and y.  \nL46: The carrier consists of products of powers of x and y.  \nL47: The identity element is the product of x^0 and y^0.  \nL48: Closure under multiplication for the submonoid.  \nL49: Use induction to show closure under multiplication.  \nL50: Use the distributive property to combine exponents.  \nL51: Use the commutativity of x and y to simplify the product.  \nL52: Use the",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "892b378be0de9c9f204c1281c279e15b3d29fe9b4f2aa5e752411bdee84e95a3",
+"leanSha256": "3ef75240bf0abf4d5ce99d87b8ab8b4e34907b1cf545b2b14a6ee9d19f3e2569",
+"maxTokens": 512,
+"truncated": true,
+"seconds": 253.2
+}
+]
