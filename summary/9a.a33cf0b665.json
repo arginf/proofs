@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["9a23730d233d704a178b","proved","∀ {R F : Type} [inst : CommRing R] [inst_1 : AddCommGroup F] [inst_2 : Module R F] (t : R) (P Q Y Y' : Module.End R F), (∀ (x : F), P x = t • Q x) → (Function.…",1,1,[4,0,5],[],2,0,"7ff94d15e5"]]}

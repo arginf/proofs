@@ -1,0 +1,33 @@
+[
+{
+"hash": "2a3a25513e1f57c7650d",
+"areas": [
+"math.RA",
+"math.LO",
+"math.AC"
+],
+"raw": "math.RA,math.LO,math.AC",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "9aeab41d7842a34fa6d2d83f5a061a961c95fb3602b657785880181368e8a093",
+"seconds": 16.8
+},
+{
+"hash": "2a84b76389c524cee77a",
+"areas": [
+"math.RA",
+"math.LO",
+"math.CA",
+"math.GR"
+],
+"raw": "math.RA,math.LO,math.CA,math.GR",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "a8610aee7b25a181b157f902478fdfe35dcb9476b454f793ae15be649bdbdc2f",
+"seconds": 25.1
+}
+]

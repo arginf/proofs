@@ -1,0 +1,14 @@
+[
+{
+"hash": "e0a8113f40b8c866dad8",
+"text": "Let $ k $, $ B $, and $ F $ be types equipped with the structure of a field, a commutative ring, and a field respectively, and let $ k \\to B $ and $ k \\to F $ be algebra homomorphisms. Suppose that $ k \\to F $ is formally smooth. For any algebra homomorphism $ q : B \\to F $, if $ q $ is surjective and the kernel of $ q $ is nilpotent, then there exists an algebra homomorphism $ s : F \\to B $ such that $ q(s(a)) = a $ for all $ a \\in F $.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "9726ff126967d6595551c7c3c33fc576009257d9eee30d3543b85941462b9ed0",
+"seconds": 44.7
+}
+]

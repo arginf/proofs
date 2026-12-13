@@ -1,0 +1,13 @@
+[
+{
+"hash": "c3da60920b6bbfbac8c7",
+"title": "Joint space independence in commutative endomorphisms",
+"raw": "Joint space independence in commutative endomorphisms",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "20c155cd883daf7174e894c396694f5e47b01eaef451f14973f19f39c5117b82",
+"seconds": 24.4
+}
+]

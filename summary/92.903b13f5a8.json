@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["924df8ad137bf765aa94","proved","∀ (k : Type) [inst : Field k] (r : Nat) {F : Type} [inst_1 : Field F] [inst_2 : @Algebra k F (@Semifield.toCommSemiring k (@Field.toSemifield k inst)) (@CommSe…",1,1,[4,13,0],["21a44404a63f6f8b006e"],1,0,"78456d4754"]]}

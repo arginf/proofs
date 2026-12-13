@@ -1,0 +1,118 @@
+[
+{
+"hash": "228a2248815624990c98",
+"attempt": "7cfb23eec29cc07011f1",
+"notes": [
+{
+"line": 23,
+"text": "Define bound on kernel of triple nilpotent operators."
+},
+{
+"line": 33,
+"text": "State theorem linking nilpotent bounds to adjoin dimensions."
+},
+{
+"line": 37,
+"text": "Assume nilpotent kernel bounds for first operator."
+},
+{
+"line": 39,
+"text": "Use joint characters to analyze commuting operators."
+},
+{
+"line": 40,
+"text": "Bound kernel of restricted operators using joint space."
+},
+{
+"line": 42,
+"text": "Apply nilpotent bound to shifted restricted operators."
+},
+{
+"line": 45,
+"text": "Use commutativity to shift operators."
+},
+{
+"line": 46,
+"text": "Translate kernel bound to shifted kernel."
+},
+{
+"line": 47,
+"text": "Change bound to shifted kernel."
+},
+{
+"line": 49,
+"text": "Rewrite adjoin of shifted operator."
+},
+{
+"line": 51,
+"text": "Use generated finrank bound over joint characters."
+},
+{
+"line": 54,
+"text": "Rewrite sum of joint space finranks."
+},
+{
+"line": 55,
+"text": "Conclude finrank bound for adjoin."
+},
+{
+"line": 63,
+"text": "State matrix triple bound theorem."
+},
+{
+"line": 67,
+"text": "Show commuting matrix operators map to endomorphisms."
+},
+{
+"line": 70,
+"text": "Equate matrix kernel with linear map kernel."
+},
+{
+"line": 73,
+"text": "Apply triple bound theorem to matrix operators."
+},
+{
+"line": 75,
+"text": "Show generated matrix space maps to adjoin."
+},
+{
+"line": 77,
+"text": "Equate finrank of generated space with adjoin."
+},
+{
+"line": 80,
+"text": "Equate finrank of generated space with adjoin."
+},
+{
+"line": 82,
+"text": "Substitute finrank equivalences into bound."
+},
+{
+"line": 116,
+"text": "Prove existence of non-zero kernel for nilpotent operator."
+},
+{
+"line": 130,
+"text": "Assume disjoint submodules and nilpotent maps."
+},
+{
+"line": 134,
+"text": "Show injectivity of kernel map."
+},
+{
+"line": 136,
+"text": "Find non-zero kernel in restricted space."
+}
+],
+"raw": "L6: Define key properties for triple nilpotent operators.  \nL13: Set up computational limits for proof.  \nL23: Define bound on kernel of triple nilpotent operators.  \nL33: State theorem linking nilpotent bounds to adjoin dimensions.  \nL37: Assume nilpotent kernel bounds for first operator.  \nL39: Use joint characters to analyze commuting operators.  \nL40: Bound kernel of restricted operators using joint space.  \nL42: Apply nilpotent bound to shifted restricted operators.  \nL45: Use commutativity to shift operators.  \nL46: Translate kernel bound to shifted kernel.  \nL47: Change bound to shifted kernel.  \nL49: Rewrite adjoin of shifted operator.  \nL51: Use generated finrank bound over joint characters.  \nL54: Rewrite sum of joint space finranks.  \nL55: Conclude finrank bound for adjoin.  \nL63: State matrix triple bound theorem.  \nL67: Show commuting matrix operators map to endomorphisms.  \nL70: Equate matrix kernel with linear map kernel.  \nL73: Apply triple bound theorem to matrix operators.  \nL75: Show generated matrix space maps to adjoin.  \nL77: Equate finrank of generated space with adjoin.  \nL80: Equate finrank of generated space with adjoin.  \nL82: Substitute finrank equivalences into bound.  \nL83: Conclude finrank bound for matrix adjoin.  \nL116: Prove existence of non-zero kernel for nilpotent operator.  \nL130: Assume disjoint submodules and nilpotent maps.  \nL134: Show injectivity of kernel map.  \nL136: Find non-zero kernel in restricted space.  \nL137: Construct kernel element in target space.  \nL139: Assume surjectivity of kernel map.  \nL141: Find kernel element in restricted space.  \nL142: Contradict disjointness of submodules.  \nL144: Use injectivity to relate kernel ranks.  \nL145: Use non-surjectivity to compare kernel ranks.  \nL146: Rewrite top rank as full space rank.  \nL147: Conclude strict inequality of kernel ranks.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "bc4e28023568c9781ece98f5502f723d9bcee60d675e776753715c8e0c7bbc21",
+"leanSha256": "38830cb0c3030982f2a1aff6fe6ec6b400cf1426ebba6127a8a880ddb51f50c1",
+"maxTokens": 512,
+"truncated": true,
+"seconds": 372.3
+}
+]

@@ -1,0 +1,14 @@
+[
+{
+"hash": "246a058c923475fd2fd3",
+"text": "For every commutative domain $V$ that is a discrete valuation ring, and for every type $\\alpha$, and for every finite subset $s$ of $\\alpha$ and every function $f : \\alpha \\to V$, the valuation of the product of $f i$ over $i \\in s$ is equal to the sum of the valuations of $f i$ over $i \\in s$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "3fe229ccba49cec40408f6cf420fb48615192c97167f530ef2c85ab8f88b3dab",
+"seconds": 32.6
+}
+]

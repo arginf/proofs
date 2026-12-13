@@ -1,0 +1,14 @@
+[
+{
+"hash": "c3da60920b6bbfbac8c7",
+"text": "Let $ K $ be a field, $ V $ a $ K $-module, and $ \\iota $ a type. For any family $ T : \\iota \\to \\operatorname{End}_K(V) $ such that $ T_i $ and $ T_j $ commute for all $ i, j $, the family $ \\chi : \\iota \\to K $ satisfies that the subspaces $ \\bigcap_{i} (T_i)^{\\max\\text{Gen}}(\\chi(i)) $ are independent.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "a4c7a62f121c370be3d8e402ff5fd6a74b36cfdf5434d1563ba6c472a6f6ba27",
+"seconds": 42.0
+}
+]

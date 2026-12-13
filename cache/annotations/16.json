@@ -1,0 +1,106 @@
+[
+{
+"hash": "16953cdc654c9050078e",
+"attempt": "3600e38c59aeff27f039",
+"notes": [
+{
+"line": 28,
+"text": "The root element is part of the generated algebra."
+},
+{
+"line": 30,
+"text": "The proof uses the injectivity of the map to show the generated algebra is top."
+},
+{
+"line": 34,
+"text": "The proof shows the range of the root element generates the entire algebra."
+},
+{
+"line": 38,
+"text": "The proof uses the properties of the adjunction and the root element."
+},
+{
+"line": 42,
+"text": "The proof shows the maps to the submodule are consistent."
+},
+{
+"line": 46,
+"text": "The proof uses induction to show the maps are consistent."
+},
+{
+"line": 50,
+"text": "The proof shows the scalar multiplication maps are consistent."
+},
+{
+"line": 54,
+"text": "The proof uses addition to show the maps are consistent."
+},
+{
+"line": 58,
+"text": "The proof uses multiplication to show the maps are consistent."
+},
+{
+"line": 62,
+"text": "The restriction homomorphism is defined for the submodule."
+},
+{
+"line": 66,
+"text": "The homomorphism satisfies the required algebraic properties."
+},
+{
+"line": 70,
+"text": "The restricted endomorphism is defined for the submodule."
+},
+{
+"line": 74,
+"text": "The restriction homomorphism of the root element matches the restricted endomorphism."
+},
+{
+"line": 78,
+"text": "The restricted endomorphism acts as the original on the submodule."
+},
+{
+"line": 82,
+"text": "The range of the restriction homomorphism is the generated algebra of the restricted endomorphisms."
+},
+{
+"line": 86,
+"text": "The proof uses the range of the restriction homomorphism to show the generated algebra."
+},
+{
+"line": 90,
+"text": "The proof shows the range of the restriction homomorphism matches the generated algebra."
+},
+{
+"line": 94,
+"text": "The proof uses the range of the restriction homomorphism to show the generated algebra."
+},
+{
+"line": 98,
+"text": "The all restrictions map is defined for the family of submodules."
+},
+{
+"line": 102,
+"text": "The proof shows the all restrictions map is injective."
+},
+{
+"line": 106,
+"text": "The proof uses the kernel of the difference to show injectivity."
+},
+{
+"line": 110,
+"text": "The proof shows the kernel"
+}
+],
+"raw": "L4: The generated algebra is the entire space due to the adjunction property.  \nL8: The proof uses the structure of the module and algebraic properties.  \nL12: The key step shows the generated algebra maps to the entire space.  \nL16: The proof leverages the properties of the module and its submodules.  \nL20: The proof uses the structure of the module and its endomorphisms.  \nL24: The generated algebra is defined as the adjunction of the endomorphisms.  \nL28: The root element is part of the generated algebra.  \nL30: The proof uses the injectivity of the map to show the generated algebra is top.  \nL34: The proof shows the range of the root element generates the entire algebra.  \nL38: The proof uses the properties of the adjunction and the root element.  \nL42: The proof shows the maps to the submodule are consistent.  \nL46: The proof uses induction to show the maps are consistent.  \nL50: The proof shows the scalar multiplication maps are consistent.  \nL54: The proof uses addition to show the maps are consistent.  \nL58: The proof uses multiplication to show the maps are consistent.  \nL62: The restriction homomorphism is defined for the submodule.  \nL66: The homomorphism satisfies the required algebraic properties.  \nL70: The restricted endomorphism is defined for the submodule.  \nL74: The restriction homomorphism of the root element matches the restricted endomorphism.  \nL78: The restricted endomorphism acts as the original on the submodule.  \nL82: The range of the restriction homomorphism is the generated algebra of the restricted endomorphisms.  \nL86: The proof uses the range of the restriction homomorphism to show the generated algebra.  \nL90: The proof shows the range of the restriction homomorphism matches the generated algebra.  \nL94: The proof uses the range of the restriction homomorphism to show the generated algebra.  \nL98: The all restrictions map is defined for the family of submodules.  \nL102: The proof shows the all restrictions map is injective.  \nL106: The proof uses the kernel of the difference to show injectivity.  \nL110: The proof shows the kernel",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "09936888189c82f19d18275c649daeaa51af13ee61bebbafe49a4bd746e1bb8b",
+"leanSha256": "1bc000d7abdb23123d604784e99b50d58c52849b07f3177b37d6af5edae62e2b",
+"maxTokens": 512,
+"truncated": true,
+"seconds": 495.4
+}
+]

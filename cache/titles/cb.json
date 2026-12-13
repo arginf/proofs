@@ -1,0 +1,13 @@
+[
+{
+"hash": "cb67a5781bda4144d478",
+"title": null,
+"raw": "<think>\n\nFinrank of kernel under injective intertwining",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "211df7bd3472a7a30f23fed3127041928ae4fda56417330be202c2ebc8dede63",
+"seconds": 23.4
+}
+]

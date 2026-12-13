@@ -1,0 +1,14 @@
+[
+{
+"hash": "3e5a1096eb9e0a8ac02b",
+"text": "For every field $k$, the induced map from the residue field of the power series ring over $k$ to the residue field of $k$ is surjective.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "bafe6b6529c1039859fa34e4714ff15c7aa2a7154fdb0966128b5212a731640b",
+"seconds": 18.6
+}
+]

@@ -1,0 +1,13 @@
+[
+{
+"hash": "424bf75f43d746f2ddfb",
+"areas": [],
+"raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is pretty complex, so I need to break it down.\n\nFirst, looking at the imports: there's a lot of linear algebra stuff",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "58bfb48479a28c5de48b1c1114c509471bfd6c2cf83871ffed45d63d9fd38389",
+"seconds": 61.8
+}
+]

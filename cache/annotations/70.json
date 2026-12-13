@@ -1,0 +1,22 @@
+[
+{
+"hash": "7054f18351ec05bf636a",
+"attempt": "8af96c731e9c922d9f3c",
+"notes": [
+{
+"line": 134,
+"text": "The proof uses a previously established theorem to conclude the statement."
+}
+],
+"raw": "L134: The proof uses a previously established theorem to conclude the statement.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "88b7523c4fffbc3a3d55b37eaca0a5a47dea4b83ffbd6139413b447fbb8f126d",
+"leanSha256": "ead2801e332a811c1a28d6c7f97f93f3d81abb230feb7ee8efd8a90111fc5e8c",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 65.4
+}
+]
