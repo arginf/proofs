@@ -1,0 +1,26 @@
+[
+{
+"hash": "dbc1388b267b1e9d3bab",
+"attempt": "f8ec5a48bc87f9daff35",
+"notes": [
+{
+"line": 5,
+"text": "Defining the proof as a function that uses existential elimination."
+},
+{
+"line": 6,
+"text": "Using existential elimination to derive the desired contradiction."
+}
+],
+"raw": "L1: Importing necessary theorem statements for the proof.  \nL3: Starting a namespace for the proof attempt.  \nL5: Defining the proof as a function that uses existential elimination.  \nL6: Using existential elimination to derive the desired contradiction.  \nL8: Ending the namespace for the proof attempt.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "bb0d489a2fe96d028eadda8a07d026f79802dbe91372e3deb29d6586d3398c81",
+"leanSha256": "bb7c5e328fbb4b3408984f196078477153ff3a7cbe20f2848d1e7fd25482e3c8",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 43.3
+}
+]

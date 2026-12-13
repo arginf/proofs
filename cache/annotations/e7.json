@@ -1,0 +1,118 @@
+[
+{
+"hash": "e7eb292eb80600ef98d1",
+"attempt": "1dfffad3e0d6005be237",
+"notes": [
+{
+"line": 19,
+"text": "Construct the map using single and projection components."
+},
+{
+"line": 22,
+"text": "Establish an equivalence between the kernel and the function space."
+},
+{
+"line": 23,
+"text": "Define the forward direction of the equivalence."
+},
+{
+"line": 24,
+"text": "Define the inverse direction of the equivalence."
+},
+{
+"line": 25,
+"text": "Show the inverse maps to the kernel."
+},
+{
+"line": 26,
+"text": "Use a property to show the inverse maps to the kernel."
+},
+{
+"line": 27,
+"text": "Begin the proof by introducing variables."
+},
+{
+"line": 28,
+"text": "Show the index is non-zero."
+},
+{
+"line": 29,
+"text": "Simplify using the non-zero index."
+},
+{
+"line": 30,
+"text": "Prove the inverse maps correctly."
+},
+{
+"line": 31,
+"text": "Extend the equality for all elements."
+},
+{
+"line": 32,
+"text": "Extend the equality for all elements."
+},
+{
+"line": 33,
+"text": "Use a case distinction on the index."
+},
+{
+"line": 34,
+"text": "Substitute the zero index and simplify."
+},
+{
+"line": 35,
+"text": "Simplify using the case distinction."
+},
+{
+"line": 36,
+"text": "Use a property to show the equality."
+},
+{
+"line": 37,
+"text": "Simplify using the property and case distinction."
+},
+{
+"line": 38,
+"text": "Prove the inverse maps correctly."
+},
+{
+"line": 42,
+"text": "State the theorem about the kernel's dimension."
+},
+{
+"line": 44,
+"text": "Use the equivalence to compute the kernel's dimension."
+},
+{
+"line": 45,
+"text": "Simplify the dimension expression."
+},
+{
+"line": 47,
+"text": "State the theorem about the total dimension."
+},
+{
+"line": 49,
+"text": "Change the expression to match the target."
+},
+{
+"line": 50,
+"text": "Rewrite using the dimension formula."
+},
+{
+"line": 51,
+"text": "Refine the sum using congruence."
+}
+],
+"raw": "L17: Define a linear map embedding the space into the module.  \nL19: Construct the map using single and projection components.  \nL22: Establish an equivalence between the kernel and the function space.  \nL23: Define the forward direction of the equivalence.  \nL24: Define the inverse direction of the equivalence.  \nL25: Show the inverse maps to the kernel.  \nL26: Use a property to show the inverse maps to the kernel.  \nL27: Begin the proof by introducing variables.  \nL28: Show the index is non-zero.  \nL29: Simplify using the non-zero index.  \nL30: Prove the inverse maps correctly.  \nL31: Extend the equality for all elements.  \nL32: Extend the equality for all elements.  \nL33: Use a case distinction on the index.  \nL34: Substitute the zero index and simplify.  \nL35: Simplify using the case distinction.  \nL36: Use a property to show the equality.  \nL37: Simplify using the property and case distinction.  \nL38: Prove the inverse maps correctly.  \nL42: State the theorem about the kernel's dimension.  \nL44: Use the equivalence to compute the kernel's dimension.  \nL45: Simplify the dimension expression.  \nL47: State the theorem about the total dimension.  \nL49: Change the expression to match the target.  \nL50: Rewrite using the dimension formula.  \nL51: Refine the sum using congruence.  \nL52: Rewrite using the dimension formula.  \nL53: Simplify the dimension expression.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "6974a180d35a7e9ebf4b796ba47cf14de78d5a702531538a287218df73a45783",
+"leanSha256": "cb22fa6ab37403a6aba9b7d2612fb3b81c5c0b6eb2b27a47ff7addf030775657",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 187.3
+}
+]
