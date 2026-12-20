@@ -1,0 +1,14 @@
+[
+{
+"hash": "2bdde41f978aaa54a385",
+"text": "For every field $k$, commutative ring $R$, finite algebra $R$ over $k$, and natural numbers $p$ and $e$, the $e$-th iterate of the Frobenius endomorphism on $R$ is finite.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "b8695bbbb33f5b6bc61d220cd7330f53cfb71ec19e65f8486c003bd7e5ac10c8",
+"seconds": 23.5
+}
+]

@@ -1,0 +1,90 @@
+[
+{
+"hash": "8eb02dabd40b8a604a39",
+"attempt": "39b78306c2e80a75ddc7",
+"notes": [
+{
+"line": 19,
+"text": "The theorem relates transcendence degree and integral extensions."
+},
+{
+"line": 27,
+"text": "It uses properties of transcendence degree and integral closure."
+},
+{
+"line": 30,
+"text": "It sets up a transport of injective integral maps."
+},
+{
+"line": 34,
+"text": "It constructs a new injective map via composition."
+},
+{
+"line": 35,
+"text": "It transfers integrality through the isomorphism."
+},
+{
+"line": 38,
+"text": "It considers a univariate polynomial over a domain."
+},
+{
+"line": 40,
+"text": "It assumes the polynomial is non-unit and leading coefficient is unit."
+},
+{
+"line": 41,
+"text": "It shows the degree is non-zero by contradiction."
+},
+{
+"line": 47,
+"text": "It defines a quotient map from the polynomial ring."
+},
+{
+"line": 49,
+"text": "It shows the map is injective using degree properties."
+},
+{
+"line": 50,
+"text": "It proves integrality using polynomial properties."
+},
+{
+"line": 53,
+"text": "It defines a change of variables for multivariate polynomials."
+},
+{
+"line": 58,
+"text": "It defines a quotient ring isomorphism."
+},
+{
+"line": 60,
+"text": "It uses quotient equivalence for algebraic structures."
+},
+{
+"line": 63,
+"text": "It states the main theorem about hypersurfaces."
+},
+{
+"line": 67,
+"text": "It uses leading coefficient properties for the change of variables."
+},
+{
+"line": 69,
+"text": "It shows the transformed polynomial is non-unit."
+},
+{
+"line": 70,
+"text": "It transports the injective integral map via isomorphism."
+}
+],
+"raw": "L19: The theorem relates transcendence degree and integral extensions.  \nL27: It uses properties of transcendence degree and integral closure.  \nL30: It sets up a transport of injective integral maps.  \nL34: It constructs a new injective map via composition.  \nL35: It transfers integrality through the isomorphism.  \nL38: It considers a univariate polynomial over a domain.  \nL40: It assumes the polynomial is non-unit and leading coefficient is unit.  \nL41: It shows the degree is non-zero by contradiction.  \nL47: It defines a quotient map from the polynomial ring.  \nL49: It shows the map is injective using degree properties.  \nL50: It proves integrality using polynomial properties.  \nL53: It defines a change of variables for multivariate polynomials.  \nL56: It constructs an isomorphism for the polynomial ring.  \nL58: It defines a quotient ring isomorphism.  \nL60: It uses quotient equivalence for algebraic structures.  \nL63: It states the main theorem about hypersurfaces.  \nL67: It uses leading coefficient properties for the change of variables.  \nL69: It shows the transformed polynomial is non-unit.  \nL70: It transports the injective integral map via isomorphism.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "cb53a5ebd8c0725c3ccf48f15f853b94e3f7983089be71eb287e4e0b44fc4f85",
+"leanSha256": "6e94ae0b6600a1a708363ebbfc2c53aa741e819864516398353dbb639995ba8e",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 147.8
+}
+]

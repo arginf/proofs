@@ -1,0 +1,13 @@
+[
+{
+"hash": "924df8ad137bf765aa94",
+"title": "Free evaluation base for 3x3 matrices",
+"raw": "Free evaluation base for 3x3 matrices",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "123a1e309a683dde7b28edc81ff0cb03ee155259ce2c58bf475172f5ea743548",
+"seconds": 168.3
+}
+]

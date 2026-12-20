@@ -1,0 +1,26 @@
+[
+{
+"hash": "23a9ca539bfc53b51900",
+"attempt": "5d6c454c11fd4dbe4979",
+"notes": [
+{
+"line": 5,
+"text": "The proof uses the given hypothesis to directly obtain the conclusion."
+},
+{
+"line": 6,
+"text": "The hypothesis provides the required result by its defined property."
+}
+],
+"raw": "L5: The proof uses the given hypothesis to directly obtain the conclusion.  \nL6: The hypothesis provides the required result by its defined property.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "9391f23bf74a9a00b78638ff5dbc8fc327b3423795729b72ae0678f837240116",
+"leanSha256": "b0d013d813bf1b0b33e5757c6206d04ee40317172ea4e2d91de79c66f588da20",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 18.5
+}
+]

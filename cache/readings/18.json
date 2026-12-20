@@ -1,0 +1,14 @@
+[
+{
+"hash": "18f970d48fb41aec0c28",
+"text": "For every field $k$ and every non-zero power series $f$ over $k$, the finite rank of the quotient module $ \\mathcal{P}(k) / \\mathcal{I} \\text{span} \\{f\\} $ is equal to the natural number given by the order of $f$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "02fd1d81729e5de16260436096453ea2f992b8c3578f3934195382f4d8f2d993",
+"seconds": 26.6
+}
+]

@@ -1,0 +1,17 @@
+[
+{
+"hash": "18f970d48fb41aec0c28",
+"areas": [
+"math.RA",
+"math.AG",
+"math.LO"
+],
+"raw": "math.RA,math.AG,math.LO",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "3020883b0b0956f1ac004b59de54c9c5db83499f951e1f35a2fbbe74850188a2",
+"seconds": 15.3
+}
+]

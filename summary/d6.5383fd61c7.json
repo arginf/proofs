@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["d6074a57f39d734fddef","open","∀ t > 3, Odd t → ∃ (G : Type) (_ : Group G), Finite G ∧ (∃ a b : G, a * b ≠ b * a) ∧ Odd (Nat.card G) ∧ Nat.card (ConjClasses G) = t",0,0,[0,3,10,12],[],0,0,"8b1b80d505"]]}

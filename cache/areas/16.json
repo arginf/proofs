@@ -1,0 +1,13 @@
+[
+{
+"hash": "16953cdc654c9050078e",
+"areas": [],
+"raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. First, I need to understand what the statement is about. The code seems to be from a Lean library, probably related to linear algebra. The",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "091b7ce8db93b999f9031abe4c03dc111dd562db2e452919b274ba025fe936e9",
+"seconds": 48.6
+}
+]

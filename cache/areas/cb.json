@@ -1,0 +1,13 @@
+[
+{
+"hash": "cb67a5781bda4144d478",
+"areas": [],
+"raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about linear maps and their kernels, specifically comparing the finite dimensions of the kernels of two linear maps under certain conditions.\n\nFirst, the",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "b01f00a10872798c9542df6813da34f75903780b4229e670c8748d6b88899579",
+"seconds": 26.4
+}
+]

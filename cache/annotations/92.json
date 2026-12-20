@@ -1,0 +1,50 @@
+[
+{
+"hash": "924df8ad137bf765aa94",
+"attempt": "75db5550997d124b8b84",
+"notes": [
+{
+"line": 18,
+"text": "Proves a theorem about polynomial evaluation in the spectrum field."
+},
+{
+"line": 19,
+"text": "Proves a theorem about the first matrix in the spectrum field."
+},
+{
+"line": 21,
+"text": "Declares variables for the integral point section."
+},
+{
+"line": 22,
+"text": "Defines a function for base points."
+},
+{
+"line": 23,
+"text": "Proves a theorem about units in the fraction ring."
+},
+{
+"line": 24,
+"text": "Defines a structure for relations."
+},
+{
+"line": 26,
+"text": "Proves a theorem about the value of the point field."
+},
+{
+"line": 27,
+"text": "Uses the point value theorem to show matrix equality."
+}
+],
+"raw": "L1: Defines the statement to be proven.\nL2: Imports auxiliary theorems.\nL3: Empty line.\nL4: Begins a new namespace for the proof.\nL5: Ends the namespace.\nL6: Empty line.\nL7: Begins a section for the proof.\nL8: Sets maximum heartbeats for Lean.\nL9: Sets maximum synth instance heartbeats.\nL10: Begins a noncomputable section.\nL11: Begins a namespace for the proof.\nL12: Declares variables for the proof.\nL13: Defines a function for evaluating polynomials.\nL14: Proves the base case of the evaluation function.\nL15: Proves a theorem about the determinant of a delta matrix.\nL16: Defines a function for the spectrum open set.\nL17: Defines a function for the spectrum field.\nL18: Proves a theorem about polynomial evaluation in the spectrum field.\nL19: Proves a theorem about the first matrix in the spectrum field.\nL20: Begins a section for integral points.\nL21: Declares variables for the integral point section.\nL22: Defines a function for base points.\nL23: Proves a theorem about units in the fraction ring.\nL24: Defines a structure for relations.\nL25: Defines a function for the point field.\nL26: Proves a theorem about the value of the point field.\nL27: Uses the point value theorem to show matrix equality.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "ccb972835cc054b04436b62c55bf34c41ecb46db4a66431b4ded675849b80ad4",
+"leanSha256": "b021af63764e0ea073330f9dd5da4fd15778a0317e13684a4ea8c156c4f22f9f",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 325.1
+}
+]

@@ -1,0 +1,45 @@
+[
+{
+"hash": "47314a4f507afae4142a",
+"areas": [
+"math.LO",
+"math.CT"
+],
+"raw": "math.LO,math.CT",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"promptSha256": "039f429d2c55c6eddc548ce481efeac41309d8e9d0cd15e285d0d7bad414be7f",
+"seconds": 37.8
+},
+{
+"hash": "475509322f6e1f7edfec",
+"areas": [
+"math.LO",
+"math.CO"
+],
+"raw": "math.LO,math.CO",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"promptSha256": "70c8e592d6d0548d8abf8f631be5e4686e717fb5abfcf45efb645a6c672c438f",
+"seconds": 31.0
+},
+{
+"hash": "476e9f9683aea5bfc15b",
+"areas": [
+"math.GR",
+"math.GT",
+"math.CT"
+],
+"raw": "math.GR,math.GT,math.CT",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 7763 64-Core Processor",
+"promptSha256": "d3dbe6e5b8f02c91952c850904260797b6ff40479200351a1238b6dd14565de8",
+"seconds": 35.3
+}
+]

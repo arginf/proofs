@@ -1,0 +1,14 @@
+[
+{
+"hash": "8d688630d329d6f57df5",
+"text": "The real number $e + \\pi$ is irrational.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "f12125d8b4bae103cd8d381b6574b852f544ec78b93a41539da1a8ac516b0e24",
+"seconds": 11.4
+}
+]

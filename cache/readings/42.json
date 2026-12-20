@@ -1,0 +1,14 @@
+[
+{
+"hash": "424bf75f43d746f2ddfb",
+"text": "Let $ K $ be a field, $ V $ a finite-dimensional $ K $-vector space, and $ \\mathcal{I} $ a set. Suppose that $ T : \\mathcal{I} \\to \\text{End}_K(V) $ is a family of linear operators on $ V $ such that $ T_i $ and $ T_j $ commute for all $ i, j \\in \\mathcal{I} $. Then, the family of subspaces $ \\bigcap_{i \\in \\mathcal{I}} \\mathcal{M}_i(\\chi) $, where $ \\mathcal{M}_i(\\chi) $ denotes the maximal generalized eigenspace of $ T_i $ corresponding to the eigenvalue $ \\chi(i) $, forms an internal direct sum of $ V $, provided that the eigenvalues $ \\chi(i) $ are distinct for each $ i \\in \\mathcal{I} $.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "952793d91e3b3954c364956a62b990c09e7bfaab43be83c65372b573144496c9",
+"seconds": 108.0
+}
+]
