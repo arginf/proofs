@@ -1,0 +1,14 @@
+[
+{
+"hash": "331f46568475be27ee7e",
+"text": "For all fields $K$, all $K$-modules $M$, and all $K$-linear endomorphisms $P, T$ of $M$, if $P$ and $T$ commute, and if $T$ annihilates all elements annihilated by $P$, then for every $k \\in \\mathbb{N}$ and every $v \\in M$, if $T^k v = 0$, then $P^k v = 0$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "56e84898fe65041430123efce12b43ef33898717621c184702d062440a83982b",
+"seconds": 36.9
+}
+]

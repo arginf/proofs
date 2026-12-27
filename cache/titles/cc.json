@@ -1,0 +1,13 @@
+[
+{
+"hash": "ccea3a5ebd7dad462c47",
+"title": "SAT not in P implies one way function existence",
+"raw": "SAT not in P implies one way function existence",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"promptSha256": "114f1ad6965bb2f549e34e05d7a9734c32bc1edbbbe776ff09e3dc5465719cf3",
+"seconds": 9.3
+}
+]

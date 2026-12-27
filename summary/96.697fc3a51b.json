@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["96b5f1a09263e452f6cf","open","∀ x : ℝ, (∃ m : ℕ, (2 : ℝ) ^ x = m) → (∃ m : ℕ, (3 : ℝ) ^ x = m) → ∃ m : ℕ, x = m",0,0,[0,2,4],[],0,0,"053ca80893"]]}

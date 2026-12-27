@@ -1,0 +1,13 @@
+[
+{
+"hash": "901d526bee8db5953525",
+"areas": [],
+"raw": "<think>\nOkay, let's try to figure out which mathematical areas this Lean statement belongs to. The statement is about modules over a field, commuting endomorphisms, and their maximal generalized eigenspaces. \n\nFirst, the imports include",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "3b82a5cfdd6e20d64e88e12052afeb6692f73ae54767ea0ed96f10544011d6df",
+"seconds": 26.9
+}
+]

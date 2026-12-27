@@ -1,0 +1,14 @@
+[
+{
+"hash": "9a23730d233d704a178b",
+"text": "Let $ R $ and $ F $ be commutative rings, with $ F $ an $ R $-module. For all $ t \\in R $ and all $ P, Q, Y, Y' \\in \\text{End}_R(F) $, if $ P x = t \\cdot Q x $ for all $ x \\in F $, and if the map $ x \\mapsto t \\cdot x $ is injective, and if $ Y(P x) = P(Y' x) $ for all $ x \\in F $, then for all $ x \\in F $, we have $ (\\text{range } P)^{\\text{quot}}(Q(Y' x)) = (\\text{range } P)^{\\text{quot}}(Y(Q x)) $.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "9ecb890b1ba9696511bb924f7a32e33d4fbf2ad96a40350dd3b4a770c5f26dc1",
+"seconds": 52.6
+}
+]

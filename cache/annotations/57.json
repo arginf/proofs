@@ -1,0 +1,110 @@
+[
+{
+"hash": "574a441fa4933c80e0d8",
+"attempt": "65bb91b2194aab04a5ee",
+"notes": [
+{
+"line": 19,
+"text": "The proof defines a row as a function from ι to power series."
+},
+{
+"line": 20,
+"text": "The proof defines a square matrix of power series."
+},
+{
+"line": 21,
+"text": "The proof defines a function to reduce vectors to scalars."
+},
+{
+"line": 22,
+"text": "The proof defines the function to map vectors to their constant coefficients."
+},
+{
+"line": 23,
+"text": "The proof shows the function preserves addition."
+},
+{
+"line": 24,
+"text": "The proof shows the function preserves scalar multiplication."
+},
+{
+"line": 26,
+"text": "The proof states the reduction function is surjective."
+},
+{
+"line": 27,
+"text": "The proof constructs a surjective function using constant coefficients."
+},
+{
+"line": 28,
+"text": "The proof states the kernel of the reduction function."
+},
+{
+"line": 29,
+"text": "The proof shows the kernel equals the range of the multiplication by X."
+},
+{
+"line": 30,
+"text": "The proof extends the equivalence between kernel and range."
+},
+{
+"line": 31,
+"text": "The proof changes the condition to an existence of a vector."
+},
+{
+"line": 32,
+"text": "The proof starts constructing the equivalence."
+},
+{
+"line": 33,
+"text": "The proof assumes the constant coefficient is zero."
+},
+{
+"line": 34,
+"text": "The proof chooses a vector such that X times it equals the given vector."
+},
+{
+"line": 35,
+"text": "The proof constructs the vector and shows it satisfies the condition."
+},
+{
+"line": 36,
+"text": "The proof shows the reverse implication."
+},
+{
+"line": 37,
+"text": "The proof defines an equivalence between the cokernel and the row space."
+},
+{
+"line": 38,
+"text": "The proof constructs the equivalence using quotient and restriction."
+},
+{
+"line": 39,
+"text": "The proof continues constructing the equivalence using quotient properties."
+},
+{
+"line": 40,
+"text": "The proof completes the equivalence using surjectivity."
+},
+{
+"line": 42,
+"text": "The proof states a theorem about factoring matrices with zero constant coefficients."
+},
+{
+"line": 43,
+"text": "The proof begins the factor theorem."
+}
+],
+"raw": "L1: The proof imports necessary libraries for the statement.  \nL2: The proof imports previous attempts for context.  \nL3: The proof imports more previous attempts for context.  \nL5: The proof starts a new namespace for the attempt.  \nL13: The proof begins a section with increased computation limits.  \nL14: The proof marks the section as noncomputable.  \nL15: The proof starts a namespace for the divisor-related proof.  \nL16: The proof opens relevant modules and linear maps.  \nL17: The proof opens scoped matrix operations.  \nL18: The proof sets variables for the types and assumptions.  \nL19: The proof defines a row as a function from ι to power series.  \nL20: The proof defines a square matrix of power series.  \nL21: The proof defines a function to reduce vectors to scalars.  \nL22: The proof defines the function to map vectors to their constant coefficients.  \nL23: The proof shows the function preserves addition.  \nL24: The proof shows the function preserves scalar multiplication.  \nL26: The proof states the reduction function is surjective.  \nL27: The proof constructs a surjective function using constant coefficients.  \nL28: The proof states the kernel of the reduction function.  \nL29: The proof shows the kernel equals the range of the multiplication by X.  \nL30: The proof extends the equivalence between kernel and range.  \nL31: The proof changes the condition to an existence of a vector.  \nL32: The proof starts constructing the equivalence.  \nL33: The proof assumes the constant coefficient is zero.  \nL34: The proof chooses a vector such that X times it equals the given vector.  \nL35: The proof constructs the vector and shows it satisfies the condition.  \nL36: The proof shows the reverse implication.  \nL37: The proof defines an equivalence between the cokernel and the row space.  \nL38: The proof constructs the equivalence using quotient and restriction.  \nL39: The proof continues constructing the equivalence using quotient properties.  \nL40: The proof completes the equivalence using surjectivity.  \nL42: The proof states a theorem about factoring matrices with zero constant coefficients.  \nL43: The proof begins the factor theorem.  \nL44:",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "d813aaeb11255ab83cc67f75f914b94c3022715c54c84543f5389c3d7b086336",
+"leanSha256": "a0ac01dcfa566be897623513fc0f811fa5cd4eafe3437a5fa3b09c478e723a7d",
+"maxTokens": 512,
+"truncated": true,
+"seconds": 225.6
+}
+]

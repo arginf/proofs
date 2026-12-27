@@ -1,0 +1,14 @@
+[
+{
+"hash": "901d526bee8db5953525",
+"text": "Let $ K $ be an algebraically closed field, and let $ V $ be a finite-dimensional $ K $-vector space. For any index type $ \\iota $ and any family $ T : \\iota \\to \\operatorname{End}_K(V) $ of commuting linear endomorphisms of $ V $, the join over all functions $ \\chi : \\iota \\to K $ of the meet over all $ i \\in \\iota $ of the maximal generalized eigenspace of $ T(i) $ corresponding to $ \\chi(i) $ is equal to the entire space $ V $.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "38d95c19eac767cee1389b9adc11bf7e3e977da4dde0a7c3f687566584a6e6a5",
+"seconds": 47.7
+}
+]

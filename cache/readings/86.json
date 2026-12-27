@@ -1,0 +1,14 @@
+[
+{
+"hash": "8612803166ed0331eccd",
+"text": "For every field $K$ and finite-dimensional $K$-vector space $V$, and for every linear endomorphism $f$ of $V$, the finite dimension of the kernel of $f$ is equal to the finite dimension of the quotient space $V / \\operatorname{im} f$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "dab277e0e5a28698f976d1e8497b6f58f1362d8dbdd91d5a835c6e34ce337c31",
+"seconds": 27.4
+}
+]

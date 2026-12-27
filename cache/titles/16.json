@@ -1,0 +1,13 @@
+[
+{
+"hash": "16953cdc654c9050078e",
+"title": "Joint Characters and Maximal Eigenspaces",
+"raw": "Joint Characters and Maximal Eigenspaces",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "729ddc7b0f9dd8a63f15cc61ad1660f5351cd324c9fa62c6c2f907961d781aec",
+"seconds": 61.8
+}
+]

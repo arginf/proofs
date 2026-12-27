@@ -1,0 +1,13 @@
+[
+{
+"hash": "6b2d2af6ccb27157a657",
+"title": "Sum of Finite Dimensional Joint Spaces",
+"raw": "Sum of Finite Dimensional Joint Spaces",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "cd8ec5532ae8596ef95b6e4c114e646de2a3cba5f5d84817d7ad106eced0769d",
+"seconds": 100.2
+}
+]

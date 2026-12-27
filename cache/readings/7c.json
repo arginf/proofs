@@ -1,0 +1,14 @@
+[
+{
+"hash": "7cf927267af4f4bbc032",
+"text": "The set of primes $ p $ such that both $ p $ and $ p + 2 $ are prime is infinite.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "a49814cff494fec89898d91b7df14988bd47851beeeaa5476869ffbd9a3728e0",
+"seconds": 13.5
+}
+]

@@ -1,0 +1,118 @@
+[
+{
+"hash": "7edd87a1c66ab6a6e028",
+"attempt": "74efc6dce1f9849b3858",
+"notes": [
+{
+"line": 20,
+"text": "A theorem about the range of a homomorphism is stated."
+},
+{
+"line": 22,
+"text": "The theorem uses properties of algebraic structures to rewrite the range."
+},
+{
+"line": 29,
+"text": "A theorem about the range of a specific function is stated."
+},
+{
+"line": 32,
+"text": "The theorem applies a property of algebraic adjoints."
+},
+{
+"line": 33,
+"text": "It uses the algebraic adjoint inequality to proceed."
+},
+{
+"line": 35,
+"text": "It shows that elements are in the range of the function."
+},
+{
+"line": 38,
+"text": "A function is defined that maps elements to the ring."
+},
+{
+"line": 40,
+"text": "The function is composed with a restriction to the range."
+},
+{
+"line": 43,
+"text": "A theorem about the coercion of the function is stated."
+},
+{
+"line": 45,
+"text": "The theorem uses an equivalence to simplify the expression."
+},
+{
+"line": 48,
+"text": "A theorem about the matrix mapping is stated."
+},
+{
+"line": 50,
+"text": "The theorem extends the matrix mapping by cases."
+},
+{
+"line": 52,
+"text": "It uses injectivity to change the expression."
+},
+{
+"line": 53,
+"text": "The theorem changes the expression to match the coercion."
+},
+{
+"line": 54,
+"text": "It applies congruence to the function."
+},
+{
+"line": 57,
+"text": "A theorem about the determinant of the function is stated."
+},
+{
+"line": 58,
+"text": "The theorem uses determinant properties to simplify the expression."
+},
+{
+"line": 79,
+"text": "A theorem about the transcendence degree of an adjoint is stated."
+},
+{
+"line": 80,
+"text": "The theorem introduces the set range of the function."
+},
+{
+"line": 82,
+"text": "It uses an instance to show algebraic properties."
+},
+{
+"line": 83,
+"text": "The theorem rewrites the transcendence degree using properties."
+},
+{
+"line": 84,
+"text": "It uses a property of the transcendence degree to simplify."
+},
+{
+"line": 86,
+"text": "The theorem rewrites the adjoint range using a polynomial evaluation."
+},
+{
+"line": 87,
+"text": "A function is defined to evaluate polynomials."
+},
+{
+"line": 88,
+"text": "It shows the function is surjective."
+}
+],
+"raw": "L8: The proof begins by setting up the context and options for the theorem.  \nL14: The noncomputable section is opened to handle the proof.  \nL17: Variables for the field and ring are introduced.  \nL20: A theorem about the range of a homomorphism is stated.  \nL22: The theorem uses properties of algebraic structures to rewrite the range.  \nL29: A theorem about the range of a specific function is stated.  \nL32: The theorem applies a property of algebraic adjoints.  \nL33: It uses the algebraic adjoint inequality to proceed.  \nL35: It shows that elements are in the range of the function.  \nL38: A function is defined that maps elements to the ring.  \nL40: The function is composed with a restriction to the range.  \nL43: A theorem about the coercion of the function is stated.  \nL45: The theorem uses an equivalence to simplify the expression.  \nL48: A theorem about the matrix mapping is stated.  \nL50: The theorem extends the matrix mapping by cases.  \nL52: It uses injectivity to change the expression.  \nL53: The theorem changes the expression to match the coercion.  \nL54: It applies congruence to the function.  \nL57: A theorem about the determinant of the function is stated.  \nL58: The theorem uses determinant properties to simplify the expression.  \nL77: The theorem opens the algebraic adjoint namespace.  \nL79: A theorem about the transcendence degree of an adjoint is stated.  \nL80: The theorem introduces the set range of the function.  \nL82: It uses an instance to show algebraic properties.  \nL83: The theorem rewrites the transcendence degree using properties.  \nL84: It uses a property of the transcendence degree to simplify.  \nL86: The theorem rewrites the adjoint range using a polynomial evaluation.  \nL87: A function is defined to evaluate polynomials.  \nL88: It shows the function is surjective.  \nL89: The theorem uses surjectivity to bound the transcendence degree.  \nL90: It simplifies the expression using the transcendence degree property.  \nL109: A function is defined to create an intermediate field.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "5bb5606a4e308516949932fa3cc5c198ae3bc2d6f26b266e616c0ba95c7c16dd",
+"leanSha256": "54181e70e9943db2430dac2f6eb4e064da395518815594fc3ee266b7a9456deb",
+"maxTokens": 512,
+"truncated": true,
+"seconds": 318.1
+}
+]

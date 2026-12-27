@@ -1,0 +1,218 @@
+[
+{
+"hash": "2a3a25513e1f57c7650d",
+"attempt": "5c4760e0ff3fe121b329",
+"notes": [
+{
+"line": 19,
+"text": "Function enumerates elements of a finite set."
+},
+{
+"line": 20,
+"text": "Theorem relates adjoin and pair field."
+},
+{
+"line": 22,
+"text": "Apply adjoin le iff condition."
+},
+{
+"line": 23,
+"text": "Introduce arbitrary element and hypothesis."
+},
+{
+"line": 24,
+"text": "Use subset adjoin property."
+},
+{
+"line": 25,
+"text": "Construct pair field element with sum inr."
+},
+{
+"line": 26,
+"text": "Simplify enumParam definition."
+},
+{
+"line": 28,
+"text": "Theorem states element belongs to pair field."
+},
+{
+"line": 29,
+"text": "Use subset adjoin with sum inl."
+},
+{
+"line": 31,
+"text": "Theorem about matrix entries in a field."
+},
+{
+"line": 33,
+"text": "Introduce matrix indices."
+},
+{
+"line": 34,
+"text": "Use cases for diagonal elements."
+},
+{
+"line": 36,
+"text": "Substitute diagonal case with ha."
+},
+{
+"line": 38,
+"text": "Use subtraction and addition properties."
+},
+{
+"line": 40,
+"text": "Theorem bounds transcendence degree."
+},
+{
+"line": 48,
+"text": "Use joint coordinate budget theorem."
+},
+{
+"line": 49,
+"text": "Apply entries_unshift with center_mem."
+},
+{
+"line": 50,
+"text": "Apply param_field_le for h1."
+},
+{
+"line": 51,
+"text": "Apply entries_unshift with center_mem."
+},
+{
+"line": 52,
+"text": "Apply param_field_le for h2."
+},
+{
+"line": 53,
+"text": "Apply entries_unshift with center_mem."
+},
+{
+"line": 54,
+"text": "Apply param_field_le for h3."
+},
+{
+"line": 55,
+"text": "Apply entries_unshift with center_mem."
+},
+{
+"line": 56,
+"text": "Apply param_field_le for h4."
+},
+{
+"line": 57,
+"text": "Apply transitivity of bounds."
+}
+],
+"raw": "L6: Variables are declared with field and algebra structures.  \nL17: Variables include natural number and ring homomorphism.  \nL19: Function enumerates elements of a finite set.  \nL20: Theorem relates adjoin and pair field.  \nL22: Apply adjoin le iff condition.  \nL23: Introduce arbitrary element and hypothesis.  \nL24: Use subset adjoin property.  \nL25: Construct pair field element with sum inr.  \nL26: Simplify enumParam definition.  \nL28: Theorem states element belongs to pair field.  \nL29: Use subset adjoin with sum inl.  \nL31: Theorem about matrix entries in a field.  \nL33: Introduce matrix indices.  \nL34: Use cases for diagonal elements.  \nL36: Substitute diagonal case with ha.  \nL38: Use subtraction and addition properties.  \nL40: Theorem bounds transcendence degree.  \nL48: Use joint coordinate budget theorem.  \nL49: Apply entries_unshift with center_mem.  \nL50: Apply param_field_le for h1.  \nL51: Apply entries_unshift with center_mem.  \nL52: Apply param_field_le for h2.  \nL53: Apply entries_unshift with center_mem.  \nL54: Apply param_field_le for h3.  \nL55: Apply entries_unshift with center_mem.  \nL56: Apply param_field_le for h4.  \nL57: Apply transitivity of bounds.  \nL58: Exact cast for inequality.  \nL59: Use omega to prove 2 ≤ r*r.  \nL60: Use Nat.mul_le_mul for transitivity.  \nL62: Theorem maps coordinates with algebra homomorphism.  \nL63: Unfold residueCoordinates definition.  \nL64: Rewrite adjoin map and range composition.  \nL65: Use rfl for equality.  \nL67: Theorem relates transcendence degree under map.  \nL68: State equality of transcendence degrees.  \nL70: Rewrite using coords_map.  \nL71: Use equivMap trdeg equality.  \nL72: Conclude trdeg equality.  \nL81: Theorem proves the original statement.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "e36f1bd98d017f5196187b02433e8624abf8929501d70d407b112fe8b4d7eed9",
+"leanSha256": "684bff641e3ecb476311378b7ef59478deb30d907319563a828a66a8d7c0cc2d",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 216.8
+},
+{
+"hash": "2a84b76389c524cee77a",
+"attempt": "e3375fe11f199b2c5511",
+"notes": [
+{
+"line": 22,
+"text": "The theorem shows a determinant is non-zero, crucial for later steps."
+},
+{
+"line": 29,
+"text": "The theorem constructs a ring homomorphism with specific properties."
+},
+{
+"line": 30,
+"text": "Variables and hypotheses set up the context for the main theorem."
+},
+{
+"line": 32,
+"text": "The theorem asserts the existence of a homomorphism with specific properties."
+},
+{
+"line": 34,
+"text": "The homomorphism maps elements to specific values."
+},
+{
+"line": 35,
+"text": "The theorem includes conditions on the homomorphism's behavior."
+},
+{
+"line": 36,
+"text": "The theorem ensures the homomorphism's output is non-zero."
+},
+{
+"line": 40,
+"text": "The proof uses a key identity to relate expressions."
+},
+{
+"line": 42,
+"text": "The proof constructs a specialized homomorphism."
+},
+{
+"line": 44,
+"text": "The proof ensures the homomorphism's output is non-zero."
+},
+{
+"line": 45,
+"text": "The proof confirms the homomorphism's output is not a unit."
+},
+{
+"line": 69,
+"text": "The theorem defines a matrix structure with specific components."
+},
+{
+"line": 70,
+"text": "The theorem shows the matrix map commutes with ring homomorphisms."
+},
+{
+"line": 80,
+"text": "The theorem shows the determinant map commutes with ring homomorphisms."
+},
+{
+"line": 87,
+"text": "The theorem defines a universal minor using specific matrices."
+},
+{
+"line": 92,
+"text": "The theorem connects a point to a minor using specific matrices."
+},
+{
+"line": 104,
+"text": "The theorem uses valuation properties to derive non-unit conditions."
+},
+{
+"line": 108,
+"text": "The theorem derives a key property from valuation inequalities."
+},
+{
+"line": 114,
+"text": "The theorem ensures the minor is non-zero."
+},
+{
+"line": 115,
+"text": "The theorem applies a previous result to derive non-unit conditions."
+},
+{
+"line": 117,
+"text": "The theorem extracts the required properties from the previous result."
+}
+],
+"raw": "L9: The proof uses a known theorem to establish the result.  \nL15: The section sets up computational limits for the proof.  \nL17: Noncomputable section indicates the proof may involve abstract reasoning.  \nL22: The theorem shows a determinant is non-zero, crucial for later steps.  \nL29: The theorem constructs a ring homomorphism with specific properties.  \nL30: Variables and hypotheses set up the context for the main theorem.  \nL32: The theorem asserts the existence of a homomorphism with specific properties.  \nL34: The homomorphism maps elements to specific values.  \nL35: The theorem includes conditions on the homomorphism's behavior.  \nL36: The theorem ensures the homomorphism's output is non-zero.  \nL40: The proof uses a key identity to relate expressions.  \nL42: The proof constructs a specialized homomorphism.  \nL44: The proof ensures the homomorphism's output is non-zero.  \nL45: The proof confirms the homomorphism's output is not a unit.  \nL69: The theorem defines a matrix structure with specific components.  \nL70: The theorem shows the matrix map commutes with ring homomorphisms.  \nL80: The theorem shows the determinant map commutes with ring homomorphisms.  \nL87: The theorem defines a universal minor using specific matrices.  \nL92: The theorem connects a point to a minor using specific matrices.  \nL104: The theorem uses valuation properties to derive non-unit conditions.  \nL108: The theorem derives a key property from valuation inequalities.  \nL114: The theorem ensures the minor is non-zero.  \nL115: The theorem applies a previous result to derive non-unit conditions.  \nL117: The theorem extracts the required properties from the previous result.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+"promptSha256": "2530b894c16b21fb0beadc0fc716978b37372932570e1baa626dce5dc5b8bbb4",
+"leanSha256": "149c8dae1d8a27472dc391b0211923c496d6ef616b31cdb1406cf0caf09b33f0",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 246.3
+}
+]

@@ -1,0 +1,78 @@
+[
+{
+"hash": "4839fc36034fcff5effd",
+"attempt": "ea89e72da3c737e5ae61",
+"notes": [
+{
+"line": 20,
+"text": "An abbreviation is defined for the cokernel of a matrix."
+},
+{
+"line": 21,
+"text": "A function is defined to create a block diagonal matrix."
+},
+{
+"line": 22,
+"text": "A linear map is defined using the cokernel of a matrix."
+},
+{
+"line": 23,
+"text": "24: The linear map is shown to preserve addition and scalar multiplication."
+},
+{
+"line": 26,
+"text": "The surjectivity of the linear map is established."
+},
+{
+"line": 28,
+"text": "30: A proof of surjectivity uses choice and construction."
+},
+{
+"line": 32,
+"text": "37: A theorem shows how the block diagonal matrix acts on a function."
+},
+{
+"line": 38,
+"text": "51: The kernel of the linear map is shown to be equivalent to a lattice."
+},
+{
+"line": 52,
+"text": "55: Definitions for block columns and image submodules are introduced."
+},
+{
+"line": 57,
+"text": "61: A theorem shows the kernel of the linear map is contained in the block columns' lattice."
+},
+{
+"line": 65,
+"text": "82: A theorem shows the image of the lattice maps to the span of certain columns."
+},
+{
+"line": 83,
+"text": "92: An equivalence between quotient modules is established."
+},
+{
+"line": 96,
+"text": "98: The determinant of a block matrix is shown to be non-zero."
+},
+{
+"line": 100,
+"text": "109: A theorem about the length of quotient modules is established."
+},
+{
+"line": 118,
+"text": "The final theorem is stated as an instance of the block minor non-zero theorem."
+}
+],
+"raw": "L7: The proof begins by setting up the necessary imports and namespace.  \nL13: The section starts with configuration options for the proof.  \nL15: A noncomputable section is opened to handle the proof.  \nL16: Key modules and functions are opened for use.  \nL18: Variables and type constraints are declared for the proof.  \nL20: An abbreviation is defined for the cokernel of a matrix.  \nL21: A function is defined to create a block diagonal matrix.  \nL22: A linear map is defined using the cokernel of a matrix.  \nL23-24: The linear map is shown to preserve addition and scalar multiplication.  \nL26: The surjectivity of the linear map is established.  \nL28-30: A proof of surjectivity uses choice and construction.  \nL32-37: A theorem shows how the block diagonal matrix acts on a function.  \nL38-51: The kernel of the linear map is shown to be equivalent to a lattice.  \nL52-55: Definitions for block columns and image submodules are introduced.  \nL57-61: A theorem shows the kernel of the linear map is contained in the block columns' lattice.  \nL65-82: A theorem shows the image of the lattice maps to the span of certain columns.  \nL83-92: An equivalence between quotient modules is established.  \nL93-95: The main theorem is introduced with the necessary assumptions.  \nL96-98: The determinant of a block matrix is shown to be non-zero.  \nL100-109: A theorem about the length of quotient modules is established.  \nL118: The final theorem is stated as an instance of the block minor non-zero theorem.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"promptSha256": "5b7d1fadf746c4c85953d741de18d1a016a41dfe74e227297b1cb7088b6aa791",
+"leanSha256": "05d8fe21cf5bc4766a444ea473c1a4e0a6cd2823593ecb271b40ff308685cf04",
+"maxTokens": 512,
+"truncated": false,
+"seconds": 215.0
+}
+]

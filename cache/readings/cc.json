@@ -1,0 +1,14 @@
+[
+{
+"hash": "ccea3a5ebd7dad462c47",
+"text": "If $\\text{SAT} \\notin \\text{P}$, then there exists a function $f : \\{0,1\\}^* \\to \\{0,1\\}^*$ that is one-way.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "916c30acf468975c5095f84adc94d41c73606ba106ec652d0a8463f7aae7b1d6",
+"seconds": 16.9
+}
+]

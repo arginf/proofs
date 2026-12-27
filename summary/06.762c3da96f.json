@@ -1,0 +1,1 @@
+{"cols":["hash","status","statement","attempts","proofs","areas","deps","dependents","flags","detail"],"rows":[["06a371d720a3c2341acf","proved","∀ {k : Type} [inst : Field k] (f : PowerSeries k), f ≠ (0 : PowerSeries k) → Module.Finite k (PowerSeries k ⧸ Ideal.span {f})",1,1,[4,0,3],["f8c87bb1d47458f07e18"],0,0,"4826b9a8e6"]]}

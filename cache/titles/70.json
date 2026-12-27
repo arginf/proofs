@@ -1,0 +1,13 @@
+[
+{
+"hash": "7054f18351ec05bf636a",
+"title": "Column volume equals minor determinant",
+"raw": "Column volume equals minor determinant",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "d001e70f9da9eac0d32cd6539405454c64f80e8380c3c551678998c9f8af1cce",
+"seconds": 17.0
+}
+]

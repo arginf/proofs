@@ -1,0 +1,14 @@
+[
+{
+"hash": "cb67a5781bda4144d478",
+"text": "For every field $K$, and every $K$-modules $V$ and $W$ with $W$ finite-dimensional over $K$, and for every $K$-linear endomorphism $f$ of $V$, every $K$-linear endomorphism $g$ of $W$, and every $K$-linear map $i$ from $V$ to $W$, if $i$ is injective and for all $x \\in V$, we have $i(f(x)) = g(i(x))$, then the finite rank of the kernel of $f$ is less than or equal to the finite rank of the kernel of $g$.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "1df6ece136f00a96afa863d34ced817fc1283617fbd8fdc87d0c0b6fdea283fb",
+"seconds": 47.4
+}
+]

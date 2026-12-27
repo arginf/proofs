@@ -1,0 +1,13 @@
+[
+{
+"hash": "8612803166ed0331eccd",
+"title": "Finite Dimensional Kernel Rank Equality",
+"raw": "Finite Dimensional Kernel Rank Equality",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V74 80-Core Processor",
+"promptSha256": "84c8ee4625bc0d3546413cd4e4fd1fd8c97cc3e4e42253023c69061432257128",
+"seconds": 20.2
+}
+]

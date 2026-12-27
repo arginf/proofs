@@ -1,0 +1,13 @@
+[
+{
+"hash": "956cade2ae61a1d50bd7",
+"title": "Existence of one-way function",
+"raw": "Existence of one-way function",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "AMD EPYC 9V45 96-Core Processor",
+"promptSha256": "cc203f4804760cd76c9ec170bf1fe96eda5c4f558fc31a66ff4501f90f9ef72b",
+"seconds": 8.1
+}
+]

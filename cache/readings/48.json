@@ -1,0 +1,14 @@
+[
+{
+"hash": "4839fc36034fcff5effd",
+"text": "For every finite type $\\iota$ and every type $\\beta$, and for every commutative domain $V$ that is a discrete valuation ring, and for every invertible matrix $P$ over $V$, and for every family $B$ of matrices indexed by $\\beta$, the determinant of the submatrix obtained by taking the block diagonal matrix formed from $P$ and then restricting to the first block column is non-zero.",
+"model": "Qwen3-8B-Q4_K_M",
+"modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+"runtime": "llama.cpp b12292",
+"cpu": "Intel(R) Xeon(R) 6975P-C",
+"maxTokens": 512,
+"truncated": false,
+"promptSha256": "35aca500469d441f9a48a26750731217a23793ceb0bec61fe6cb12980b5e8894",
+"seconds": 34.1
+}
+]
