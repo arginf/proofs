@@ -43,7 +43,7 @@ jobs:
           if [ "$FULL" == "true" ]; then python3 tools/arginf.py check-all
           elif [ -n "$S" ]; then python3 -m tools.incremental lexical $S
           else echo "no theorem folders added"; fi
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1
         with:
           auto-config: false
           use-mathlib-cache: false
